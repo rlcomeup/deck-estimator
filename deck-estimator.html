@@ -3583,7 +3583,15 @@ function deckBorder() {
   if (_borderCache.key !== key) _borderCache = { key, val: _deckBorder() };
   return _borderCache.val;
 }
-function _deckBorder() {
+// How far the border board of one side projects at cell i of it, after the one-board rule below.
+let _ohCache = { key: null, val: null };
+function borderOverhangAt(axis, line, sign, i) {
+  const key = _deckGeomKey(), p = (i + 0.5) * cellSize;
+  if (_ohCache.key !== key) _ohCache = { key, val: _deckBorder(() => 0).frames };
+  const f = _ohCache.val.find(f => f.axis === axis && f.outerSign === sign && Math.abs(f.edge - line * cellSize) < 1e-6 && f.from < p && f.to > p);
+  return f ? f.overhang : 0;
+}
+function _deckBorder(stairOhAt) {
   let minR = ROWS, maxR = -1, minC = COLS, maxC = -1;
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (grid[r][c]) {
     if (r < minR) minR = r; if (r > maxR) maxR = r;
@@ -3597,16 +3605,31 @@ function _deckBorder() {
   const stairSet  = new Set(stairCells.map(s => `${s.r},${s.c}`));
   const railable  = guardNeeded();
   const oh = (r, c, ledger) => railable && !ledger && !noRailSet.has(`${r},${c}`) && !stairSet.has(`${r},${c}`) ? DECK_OVERHANG_FT : 0;
+  // A stair is at least 36" wide, so it can reach past its marked cells: flush there too, or the
+  // border would run into the first tread.
+  const bb = { minR, maxR, minC, maxC }, stairEdges = stairFlightList(bb, stairOhAt).map(f => stairEdgeOf(f, bb));
+  const atStair = (axis, edge, sign, i) => stairEdges.some(s => s.axis === axis && s.sign === sign && Math.abs(s.edge - edge) < 1e-6
+    && s.to > i * cellSize + 1e-6 && s.from < (i + 1) * cellSize - 1e-6);
+  // Where the border steps back out beside a stair, it stays 1/8" clear of the treads' ends.
+  const splitAt = (axis, edge, sign, i) => {
+    const p = i * cellSize, G = DECK_GAP_FT;
+    for (const s of stairEdges) if (s.axis === axis && s.sign === sign && Math.abs(s.edge - edge) < 1e-6) {
+      if (Math.abs(p - s.to) < G) return s.to + G;
+      if (Math.abs(p - s.from) < G) return s.from - G;
+    }
+    return p;
+  };
   const frames = [], lines = [];
   // Walk one grid line: contiguous exposed cells = one side, split into courses where the overhang changes.
   const scan = (axis, edge, outerSign, exposed, ohAt, lo, hi) => {
     let line = null, cur = null;
     for (let i = lo; i <= hi + 1; i++) {
-      const on = i <= hi && exposed(i), o = on ? ohAt(i) : 0;
-      if (cur && (!on || o !== cur.overhang)) { cur.to = i * cellSize; cur = null; }
+      const on = i <= hi && exposed(i), o = on && !atStair(axis, edge, outerSign, i) ? ohAt(i) : 0;
+      const split = cur && on && o !== cur.overhang ? splitAt(axis, edge, outerSign, i) : i * cellSize;
+      if (cur && (!on || o !== cur.overhang)) { cur.to = split; cur = null; }
       if (line && !on) { line.to = i * cellSize; line = null; }
       if (on && !line) lines.push(line = { axis, edge, outerSign, from: i * cellSize, parts: [] });
-      if (on && !cur) { cur = { axis, edge, outerSign, from: i * cellSize, overhang: o, line }; line.parts.push(cur); frames.push(cur); }
+      if (on && !cur) { cur = { axis, edge, outerSign, from: split, overhang: o, line }; line.parts.push(cur); frames.push(cur); }
     }
   };
   for (let r = minR; r <= maxR; r++) {
@@ -5154,9 +5177,9 @@ function stairClusters() {
   return clusters;
 }
 
-// Cluster → flight geometry: center, exit side, and width in feet
-// (cells selected × cell size, never below the 36" code minimum).
-function stairFlightFromRun(run, sideFn) {
+// Cluster → flight geometry: center, exit side, and width in feet (cells selected × cell size,
+// widened to the 36" code minimum where the deck's edge has room for it).
+function stairFlightFromRun(run, sideFn, ohAt = borderOverhangAt) {
   const minCC = Math.min(...run.map(s => s.c)), maxCC = Math.max(...run.map(s => s.c));
   const minRR = Math.min(...run.map(s => s.r)), maxRR = Math.max(...run.map(s => s.r));
   const horiz = minRR === maxRR;
@@ -5165,11 +5188,32 @@ function stairFlightFromRun(run, sideFn) {
   // horizontal and a vertical cell run). A side whose end cell is flagged
   // "no railing" is against the house, so its stair guard is omitted.
   const isNoRail = (r, c) => noRailCells.some(n => n.r === r && n.c === c);
+  const side = sideFn(run[0]), across = side === 'left' || side === 'right' ? 'z' : 'x';
+  const mid = { x: (minCC + maxCC + 1) / 2 * cellSize, z: (minRR + maxRR + 1) / 2 * cellSize };
+  let wFt = Math.max(3, (horiz ? maxCC - minCC + 1 : maxRR - minRR + 1) * cellSize);
+  // The stair stays on the open stretch of edge its cells stand on. That ends at a corner of the
+  // deck, or at another side of the deck (an inside corner), whose border board the treads stay
+  // 1/8" clear of. The first tread is level with that border, so every cell it passes counts.
+  const out = side === 'front' || side === 'left' ? -1 : 1;
+  const own = side === 'front' ? minRR : side === 'back' ? maxRR : side === 'left' ? minCC : maxCC, past = own + out;
+  const at = (line, i) => !!(across === 'x' ? grid[line]?.[i] : grid[i]?.[line]);
+  let [lo, hi] = across === 'x' ? [minCC, maxCC] : [minRR, maxRR];
+  while (at(own, lo - 1) && !at(past, lo - 1)) lo--;
+  while (at(own, hi + 1) && !at(past, hi + 1)) hi++;
+  const clear = (i, sign) => {                               // sign = the way the neighbouring side faces
+    if (!at(past, i)) return 0;
+    let oh = 0;
+    for (let k = 0; k * cellSize < 13 / 12 && at(past + k * out, i); k++)
+      oh = Math.max(oh, ohAt(across === 'x' ? 'z' : 'x', sign > 0 ? i + 1 : i, sign, past + k * out));
+    return DECK_GAP_FT + oh;
+  };
+  const from = lo * cellSize + clear(lo - 1, 1), to = (hi + 1) * cellSize - clear(hi + 1, -1);
+  let a = Math.max(from, mid[across] - wFt / 2), b = Math.min(to, mid[across] + wFt / 2);
+  if (b - a < 3) { b = Math.min(to, a + 3); a = Math.max(from, b - 3); }
+  mid[across] = (a + b) / 2;
+  wFt = Math.round((b - a) * 96) / 96;                       // to 1/8", so the bill and the 3D count alike
   return {
-    x: (minCC + maxCC + 1) / 2 * cellSize,
-    z: (minRR + maxRR + 1) / 2 * cellSize,
-    side: sideFn(run[0]),
-    wFt: Math.max(3, (horiz ? maxCC - minCC + 1 : maxRR - minRR + 1) * cellSize),
+    x: mid.x, z: mid.z, side, wFt,
     sideNoRail: { neg: isNoRail(minRR, minCC), pos: isNoRail(maxRR, maxCC) },
     // Cluster cell band — the stair's OWN exit edge is one of these boundaries, NOT the
     // deck's bounding box. The 3D render uses this so a stair on a cascade STEP (an interior
@@ -5199,22 +5243,33 @@ function stairSideForCellBox(sc, bb) {
   if (vertRun && !horizRun) { const lr = cands.find(c => c.side === 'left' || c.side === 'right'); if (lr) return lr.side; }
   return cands[0]?.side ?? 'back';
 }
+// Every flight on the deck: one per run of stair cells, else a 36" one at the back.
+function stairFlightList(bb, ohAt) {
+  if (!document.getElementById('stairEnabled')?.checked) return [];
+  return stairCells.length > 0
+    ? stairClusters().map(run => stairFlightFromRun(run, sc => stairSideForCellBox(sc, bb), ohAt))
+    : [{ x: (bb.minC + bb.maxC + 1) / 2 * cellSize, z: (bb.minR + bb.maxR + 1) / 2 * cellSize, side: 'back', wFt: 3 }];
+}
+// The deck edge a flight leaves from and the stretch of it the flight covers. It is the stair's
+// OWN painted edge, so a stair on a step of the deck starts there and not at the bounding box.
+function stairEdgeOf(f, bb) {
+  const axis = f.side === 'left' || f.side === 'right' ? 'z' : 'x', sign = f.side === 'front' || f.side === 'left' ? -1 : 1;
+  const line = f.side === 'front' ? f.minRR ?? bb.minR : f.side === 'back' ? (f.maxRR ?? bb.maxR) + 1
+             : f.side === 'left'  ? f.minCC ?? bb.minC : (f.maxCC ?? bb.maxC) + 1;
+  const mid = axis === 'x' ? f.x : f.z;
+  return { axis, sign, edge: line * cellSize, from: mid - f.wFt / 2, to: mid + f.wFt / 2 };
+}
 // Stair openings per railing side id (top/bottom/left/right), in world coords —
 // the SAME ranges the render leaves out of the railing.
 function stairGapsForSides(bb, freestand) {
   const gaps = { top: [], bottom: [], left: [], right: [] };
-  if (!document.getElementById('stairEnabled')?.checked) return gaps;
-  const entries = stairCells.length > 0
-    ? stairClusters().map(run => stairFlightFromRun(run, sc => stairSideForCellBox(sc, bb)))
-    : [{ x: (bb.minC + bb.maxC + 1) / 2 * cellSize, z: (bb.minR + bb.maxR + 1) / 2 * cellSize, side: 'back', wFt: 3 }];
-  entries.forEach(({ x: ex, z: ez, side: es, wFt }) => {
+  stairFlightList(bb).forEach(({ x: ex, z: ez, side: es, wFt, minRR, maxRR, minCC, maxCC }) => {
     if (!freestand && es === 'front') return;            // house wall — no rail here
     const railId = { front: 'top', back: 'bottom', left: 'left', right: 'right' }[es];
     if (!railId) return;
-    const half = wFt / 2;
-    const from = (es === 'left' || es === 'right') ? ez - half : ex - half;
-    const to   = (es === 'left' || es === 'right') ? ez + half : ex + half;
-    gaps[railId].push({ from, to });
+    const half = wFt / 2, alongZ = es === 'left' || es === 'right', mid = alongZ ? ez : ex;
+    const [i0, i1] = minRR == null ? [Infinity, -Infinity] : alongZ ? [minRR, maxRR + 1] : [minCC, maxCC + 1];
+    gaps[railId].push({ from: Math.min(mid - half, i0 * cellSize), to: Math.max(mid + half, i1 * cellSize) });
   });
   return gaps;
 }
@@ -6101,7 +6156,7 @@ function kickerScrewCount(widthFt) { return Math.max(2, Math.ceil((widthFt * 12)
 // bearing); the stringers bear on it and toe-nail to a PT kicker plate that is
 // concrete-screwed down into the footing.
 function calcStairLanding(widthIn) {
-  const wFt       = Math.max(3, widthIn / 12);   // footing width = stair width
+  const wFt       = widthIn / 12;                // footing width = stair width
   const footRunFt = STRINGER_FOOT_RUN_IN / 12, footDeepFt = STRINGER_FOOT_DEEP_IN / 12;
   const cf        = +(wFt * footRunFt * footDeepFt).toFixed(2);   // continuous bearing footing
   const bags      = Math.ceil(cf / BAG_YIELD_CF);
@@ -6172,7 +6227,7 @@ function landingDepthFt(widthIn, turn) {
 // spans, so it usually frames lighter than the deck (2×6 vs 2×10 etc.). Shared by
 // calcMidLanding AND the 3D platform block: render == BOM by single source.
 function landingFraming(widthIn, dFt) {
-  const wFt = Math.max(3, widthIn / 12);
+  const wFt = widthIn / 12;
   const oc  = +(document.getElementById('joistSpacing')?.value) || 16;   // the DECK's joist OC
   // Smallest size that spans the travel depth, but at least 2×8: the landing carries a guard (p. 7).
   const need = codeMinJoistSize(dFt, oc) || '2x8', jSize = need === '2x6' ? '2x8' : need;
@@ -6210,8 +6265,23 @@ function landingBraces(wFt, dFt, postHt) {
 // post bases, hurricane ties at every joist-to-beam bearing, and a diagonal brace on
 // each of its four faces when the posts stand over 2.5'.
 // platformTopFt = walking surface above the flight's foot grade.
+// Surface boards of a landing, measured from its near edge: they start 1/8" past the last riser of
+// the upper flight and end 1/8" short of the first tread below (flush with the frame on a turned
+// landing, where the stair leaves by the side). The last two are ripped to one width, like the
+// deck's own front edge.
+function landingBoards(dFt, turned) {
+  const W = DECK_FACE_FT, G = DECK_GAP_FT, riser = document.getElementById('stairRisers')?.checked ?? true ? 0.75 / 12 : 0;
+  const from = LANDING_STRINGER_BEAR_FT + riser + G, to = dFt - (turned ? 0 : G);
+  const n = Math.floor((to - from + G) / (W + G) + 1e-6);
+  const out = Array.from({ length: n }, (_, i) => ({ d: from + i * (W + G), w: W }));
+  if (to - from - n * (W + G) + G > 1e-4) {
+    const a = out.pop().d, w = (to - a - G) / 2;
+    out.push({ d: a, w }, { d: a + w + G, w });
+  }
+  return out;
+}
 function calcMidLanding(widthIn, platformTopFt, deckPriceLf, footDepthIn, digAuger, turn = 'straight') {
-  const wFt = Math.max(3, widthIn / 12), dFt = landingDepthFt(widthIn, turn);
+  const wFt = widthIn / 12, dFt = landingDepthFt(widthIn, turn);
   const LF  = landingFraming(widthIn, dFt);
   // Frame like the deck itself: TWO BEAMS across the stair width (one at each end
   // of travel, bearing on the post pairs) + JOISTS spanning the travel depth
@@ -6232,11 +6302,9 @@ function calcMidLanding(widthIn, platformTopFt, deckPriceLf, footDepthIn, digAug
   const baseCost   = +(4 * HW.postBase).toFixed(2);                 // post bases (hardware)
   const bolts      = LF.bPlies === 2 ? 8 : 0, boltCost = +(bolts * thruBoltSpec(5.5, 3).ea).toFixed(2);   // 2 per notched post
   const braces     = landingBraces(wFt, dFt, postHt);
-  // Decking: the SAME 5/4 boards, by the linear foot — MINUS the stringer-bearing
-  // strip at the stair-entry edge (the upper flight's feet + kicker sit on bare
-  // framing there; boards would be in the way).
-  const deckDepth = Math.max(0.5, dFt - LANDING_STRINGER_BEAR_FT);
-  const deckLf   = Math.ceil(wFt * deckDepth / (5.5 / 12));
+  // Decking: the SAME 5/4 boards, by the linear foot, one stair width each — none on the
+  // stringer-bearing strip, where the upper flight's feet + kicker sit on bare framing.
+  const deckLf   = Math.ceil(landingBoards(dFt, turn !== 'straight').length * wFt);
   const deckCost = +(deckLf * deckPriceLf).toFixed(2);
   // Kicker plate ON the platform: a PT 2×4 the upper stringers' notched seats rest on
   // and toe-nail to, screwed down to the platform framing (3" structural screws —
@@ -6289,7 +6357,7 @@ function stairPlan(riseIn, widthIn, side = 'back', noRail = {}, railType = RAILI
   const riseSet = num('stairRiseIn', 7), runSet = num('stairRunIn', 11), run = runSet / 12;
   const sp = stairNeedsLanding(riseIn, riseSet, runSet) ? splitFlightSteps(riseIn, riseSet, runSet, railType) : null;
   const steps = sp ? sp.N : Math.max(1, Math.ceil(riseIn / riseSet)), rise = riseIn / 12 / steps;
-  const wFt = Math.max(3, widthIn / 12), hyp = Math.hypot(run, rise), cosA = run / hyp;
+  const wFt = widthIn / 12, hyp = Math.hypot(run, rise), cosA = run / hyp;
   const turn = sp ? (document.getElementById('stairLandingTurn')?.value || 'straight') : 'straight', turned = turn !== 'straight';
   const landD = sp ? landingDepthFt(widthIn, turn) : 0, shift = sp ? landD - LANDING_STRINGER_BEAR_FT : 0;
   const knee1 = sp ? sp.U * run : 0;                                   // where the landing's boards begin
@@ -7254,7 +7322,7 @@ function render() {
     : (stairCells.length ? stairClusters().map(run => stairFlightFromRun(run, sc => stairSideForCellBox(sc, _sBB)))
         : [{ x: (_sMnC + _sMxC + 1) / 2 * cellSize, z: (_sMnR + _sMxR + 1) / 2 * cellSize, side: 'back', wFt: 3, sideNoRail: {} }])
       .filter(s => freestanding || s.side !== 'front');
-  const stairWidthsIn = stairs.map(s => Math.round(s.wFt * 12));
+  const stairWidthsIn = stairs.map(s => Math.round(s.wFt * 96) / 8);   // to 1/8", as drawn
   const stairFlights = stairWidthsIn.length;
   // ST holds TOTALS across all flights (widths can differ per flight).
   // Stringer spacing is governed by the TREAD board: the 5/4 decking spans ≤ 12"
@@ -8160,7 +8228,7 @@ function render() {
     ` : ''}
     ${MIDL ? `
     <div style="margin-top:4px;font-size:11px;color:#f97316">Mid-flight landing required — a single flight would rise more than 12&prime; (Fairfax p. 23) or outrun the longest 2×12 stringer stock; each tall flight is split with a framed landing platform</div>
-    ${subline(`Landing platform${MIDL.count > 1 ? `s ×${MIDL.count}` : ''} (stair-width × ${MIDL.dFt}′${MIDL.turn !== 'straight' ? ` · stairs turn ${MIDL.turn}` : ''} — 2 × ${MIDL.bPlies}-ply ${MIDL.bSize.replace('x', '×')} beams on the posts + ${MIDL.jSize.replace('x', '×')} joists @ ${MIDL.oc}&Prime; o.c. + rim joists (stringer attachment) + ${MIDL.ties} hurricane ties + ${ST.treadLabel} surface · 2×4 kicker at the upper-stringer feet, boards omitted there)`, `${MIDL.beamBuy.lines.concat(MIDL.joistBuy.lines).map(l => `${l.count}×${l.stock}′`).join(' + ')} + ${MIDL.deckLf} lf decking`)}
+    ${subline(`Landing platform${MIDL.count > 1 ? `s ×${MIDL.count}` : ''} (stair-width × ${fmtFtIn(MIDL.dFt)}${MIDL.turn !== 'straight' ? ` · stairs turn ${MIDL.turn}` : ''} — 2 × ${MIDL.bPlies}-ply ${MIDL.bSize.replace('x', '×')} beams on the posts + ${MIDL.jSize.replace('x', '×')} joists @ ${MIDL.oc}&Prime; o.c. + rim joists (stringer attachment) + ${MIDL.ties} hurricane ties + ${ST.treadLabel} surface · 2×4 kicker at the upper-stringer feet, boards omitted there)`, `${MIDL.beamBuy.lines.concat(MIDL.joistBuy.lines).map(l => `${l.count}×${l.stock}′`).join(' + ')} + ${MIDL.deckLf} lf decking`)}
     ${subline(`Landing support posts (${MIDL.posts} × 6×6 PT, ~${MIDL.postLen}′ — each on a Type ${MIDL.footing.tableType} footing: ${MIDL.footing.baseDim}&Prime; round × ${MIDL.footing.baseThkIn}&Prime; base + ${MIDL.footing.stemDiaIn}&Prime; stem, ${MIDL.footing.depthIn}&Prime; deep)`, `${MIDL.postBuy.lines.map(l => `${l.count}×${l.stock}′`).join(' + ')} stock · ${MIDL.concreteCf} cf pooled above`)}
     ${MIDL.braces.length ? subline('Landing post braces (2×6 diagonal, one on each face)', `${MIDL.braces.length} pcs · ${Object.entries(MIDL.braceBuy.byLen).map(([L, n]) => `${n}×${L}′`).join(' + ')} stock`) : ''}
     ${line('Landing platform material', usd(MIDL.lumberCost + MIDL.deckCost + MIDL.tubeCost + MIDL.baseCost), 'cost')}
@@ -10795,6 +10863,7 @@ function init3D() {
   // ── Interior joists ──────────────────────────────────────────
   // Each joist is clipped to the actual painted Z extent at its X column
   // (extents come from the pre-pass above).
+  const jSegs = [];    // every joist board drawn {x, a, b}: a stair leaving by the side bears on its face
   const jInfos = [];   // {jx, jz0, jz1, cuts} per joist — for the span labels
   for (const jd of joistData) {
     const jx = jd.x;
@@ -10823,7 +10892,7 @@ function init3D() {
       const segLen = b - a;
       // Unspliced joists stay on the layout line; spliced boards alternate faces.
       const seg = new THREE.Mesh(new THREE.BoxGeometry(jT, jH, segLen), frameMat);
-      seg.position.set(jx + laneAt(s), jY, (a + b) / 2);
+      seg.position.set(jx + laneAt(s), jY, (a + b) / 2); jSegs.push({ x: jx + laneAt(s), a, b });
       scene.add(seg);
     }
     // 3 staggered 10d nails through each lapped joint (at the shared face plane,
@@ -10958,7 +11027,7 @@ function init3D() {
     const lyc = jY - jH / 2 - 0.06;
     compJ.forEach(cj => {
       const seg = new THREE.Mesh(new THREE.BoxGeometry(jT, jH, cj.z1w - cj.z0w), frameMat);
-      seg.position.set(cj.x, jY, (cj.z0w + cj.z1w) / 2);
+      seg.position.set(cj.x, jY, (cj.z0w + cj.z1w) / 2); jSegs.push({ x: cj.x, a: cj.z0w, b: cj.z1w });
       scene.add(seg);
       // Hurricane tie on the outer face at the two END bearings only (like a
       // field joist board — ends get tied, not every intermediate beam).
@@ -11554,25 +11623,16 @@ function init3D() {
       const { x: sCX, z: sCZ, side: sSide, wFt: stairWFt } = entry;
       // Attached decks: z0 is the house/ledger wall — stairs can't exit that way.
       if (!freestanding3d && sSide === 'front') continue;
-      // The rim/band joist (top/bottom edges) and the outermost field joist (left/right) are
-      // drawn CENTERED on the structural edge, so the framing's OUTER FACE is jT/2 beyond it.
-      // The whole flight bears on that outer face: shift its deck-edge reference out by jT/2 so
-      // the stringer's plumb back sits FLUSH on the framing instead of clipping into its body.
-      const flightSign = (sSide === 'front' || sSide === 'left') ? -1 : 1;
-      // Deck edge the flight attaches to = the stair's OWN local painted edge (from its cell
-      // band minRR/maxRR/minCC/maxCC), NOT the bounding box — so a stair on a cascade STEP
-      // (an interior edge set back from the bbox) rests on its real step framing instead of
-      // floating out at the global z0/z1/x0/x1. Falls back to the bbox edge for the synthetic
-      // default flight (no stair cells). The framing's OUTER FACE is jT/2 past that edge (rim /
-      // outermost joist drawn centered), so flightSign*(jT/2) seats the stringer back FLUSH on
-      // it (preserving the stringer-flush fix), not clipping into the body.
-      const localEdge = entry.minRR == null
-        ? (sSide === 'front' ? z0 : sSide === 'back' ? z1 : sSide === 'left' ? x0 : x1)
-        : sSide === 'front' ? entry.minRR * cellSize
-        : sSide === 'back'  ? (entry.maxRR + 1) * cellSize
-        : sSide === 'left'  ? entry.minCC * cellSize
-        :                     (entry.maxCC + 1) * cellSize;
-      const flightEdge = localEdge + flightSign * (jT / 2);
+      // The border board finishes flush with the painted edge at a stair, and the steps start 1/8"
+      // from it. The stringers' plumb backs start STRINGER_BACK further along, flush on the face of
+      // the framing: the rim is centred on the edge, so jT/2 out (the first tread rests on its outer
+      // 5/8"); on the left and right it is the joist nearest the edge, which on a step of the deck
+      // sits inside it.
+      const { sign: flightSign, edge: localEdge } = stairEdgeOf(entry, { minR, maxR, minC, maxC });
+      const joistFaces = sSide === 'left' || sSide === 'right'
+        ? jSegs.filter(j => Math.abs(j.x - localEdge) < 0.25 && j.a < sCZ && j.b > sCZ).map(j => flightSign * (j.x - localEdge) + jT / 2) : [];
+      const flightEdge = localEdge + flightSign * DECK_GAP_FT;
+      const STRINGER_BACK = (joistFaces.length ? Math.max(...joistFaces) : jT / 2) - DECK_GAP_FT;
       // Sloped site: this flight lands on ground groundDropFt lower at its foot (the
       // grade clamped to the deck-edge value — the SAME terrain the ground mesh draws, so
       // the foot sits ON the visible grass and never sinks below it), so it gains rise →
@@ -11589,7 +11649,7 @@ function init3D() {
       // Mid-flight LANDING split — the SAME helpers the estimate uses (render == BOM):
       // a too-tall flight becomes upper flight → platform (LANDING_TRAVEL_FT deep, on its
       // own posts) → lower flight. Steps below the landing shift OUT by the platform depth.
-      const RP        = stairPlan(heightIn + flightDropIn, Math.round(stairWFt * 12), sSide, entry.sideNoRail || {}, railType3d);
+      const RP        = stairPlan(heightIn + flightDropIn, Math.round(stairWFt * 96) / 8, sSide, entry.sideNoRail || {}, railType3d);
       const SPLITd    = RP.sp;
       const TURN      = SPLITd ? (document.getElementById('stairLandingTurn')?.value || 'straight') : 'straight';
       const LAND_D    = SPLITd ? landingDepthFt(stairWFt * 12, TURN) : 0;   // turned landing = stair-width square
@@ -11683,10 +11743,10 @@ function init3D() {
         const treadOC   = sp.treadOC ?? (isComp ? 12 : 16);
         const nStr      = Math.ceil((stairWFt * 12) / treadOC) + 1;
         const strSegs = SPLITd
-          ? [{ n: SPLITd.U, top: heightFt, edge: flightEdge, ground: false, side: sSide, cx: sCX, cz: sCZ },
+          ? [{ n: SPLITd.U, top: heightFt, edge: flightEdge, back: STRINGER_BACK, ground: false, side: sSide, cx: sCX, cz: sCZ },
              T2 ? { n: LOWERn, top: platTopY, edge: T2.edge2, ground: true, side: T2.side2, cx: T2.centre2, cz: T2.centre2 }
                 : { n: LOWERn, top: platTopY, edge: flightEdge + flightSign * (upperRunD + PLAT_SHIFT), ground: true, side: sSide, cx: sCX, cz: sCZ }]
-          : [{ n: steps,    top: heightFt, edge: flightEdge, ground: true, side: sSide, cx: sCX, cz: sCZ }];
+          : [{ n: steps,    top: heightFt, edge: flightEdge, back: STRINGER_BACK, ground: true, side: sSide, cx: sCX, cz: sCZ }];
         strSegs.forEach(SEGQ => {
         const totalRun3 = SEGQ.n * stepRun;
         const segRise   = SEGQ.n * stepRise;
@@ -11704,7 +11764,8 @@ function init3D() {
         // the treads stay level): rim → sawtooth (tread/riser cuts) → plumb foot → throat
         // line → back to the top-side bottom. Each stringer is then CLIPPED to its own bearing
         // (ground footing, or the landing platform surface), exactly like cutting a real 2×12.
-        const fullOutline = [[0, segTop]];
+        const xBack = SEGQ.back ?? 0;                                 // where the framing's face is
+        const fullOutline = [[xBack, segTop]];
         for (let s = 0; s < SEGQ.n; s++) {
           fullOutline.push([(s + 1) * stepRun, segTop -  s      * stepRise]);   // tread cut
           fullOutline.push([(s + 1) * stepRun, segTop - (s + 1) * stepRise]);   // riser cut
@@ -11715,7 +11776,7 @@ function init3D() {
         // stringer's bottom end (and the notch rides the landing kicker) — the same way
         // the ground clip seats a whole flight at grade.
         fullOutline.push([totalRun3, undersideY(totalRun3)]);         // plumb foot down to the throat
-        fullOutline.push([0, yBL]);                                   // throat back to the top-side bottom
+        fullOutline.push([xBack, undersideY(xBack)]);                 // throat back to the top-side bottom
         // Sutherland–Hodgman clip of the (simple) outline to the half-plane y ≥ yCut: keeps the
         // board ABOVE the footing top, inserting a clean horizontal seat where edges cross. The
         // outline's top is monotone-descending so it crosses the cut at most twice → the result is
@@ -11799,12 +11860,12 @@ function init3D() {
           // LSCZ stringer-to-rim connector (galvanized angle) at the plumb deck end —
           // the hardware billed in calcStairs, now shown against the rim joist.
           {
-            const bh = 0.5, bt = 0.08, bw = sThk + 0.05, by = segTop - treadH - bh / 2;
+            const bh = 0.5, bt = 0.08, bw = sThk + 0.05, by = segTop - treadH - bh / 2, bo = xBack + bt / 2;
             let bg, bx, bz;
-            if (SEGQ.side === 'back')       { bg = new THREE.BoxGeometry(bw, bh, bt); bx = SEGQ.cx + off; bz = SEGQ.edge + bt / 2; }
-            else if (SEGQ.side === 'front') { bg = new THREE.BoxGeometry(bw, bh, bt); bx = SEGQ.cx + off; bz = SEGQ.edge - bt / 2; }
-            else if (SEGQ.side === 'right') { bg = new THREE.BoxGeometry(bt, bh, bw); bx = SEGQ.edge + bt / 2; bz = SEGQ.cz + off; }
-            else                            { bg = new THREE.BoxGeometry(bt, bh, bw); bx = SEGQ.edge - bt / 2; bz = SEGQ.cz + off; }
+            if (SEGQ.side === 'back')       { bg = new THREE.BoxGeometry(bw, bh, bt); bx = SEGQ.cx + off; bz = SEGQ.edge + bo; }
+            else if (SEGQ.side === 'front') { bg = new THREE.BoxGeometry(bw, bh, bt); bx = SEGQ.cx + off; bz = SEGQ.edge - bo; }
+            else if (SEGQ.side === 'right') { bg = new THREE.BoxGeometry(bt, bh, bw); bx = SEGQ.edge + bo; bz = SEGQ.cz + off; }
+            else                            { bg = new THREE.BoxGeometry(bt, bh, bw); bx = SEGQ.edge - bo; bz = SEGQ.cz + off; }
             const brk = new THREE.Mesh(bg, hwMat);
             brk.position.set(bx, by, bz);
             scene.add(brk);
@@ -11826,23 +11887,20 @@ function init3D() {
         const d0 = PLAT0, d1 = PLAT0 + LAND_D;                         // platform extent along the run (tucked under the flight by the bearing)
         const midD = (d0 + d1) / 2, midAlong = flightEdge + dirSign * midD;
         const surfY = platTopY;                                        // walking surface
-        // surface — INDIVIDUAL 5/4×6 boards with the deck's 1/8" gaps (same board
-        // parameters as the main deck surface), running across the stair width,
-        // perpendicular to the landing joists.
-        // The first LANDING_STRINGER_BEAR_FT of the platform is BARE FRAMING — the upper
-        // flight's stringer feet + kicker plate sit there; the boards start past it.
-        const bW = 5.5 / 12, bGap = (1 / 8) / 12, bPitch = bW + bGap;
-        const deckSpan = Math.max(0.5, LAND_D - LANDING_STRINGER_BEAR_FT);
-        const nB = Math.max(1, Math.floor((deckSpan + bGap) / bPitch));
-        const bStart = d0 + LANDING_STRINGER_BEAR_FT + (deckSpan - (nB * bPitch - bGap)) / 2;   // centre the courses in the decked depth
-        for (let b = 0; b < nB; b++) {
-          const along = flightEdge + dirSign * (bStart + b * bPitch + bW / 2);
+        // surface — the boards the estimate bills (landingBoards), running across the stair width,
+        // perpendicular to the landing joists. The first LANDING_STRINGER_BEAR_FT of the platform
+        // is BARE FRAMING: the upper flight's stringer feet + kicker plate sit there. On a turned
+        // landing the boards stop 1/8" short of the first tread, on the side the stair leaves by.
+        const cutBack = T2 ? DECK_GAP_FT : 0, bLen = stairWFt - cutBack;
+        const bAcross = (horiz ? sCZ : sCX) - (T2 ? T2.exitSo : 0) * cutBack / 2;
+        landingBoards(LAND_D, !!T2).forEach(b => {
+          const along = flightEdge + dirSign * (d0 + b.d + b.w / 2);
           const bd = new THREE.Mesh(horiz
-            ? new THREE.BoxGeometry(bW, treadH, stairWFt)
-            : new THREE.BoxGeometry(stairWFt, treadH, bW), deckMat);
-          bd.position.set(horiz ? along : sCX, surfY - treadH / 2, horiz ? sCZ : along);
+            ? new THREE.BoxGeometry(b.w, treadH, bLen)
+            : new THREE.BoxGeometry(bLen, treadH, b.w), deckMat);
+          bd.position.set(horiz ? along : bAcross, surfY - treadH / 2, horiz ? bAcross : along);
           scene.add(bd);
-        }
+        });
         // FRAME like the deck itself: JOISTS spanning the travel direction at the deck's
         // OC (tops tight under the decking, both edge joists included — matches the
         // BOM's nJoist), their ends capped by TWO RIM JOISTS across the stair width
