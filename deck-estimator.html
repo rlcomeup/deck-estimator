@@ -4399,58 +4399,54 @@ const RAIL_EDGE_GAP_FT     = 1 / 12;               // 1" reveal: deck edge → p
 const RAIL_CENTER_INSET_FT = RAIL_EDGE_GAP_FT + RAIL_POST_ACTUAL_FT / 2;   // post CENTRE inset
 const RAIL_INSET_SGN = { top: +1, bottom: -1, left: +1, right: -1 };
 
-// World-coordinate railing-post positions: posts ~every 6 ft along every railed
-// (non-no-rail) perimeter edge, mirroring init3D's renderRailSeg. Used to place
-// support blocking beneath each post. (Stair gaps are ignored — at most a couple
-// of extra blocks.)
+// The deck railing: `runs` (straight pieces between corners and stairs), `posts` and the post-to-post
+// `spans`. The 3D draws it, the estimate bills it and the blocking goes under its posts.
 const railingPostPositions = () => railingLayout().posts;
 function railingLayout() {
   let minR = ROWS, maxR = -1, minC = COLS, maxC = -1, count = 0;
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (grid[r][c]) {
     count++; if (r < minR) minR = r; if (r > maxR) maxR = r; if (c < minC) minC = c; if (c > maxC) maxC = c;
   }
-  if (!count || !guardNeeded()) return { posts: [], spans: [] };
+  if (!count || !guardNeeded()) return { runs: [], posts: [], spans: [] };
   const pn = (r, c) => r >= 0 && r < ROWS && c >= 0 && c < COLS && !!grid[r][c];
   const noRailSet = new Set(noRailCells.map(n => `${n.r},${n.c}`));
   const railOk = (r, c) => !noRailSet.has(`${r},${c}`);
   const freestand = document.getElementById('deckType')?.value === 'freestanding';
-  // Stair openings the railing skips — IDENTICAL to the 3D render, so blocking lands
-  // under the posts the render draws (only the OUTER boundary loses the opening).
-  const bb = { minR, maxR, minC, maxC };
-  const gaps = stairGapsForSides(bb, freestand);
+  const gaps = stairGapsForSides({ minR, maxR, minC, maxC }, freestand);
   const segs = [];
   const scan = (push, at, lo, hi) => { let s = null;
     for (let i = lo; i <= hi + 1; i++) { const on = i <= hi && at(i);
       if (on && s === null) s = i * cellSize; else if (!on && s !== null) { push(s, i * cellSize); s = null; } } };
   for (let r = minR; r <= maxR; r++) {
-    scan((f, t) => { if (freestand || r !== minR) segs.push({ a: 'x', fixed: r * cellSize, from: f, to: t, id: 'top',    outer: r === minR }); },
+    scan((f, t) => { if (freestand || r !== minR) segs.push({ a: 'x', fixed: r * cellSize, from: f, to: t, id: 'top' }); },
          c => pn(r, c) && !pn(r - 1, c) && railOk(r, c), minC, maxC);
-    scan((f, t) => segs.push({ a: 'x', fixed: (r + 1) * cellSize, from: f, to: t, id: 'bottom', outer: r === maxR }),
+    scan((f, t) => segs.push({ a: 'x', fixed: (r + 1) * cellSize, from: f, to: t, id: 'bottom' }),
          c => pn(r, c) && !pn(r + 1, c) && railOk(r, c), minC, maxC);
   }
   for (let c = minC; c <= maxC; c++) {
-    scan((f, t) => segs.push({ a: 'z', fixed: c * cellSize, from: f, to: t, id: 'left',  outer: c === minC }),
+    scan((f, t) => segs.push({ a: 'z', fixed: c * cellSize, from: f, to: t, id: 'left' }),
          r => pn(r, c) && !pn(r, c - 1) && railOk(r, c), minR, maxR);
-    scan((f, t) => segs.push({ a: 'z', fixed: (c + 1) * cellSize, from: f, to: t, id: 'right', outer: c === maxC }),
+    scan((f, t) => segs.push({ a: 'z', fixed: (c + 1) * cellSize, from: f, to: t, id: 'right' }),
          r => pn(r, c) && !pn(r, c + 1) && railOk(r, c), minR, maxR);
   }
-  const posts = [], spans = [];
+  const runs = [], posts = [], spans = [];
   segs.forEach(e => {
-    // On the outer boundary the railing skips the stair opening (same as the render);
-    // interior step edges keep their full run. Each sub-segment distributes its own
-    // posts at ≤ 6 ft o.c. — exactly mirroring init3D's renderRailSeg.
-    const ranges = e.outer ? subtractGapsRanges([[e.from, e.to]], gaps[e.id]) : [[e.from, e.to]];
+    // Open at every stair, on the outline's outer sides and on its steps alike. What is left beside
+    // a stair in an inside corner can be under 4", too narrow to need a rail. Each piece spaces its
+    // own posts at ≤ 6 ft o.c.
+    const ranges = subtractGapsRanges([[e.from, e.to]], gapsOnEdge(gaps[e.id], e.fixed)).filter(([s, t]) => t - s >= 4 / 12);
     ranges.forEach(([from0, to0]) => {
       // Pull each end in by the inset so the run ends exactly on the inset corner where
-      // the perpendicular run also ends — so a corner yields ONE post (mirrors the render).
+      // the perpendicular run also ends — so a corner yields ONE post.
       const inA  = Math.min(RAIL_CENTER_INSET_FT, Math.max(0, (to0 - from0) / 2 - 0.05));
       const from = from0 + inA, to = to0 - inA;
       const len  = to - from; if (len <= 0.01) return;
-      const n = Math.max(2, Math.ceil(len / 6) + 1);
+      const n = len < RAIL_POST_ACTUAL_FT ? 1 : Math.max(2, Math.ceil(len / 6) + 1);   // no room for two posts → one fills it
       for (let i = 1; i < n; i++) spans.push(len / (n - 1));
       const fz = e.fixed + (RAIL_INSET_SGN[e.id] || 0) * RAIL_CENTER_INSET_FT;   // inset off the edge
+      if (n > 1) runs.push({ a: e.a, fixed: fz, from, to });
       for (let i = 0; i < n; i++) {
-        const t = from + (len / (n - 1)) * i;
+        const t = from + len * (n > 1 ? i / (n - 1) : 0.5);
         posts.push(e.a === 'x' ? { x: t, z: fz, a: 'x' } : { x: fz, z: t, a: 'z' });
       }
     });
@@ -4461,7 +4457,7 @@ function railingLayout() {
     if (uniq.some(q => Math.abs(q.x - p.x) < 0.08 && Math.abs(q.z - p.z) < 0.08)) return;
     uniq.push(p);
   });
-  return { posts: uniq, spans };
+  return { runs, posts: uniq, spans };
 }
 
 // Horizontal blocking between joists under every breaker course (where deck
@@ -5259,20 +5255,22 @@ function stairEdgeOf(f, bb) {
   const mid = axis === 'x' ? f.x : f.z;
   return { axis, sign, edge: line * cellSize, from: mid - f.wFt / 2, to: mid + f.wFt / 2 };
 }
-// Stair openings per railing side id (top/bottom/left/right), in world coords —
-// the SAME ranges the render leaves out of the railing.
+// Stair openings per railing side id (top/bottom/left/right), in world coords. `edge` is the line
+// the stair leaves from: the deck's outline has more than one edge facing each way.
 function stairGapsForSides(bb, freestand) {
   const gaps = { top: [], bottom: [], left: [], right: [] };
-  stairFlightList(bb).forEach(({ x: ex, z: ez, side: es, wFt, minRR, maxRR, minCC, maxCC }) => {
+  stairFlightList(bb).forEach(f => {
+    const { x: ex, z: ez, side: es, wFt, minRR, maxRR, minCC, maxCC } = f;
     if (!freestand && es === 'front') return;            // house wall — no rail here
     const railId = { front: 'top', back: 'bottom', left: 'left', right: 'right' }[es];
     if (!railId) return;
     const half = wFt / 2, alongZ = es === 'left' || es === 'right', mid = alongZ ? ez : ex;
     const [i0, i1] = minRR == null ? [Infinity, -Infinity] : alongZ ? [minRR, maxRR + 1] : [minCC, maxCC + 1];
-    gaps[railId].push({ from: Math.min(mid - half, i0 * cellSize), to: Math.max(mid + half, i1 * cellSize) });
+    gaps[railId].push({ from: Math.min(mid - half, i0 * cellSize), to: Math.max(mid + half, i1 * cellSize), edge: stairEdgeOf(f, bb).edge });
   });
   return gaps;
 }
+const gapsOnEdge = (gaps, edge) => gaps.filter(g => Math.abs(g.edge - edge) < 1e-6);
 // Subtract gap intervals from [from,to] segments, splitting as needed.
 function subtractGapsRanges(segs, gaps) {
   let out = segs.slice();
@@ -5537,7 +5535,7 @@ function computeRimLength() {
   const pn = (r, c) => r >= 0 && r < ROWS && c >= 0 && c < COLS && !!grid[r][c];
   const noRail = new Set(noRailCells.map(nc => `${nc.r},${nc.c}`));
   // Stair openings on the joist-end edges (top/bottom) — used below to keep a rim
-  // board continuous across a stair span (no butt joint over the opening).
+  // board continuous across a stair span (no butt joint where the stringers hang).
   const freestand = document.getElementById('deckType')?.value === 'freestanding';
   const stairGaps = stairGapsForSides({ minR, maxR, minC, maxC }, freestand);
   let lf = 0;
@@ -5552,8 +5550,7 @@ function computeRimLength() {
           lf += len;
           runs.push({ len, x0: runStart * cellSize, x1: (cEnd + 1) * cellSize,
                       z: (dr === -1 ? r : r + 1) * cellSize,        // outer joist-end face
-                      side: dr === -1 ? 'top' : 'bottom',           // which edge this run caps
-                      outer: dr === -1 ? r === minR : r === maxR }); // stairs attach on the outer boundary
+                      side: dr === -1 ? 'top' : 'bottom' });        // which edge this run caps
         }
         runStart = -1;
       };
@@ -5575,8 +5572,8 @@ function computeRimLength() {
     for (let x = jp; x < run.len - 1e-6; x += jp) bks.push(+x.toFixed(3));
     if (bks[bks.length - 1] < run.len - 1e-6) bks.push(+run.len.toFixed(3));
     // Keep the rim board continuous across a stair opening: ban any butt joint whose
-    // position falls inside a stair gap on THIS run's outer edge (run-local → absolute X).
-    const runGaps = run.outer ? (stairGaps[run.side] || []) : [];
+    // position falls inside a stair gap on THIS run's edge (run-local → absolute X).
+    const runGaps = gapsOnEdge(stairGaps[run.side], run.z);
     const forbidJoint = runGaps.length
       ? (localX => { const ax = run.x0 + localX; return runGaps.some(g => ax > g.from - 1e-6 && ax < g.to + 1e-6); })
       : null;
@@ -6107,9 +6104,8 @@ function calcStairs(heightIn, widthIn, includeRisers, riseIn, runIn, composite =
   const connectors    = stringerCount;
   const connScrews    = connectors * STRINGER_CONN_SCREWS;
   const connectorCost = connectors * STRINGER_CONNECTOR_EA + connScrews * SD_SCREW_EA;
-  // Treads are the SAME 5/4×6 decking as the deck surface: each tread run takes
-  // as many 5½" boards as needed to cover the tread depth (an 11" run → 2).
-  const boardsPerTread = Math.max(1, Math.ceil(runIn / 5.5));
+  // Treads are the SAME 5/4×6 decking as the deck surface, in the boards treadLayout gives.
+  const boardsPerTread = treadLayout(runIn / 12).boards.length;
   const treadLf       = Math.ceil(steps * (widthIn / 12) * boardsPerTread);
   const riserLf       = includeRisers ? Math.ceil(steps * (widthIn / 12)) : 0;
   // Purchase REAL stock-length boards and cut to size (what the BOM lists), not raw
@@ -6265,20 +6261,35 @@ function landingBraces(wFt, dFt, postHt) {
 // post bases, hurricane ties at every joist-to-beam bearing, and a diagonal brace on
 // each of its four faces when the posts stand over 2.5'.
 // platformTopFt = walking surface above the flight's foot grade.
-// Surface boards of a landing, measured from its near edge: they start 1/8" past the last riser of
-// the upper flight and end 1/8" short of the first tread below (flush with the frame on a turned
-// landing, where the stair leaves by the side). The last two are ripped to one width, like the
-// deck's own front edge.
-function landingBoards(dFt, turned) {
-  const W = DECK_FACE_FT, G = DECK_GAP_FT, riser = document.getElementById('stairRisers')?.checked ?? true ? 0.75 / 12 : 0;
-  const from = LANDING_STRINGER_BEAR_FT + riser + G, to = dFt - (turned ? 0 : G);
-  const n = Math.floor((to - from + G) / (W + G) + 1e-6);
+// A course of 5½" boards from `from` to `to` (feet), 1/8" apart: whole ones, and where they don't
+// come out even the last two ripped to one width, like the deck's own front edge.
+function boardCourse(from, to) {
+  const W = DECK_FACE_FT, G = DECK_GAP_FT, n = Math.floor((to - from + G) / (W + G) + 1e-6);
   const out = Array.from({ length: n }, (_, i) => ({ d: from + i * (W + G), w: W }));
   if (to - from - n * (W + G) + G > 1e-4) {
+    if (!n) return [{ d: from, w: to - from }];
     const a = out.pop().d, w = (to - a - G) / 2;
     out.push({ d: a, w }, { d: a + w + G, w });
   }
   return out;
+}
+// One stair tread, measured down the stair from the plumb cut behind it: the riser board stands on
+// that cut and the tread's boards start 1/8" past it. `nose` is how far they reach past the riser
+// below: 3/4" to 1 1/4" (Fig. 39), or less on treads 11" and deeper, which need none (IRC
+// R311.7.5.3). Whole boards where that works out, else the last two ripped for a 1" nosing.
+const RISER_THK_FT = 0.75 / 12;         // 1×8, actual
+function treadLayout(runFt) {
+  const riser = document.getElementById('stairRisers')?.checked ?? true ? RISER_THK_FT : 0, back = riser + DECK_GAP_FT;
+  const pitch = DECK_FACE_FT + DECK_GAP_FT, least = runFt * 12 >= 11 - 1e-6 ? 0 : 0.75 / 12;
+  const over = Math.ceil((runFt + least) / pitch - 1e-6) * pitch - runFt, nose = over > 1.25 / 12 + 1e-6 ? 1 / 12 : over;
+  const boards = boardCourse(back, runFt + riser + nose), [b0] = boards;
+  return { riser, back, nose, boards, seam: b0.d + (boards.length > 1 ? b0.w + DECK_GAP_FT / 2 : b0.w / 2) };
+}
+// Surface boards of a landing, measured from its near edge: they start 1/8" past the last riser of
+// the upper flight and end 1/8" short of the first tread below (flush with the frame on a turned
+// landing, where the stair leaves by the side).
+function landingBoards(dFt, turned) {
+  return boardCourse(LANDING_STRINGER_BEAR_FT + treadLayout(1).back, dFt - (turned ? 0 : DECK_GAP_FT));
 }
 function calcMidLanding(widthIn, platformTopFt, deckPriceLf, footDepthIn, digAuger, turn = 'straight') {
   const wFt = widthIn / 12, dFt = landingDepthFt(widthIn, turn);
@@ -6335,12 +6346,6 @@ const STRINGER_THROAT_IN  = 5.25;  // least wood left behind the notches (Fig. 4
 // Underside of a cut 2×12 whose steps start at height `top`, at the deck end (it falls at rise/run).
 const stringerUnderFt = (top, riseFt, runFt) => top + riseFt - (11.25 / 12) * Math.hypot(riseFt, runFt) / runFt;
 const stringerThroatIn = (riseIn, runIn) => 11.25 - riseIn * runIn / Math.hypot(riseIn, runIn);
-// Stair newels stand at the SEAM between a tread's two 5/4×6 boards — the tread is
-// drawn (and built) treadRun = stepRun + riser (¾") + nosing (1") deep from its back
-// edge, so the mid-seam sits (riser + nosing)/2 = 7/8" DOWN-flight of the plain
-// (s+0.5)·stepRun tread centre. Every tread snap (shared layout + the split-flight
-// inline compositions) adds this offset; landing-corner knees do NOT.
-const TREAD_SEAM_OFF = (0.75 + 1) / 2 / 12;
 // Longest level distance between two guard posts. Guards built on site keep the guide's 6'
 // (Fig. 43); a manufactured kit goes by its longest section, measured along the slope.
 function guardMaxRunFt(railType, cosA) {
@@ -6350,8 +6355,11 @@ function guardMaxRunFt(railType, cosA) {
 // Everything about ONE stair that both the bill and the 3D need: its steps, landing split, guard
 // posts and sections, handrails and the supports under long stringers.
 //   riseIn = deck surface above the lowest ground at the foot; side/noRail as in stairFlightFromRun.
-// Distances d run level from the deck edge down the stair (across the landing on a straight one);
-// on a TURNED landing the lower flight has its own axis u starting at the landing's exit face.
+// Distances d run level down the stair (across the landing on a straight one) from where a plumb cut
+// behind the first tread would be: one riser thickness inside the deck edge, as no riser stands
+// there. So every tread takes the same boards and riser faces fall whole runs from the deck edge.
+// The lower flight starts the same way at the landing (d = low0); on a TURNED landing it has its own
+// axis u, whose 0 lies treadLayout().back inside the exit face.
 function stairPlan(riseIn, widthIn, side = 'back', noRail = {}, railType = RAILINGS[0]) {
   const num = (id, d) => +document.getElementById(id)?.value || d;
   const riseSet = num('stairRiseIn', 7), runSet = num('stairRunIn', 11), run = runSet / 12;
@@ -6360,11 +6368,12 @@ function stairPlan(riseIn, widthIn, side = 'back', noRail = {}, railType = RAILI
   const wFt = widthIn / 12, hyp = Math.hypot(run, rise), cosA = run / hyp;
   const turn = sp ? (document.getElementById('stairLandingTurn')?.value || 'straight') : 'straight', turned = turn !== 'straight';
   const landD = sp ? landingDepthFt(widthIn, turn) : 0, shift = sp ? landD - LANDING_STRINGER_BEAR_FT : 0;
+  const { back, seam } = treadLayout(run), lowAt = sp ? sp.U * run + shift - back : 0, low0 = turned ? 0 : lowAt;
   const knee1 = sp ? sp.U * run : 0;                                   // where the landing's boards begin
   const knee2 = knee1 + shift - (turned ? RAIL_CENTER_INSET_FT : 0);   // its far guard post
   const guard = riseIn >= 30;                                          // p. 25, taken at 30" like the deck's
-  // ── Guard posts ──
-  const seams = (n, at) => Array.from({ length: n }, (_, s) => at + (s + 0.5) * run + TREAD_SEAM_OFF);
+  // ── Guard posts, on the seam between two boards of a tread ──
+  const seams = (n, at) => Array.from({ length: n }, (_, s) => at + s * run + seam);
   // Fewest posts from a to b with every gap in limit; the ones between stand on a tread.
   const place = (a, b, on, max) => {
     for (let n = 1; ; n++) {
@@ -6382,8 +6391,8 @@ function stairPlan(riseIn, widthIn, side = 'back', noRail = {}, railType = RAILI
   const s0 = seams(sp ? sp.U : steps, 0);
   const upper = place(s0[0], sp ? knee1 : s0[s0.length - 1], s0, maxRake);
   const flat  = sp ? place(knee1, knee2, null, maxFlat) : [];
-  const sLow  = sp ? seams(sp.L, turned ? 0 : knee1 + shift) : [];
-  const lower = sp ? place(turned ? 0 : knee2, sLow[sLow.length - 1], sLow, maxRake) : [];
+  const sLow  = sp ? seams(sp.L, low0) : [];
+  const lower = sp ? place(turned ? back : knee2, sLow[sLow.length - 1], sLow, maxRake) : [];
   const horiz = side === 'left' || side === 'right';
   const dx = horiz ? (side === 'right' ? 1 : -1) : 0, dz = horiz ? 0 : (side === 'back' ? 1 : -1);
   const [tx, tz] = turn === 'left' ? [dz, -dx] : [-dz, dx];
@@ -6402,8 +6411,8 @@ function stairPlan(riseIn, widthIn, side = 'back', noRail = {}, railType = RAILI
   const posts = sides.reduce((n, s) => n + s.ds.length, 0) + (low ? 2 * low.us.length : 0) + (rim ? rim.mids.length : 0);
   // ── Flight segments: handrail (4+ risers, one side) and stringer supports ──
   const topFt = num('deckHeight', 36) / 12, dropFt = riseIn / 12 - topFt, slope = rise / run;
-  const treadH = 1 / 12, beamH = LUMBER_DEPTH_FT['2x8'], pathLen = steps * run + shift;
-  const segs = (sp ? [{ n: sp.U, top: topFt, d0: 0, at: 0 }, { n: sp.L, top: topFt - sp.U * rise, d0: turned ? 0 : knee1 + shift, at: knee1 + shift, low: turned }]
+  const treadH = 1 / 12, beamH = LUMBER_DEPTH_FT['2x8'], pathLen = lowAt + (sp ? sp.L : steps) * run;
+  const segs = (sp ? [{ n: sp.U, top: topFt, d0: 0, at: 0 }, { n: sp.L, top: topFt - sp.U * rise, d0: low0, at: lowAt, low: turned }]
                    : [{ n: steps, top: topFt, d0: 0, at: 0 }]).map(s => {
     const len = s.n * hyp, o = { ...s, spanFt: s.n * run - 0.5, hand: null, supports: [] };
     if (s.n >= 4) {
@@ -6752,6 +6761,18 @@ function fmtFtIn(decFt) {
   if (i === 0)  return `${f}&prime;`;
   if (i === 12) return `${f + 1}&prime;`;
   return `${f}&prime;&thinsp;${i}&Prime;`;
+}
+// Inches to the nearest 1/16, as a tape reads: 3.5625 → 3 9/16
+function inFrac(v) {
+  let n = Math.round(v * 16), d = 16;
+  const w = Math.floor(n / d); n -= w * d;
+  while (n && n % 2 === 0) { n /= 2; d /= 2; }
+  return n ? `${w || ''}${w ? '&thinsp;' : ''}${n}/${d}` : `${w}`;
+}
+// How a tread is boarded and where the steps start, for whoever cuts the stringers.
+function treadNote(runIn) {
+  const { boards, riser } = treadLayout(runIn / 12), full = boards.filter(b => b.w > DECK_FACE_FT - 1e-6).length, rip = boards.length - full;
+  return `each tread: ${[full && `${full} whole 5½&Prime; board${full > 1 ? 's' : ''}`, rip && `${rip} ripped to ${inFrac(boards[boards.length - 1].w * 12)}&Prime;`].filter(Boolean).join(' + ')}, ⅛&Prime; apart · ${riser ? "first riser's face" : 'first plumb cut of the stringers'} stands ${runIn}&Prime; out from the deck's edge board`;
 }
 // ── Cut Sheet DATA (third output option) ────────────────────────────
 // Defined HERE in script 1 so the init-time render() (applyLayout on load) can
@@ -7969,8 +7990,9 @@ function render() {
     const long = Math.max(...PLANS.flatMap(p => p.segs.map(s => s.n * Math.hypot(p.rise, p.run) + 0.5)));
     const open = stairRis ? 0 : maxRise - 1;                          // gap under each tread without riser boards
     const wMin = Math.min(...stairWidthsIn), geoOk = maxRise <= 8.25 + 1e-6 && stairRun >= 9 && wMin >= 36;
-    const hands = segsAll.filter(s => s.hand).length;
+    const hands = segsAll.filter(s => s.hand).length, noseIn = treadLayout(stairRun / 12).nose * 12;
     return cRow('Stair rise / run', `${+maxRise.toFixed(2)}&Prime; rise (max 8¼) · ${stairRun}&Prime; run (min 9) · ${wMin}&Prime; wide (min 36)`, geoOk)
+      + cRow('Stair nosing', `${inFrac(noseIn)}&Prime; past the ${stairRis ? 'riser' : 'stringer cut'} below${noseIn >= 0.75 - 1e-6 ? ' (¾ to 1¼)' : ' — none needed on treads 11&Prime; or deeper (IRC R311.7.5.3); a 10½&Prime; run gives the guide\'s ¾&Prime;'}`, noseIn <= 1.25 + 1e-6 && noseIn >= (stairRun >= 11 ? 0 : 0.75) - 1e-6)
       + cRow('Stair risers', stairRis ? '✓ closed' : `open — ${open.toFixed(1)}&Prime; gap ${open <= 4 ? '≤' : '&gt;'} 4&Prime; max${open <= 4 ? '' : ' · ⚠ add risers'}`, open <= 4)
       + cRow('Stringer span', `${fmtFtIn(clear)} between bearings (max 6′-9″)${SUPP ? ` · ${SUPP.count} mid-support${SUPP.count === 1 ? '' : 's'} added` : ''}`, clear <= STRINGER_SPAN_FT + 0.01)
       + cRow('Stringer cut', `${throat.toFixed(2)}&Prime; left behind the notches (min 5¼)${throat < STRINGER_THROAT_IN - 0.005 ? ' · ⚠ use a lower rise or shorter run' : ''}`, throat >= STRINGER_THROAT_IN - 0.005)
@@ -8215,6 +8237,7 @@ function render() {
     ${subline(`Stringers (2×12 PT, ${ST.stringerCount} cut @ &le;${ST.maxSpacingIn}&Prime; OC)`, `${ST.stringerBuy.lines.map(l => `${l.count}×${l.stock}′`).join(' + ')} stock`)}
     <div style="font-size:11px;color:var(--muted);margin:1px 0 3px 14px">↳ spacing set by the tread board: 5/4 ${species.label} spans &le; ${ST.maxSpacingIn}&Prime; between stringers <span style="opacity:.7">(2× lumber treads would allow 16&Prime;)</span></div>
     ${subline(`Treads (${ST.treadLabel} — matches decking)`, `${ST.treadBuy.lines.map(l => `${l.count}×${l.stock}′`).join(' + ')} stock`)}
+    <div style="font-size:11px;color:var(--muted);margin:1px 0 3px 14px">↳ ${treadNote(ST.runIn)}</div>
     ${ST.riserLf ? subline('Risers (1×8 PT)', `${ST.riserBuy.lines.map(l => `${l.count}×${l.stock}′`).join(' + ')} stock`) : ''}
     ${subline(`Stringer-to-joist connectors (LSCZ + ${STRINGER_CONN_SCREWS} SD screws ea)`, `${ST.connectors} connectors / ${ST.connScrews} screws`)}
     ${line('Material cost', usd(ST.materialCost), 'cost')}
@@ -8796,8 +8819,8 @@ function _labSvg(breakers) {
   const posts = railingPostPositions().map(p =>
     `<circle cx="${((p.x - x0) * sc).toFixed(1)}" cy="${((p.z - z0) * sc).toFixed(1)}" r="2.6"/>`).join('');
   const gaps = stairGapsForSides({ minR, maxR, minC, maxC }, document.getElementById('deckType')?.value === 'freestanding');
-  const stairs = [...gaps.top.map(g => [g, 0]), ...gaps.bottom.map(g => [g, H])].map(([g, y]) =>
-    `<line x1="${((g.from - x0) * sc).toFixed(1)}" y1="${(y * sc).toFixed(1)}" x2="${((g.to - x0) * sc).toFixed(1)}" y2="${(y * sc).toFixed(1)}"/>`).join('');
+  const stairs = [...gaps.top, ...gaps.bottom].map(g => { const y = ((g.edge - z0) * sc).toFixed(1);
+    return `<line x1="${((g.from - x0) * sc).toFixed(1)}" y1="${y}" x2="${((g.to - x0) * sc).toFixed(1)}" y2="${y}"/>`; }).join('');
   const ZONE_FILL = { 1: 'rgba(20,184,166,.35)', 2: 'rgba(245,158,11,.35)', 3: 'rgba(168,85,247,.35)', 4: 'rgba(244,63,94,.35)' };
   const zones = zoneCells.map(z =>
     `<rect x="${((z.c - minC) * cellSize * sc).toFixed(1)}" y="${((z.r - minR) * cellSize * sc).toFixed(1)}" width="${(cellSize * sc).toFixed(1)}" height="${(cellSize * sc).toFixed(1)}" fill="${ZONE_FILL[z.z] || 'none'}"/>`).join('');
@@ -11429,75 +11452,7 @@ function init3D() {
     const postFullH = Math.max(GUARD_FT, GUARD_MIN_FT);
     const postY     = heightFt + postFullH / 2;   // bottom at the deck, top ≥ 36"
 
-    // ── Step 1: build stair gaps (one per active entry) ──────────
-    // Map railing side id → array of {from, to} coordinate ranges to leave open.
-    const stairGaps = { top: [], bottom: [], left: [], right: [] };
-    if (document.getElementById('stairEnabled').checked) {
-      const gapEntries = stairCells.length > 0
-        ? stairClusters().map(run => stairFlightFromRun(run, stairSideForCell))
-        : [{ x: cx, z: cz, side: 'back', wFt: 3 }];   // no cells yet — default back
-
-      gapEntries.forEach(({ x: ex, z: ez, side: es, wFt }) => {
-        if (!freestanding3d && es === 'front') return; // house wall — no rail here
-        const railId = { front: 'top', back: 'bottom', left: 'left', right: 'right' }[es];
-        if (!railId) return;
-        const half = wFt / 2;
-        const gFrom = (es === 'left' || es === 'right') ? ez - half : ex - half;
-        const gTo   = (es === 'left' || es === 'right') ? ez + half : ex + half;
-        stairGaps[railId].push({ from: gFrom, to: gTo });
-      });
-    }
-
-    // ── Step 2: helpers ──────────────────────────────────────────
-    // Walk the ACTUAL deck perimeter — every exposed cell edge (painted cell
-    // facing an empty cell or the grid border), grouped by which way it faces.
-    // This catches interior/stepped edges from removed cells, not just the four
-    // bounding-box sides. Each side entry: { fixed, from, to } in world coords.
-    const pn = (r, c) => r >= 0 && r < ROWS && c >= 0 && c < COLS && !!grid[r][c];
-    // Cells the user flagged "no railing" — their exposed edges are skipped.
-    const noRailSet = new Set(noRailCells.map(nc => `${nc.r},${nc.c}`));
-    const railOk = (r, c) => !noRailSet.has(`${r},${c}`);
-    function collectPerimeterEdges() {
-      const top = [], bottom = [], left = [], right = [];
-      const scan = (push, exposedAt, lo, hi) => {       // group contiguous exposed run
-        let start = null;
-        for (let i = lo; i <= hi + 1; i++) {
-          const on = i <= hi && exposedAt(i);
-          if (on && start === null) start = i * cellSize;
-          else if (!on && start !== null) { push(start, i * cellSize); start = null; }
-        }
-      };
-      for (let r = minR; r <= maxR; r++) {
-        scan((f, t) => top.push({ fixed: r * cellSize, from: f, to: t }),
-             c => pn(r, c) && !pn(r - 1, c) && railOk(r, c), minC, maxC);     // up-facing edge of row r
-        scan((f, t) => bottom.push({ fixed: (r + 1) * cellSize, from: f, to: t }),
-             c => pn(r, c) && !pn(r + 1, c) && railOk(r, c), minC, maxC);     // down-facing edge of row r
-      }
-      for (let c = minC; c <= maxC; c++) {
-        scan((f, t) => left.push({ fixed: c * cellSize, from: f, to: t }),
-             r => pn(r, c) && !pn(r, c - 1) && railOk(r, c), minR, maxR);     // left-facing edge of col c
-        scan((f, t) => right.push({ fixed: (c + 1) * cellSize, from: f, to: t }),
-             r => pn(r, c) && !pn(r, c + 1) && railOk(r, c), minR, maxR);     // right-facing edge of col c
-      }
-      return { top, bottom, left, right };
-    }
-
-    // Subtract gap intervals from segments, potentially splitting them.
-    function subtractGaps(segs, gaps) {
-      let out = segs.slice();
-      for (const { from, to } of gaps) {
-        const next = [];
-        for (const [s, e] of out) {
-          if (to <= s || from >= e) { next.push([s, e]); continue; }
-          if (from > s) next.push([s, from]);
-          if (to  < e) next.push([to, e]);
-        }
-        out = next;
-      }
-      return out;
-    }
-
-    // Render one continuous rail segment: top rail, bottom rail, posts, balusters.
+    // Render one continuous rail segment: top rail, bottom rail, balusters.
     function renderRailSeg(a, fixed, segFrom, segTo) {
       const len = segTo - segFrom;
       if (len <= 0.01) return;
@@ -11509,13 +11464,6 @@ function init3D() {
         m.position.set(a === 'x' ? mid : fixed, y, a === 'x' ? fixed : mid);
         scene.add(m);
       });
-      // Collect post positions (drawn once, AFTER all segments, so a shared corner — where
-      // two perpendicular runs meet at the same inset point — yields ONE post, not two.)
-      const n = Math.max(2, Math.ceil(len / 6) + 1);
-      for (let i = 0; i < n; i++) {
-        const t = segFrom + (len / (n - 1)) * i;
-        railPosts.push(a === 'x' ? { x: t, z: fixed } : { x: fixed, z: t });
-      }
       if (railIsCable) {
         // Cable rail: horizontal stainless cables @ ~3" OC between the rails.
         const rC = 0.012;
@@ -11539,37 +11487,10 @@ function init3D() {
       }
     }
 
-    // ── Step 3: emit a rail along EVERY exposed perimeter edge ────
-    // Each orientation respects its side-enable toggle. Stair gaps and the
-    // attached-deck ledger (house wall) only apply on the OUTER boundary, so
-    // interior step edges always keep their full railing.
-    const E = collectPerimeterEdges();
-    const railPosts = [];                            // collected, then drawn deduped (one per corner)
-    [
-      { id: 'top',    a: 'x', outer: z0 },
-      { id: 'bottom', a: 'x', outer: z1 },
-      { id: 'left',   a: 'z', outer: x0 },
-      { id: 'right',  a: 'z', outer: x1 },
-    ].forEach(({ id, a, outer }) => {
-      E[id].forEach(e => {
-        const isOuter = Math.abs(e.fixed - outer) < 0.01;
-        if (isOuter && !freestanding3d && id === 'top') return;   // ledger/house wall — no rail
-        const segs = isOuter ? subtractGaps([[e.from, e.to]], stairGaps[id]) : [[e.from, e.to]];
-        const fixedInset = e.fixed + (RAIL_INSET_SGN[id] || 0) * RAIL_CENTER_INSET_FT;   // post face 1" off the edge
-        segs.forEach(([s, en]) => {
-          // Pull each end in by the same inset so a run terminates exactly on the inset
-          // CORNER where the perpendicular run also ends — so they share ONE post there.
-          const inA = Math.min(RAIL_CENTER_INSET_FT, Math.max(0, (en - s) / 2 - 0.05));
-          renderRailSeg(a, fixedInset, s + inA, en - inA);
-        });
-      });
-    });
-    // Draw the posts once, skipping any that coincide with one already placed — so a
-    // corner (two perpendicular runs ending on the same inset point) gets ONE post.
-    const drawnPosts = [];
-    railPosts.forEach(p => {
-      if (drawnPosts.some(q => Math.abs(q.x - p.x) < 0.08 && Math.abs(q.z - p.z) < 0.08)) return;
-      drawnPosts.push(p);
+    // Runs and posts are railingLayout()'s, the list the estimate bills.
+    const RL = railingLayout();
+    RL.runs.forEach(r => renderRailSeg(r.a, r.fixed, r.from, r.to));
+    RL.posts.forEach(p => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(rPW, postFullH, rPW), railMat);
       m.position.set(p.x, postY, p.z);
       scene.add(m);
@@ -11584,10 +11505,8 @@ function init3D() {
     // steps / stepRise are PER-FLIGHT now: a sloped site adds rise so the flight reaches
     // the lower ground (and gains stringer length to match the BOM) — see the loop.
     const treadH       = 1 / 12;        // 5/4 deck-board tread: 1" ACTUAL thickness (matches the bill)
-    const riserThk     = 0.75 / 12;     // 1×8 riser board: ¾" ACTUAL thickness (matches the bill)
     const showRisers   = document.getElementById('stairRisers')?.checked ?? true;  // only DRAW risers if they're billed
-    const treadBoards  = Math.max(1, Math.ceil(runIn3d / 5.5));   // 5/4×6 boards per tread, as calcStairs bills
-    const TREAD_GAP    = (1 / 8) / 12;  // 1/8" gap between adjacent tread boards
+    const TB           = treadLayout(stepRun);   // boards of one tread, as calcStairs bills
     // (graspable handrail + its posts use the SELECTED railing material `railMat`,
     //  so the stair railing matches the deck railing and stair guard.)
     const riserMat = new THREE.MeshLambertMaterial({ map: woodTexture('#8B6010', '#5a3d0a') });
@@ -11623,16 +11542,17 @@ function init3D() {
       const { x: sCX, z: sCZ, side: sSide, wFt: stairWFt } = entry;
       // Attached decks: z0 is the house/ledger wall — stairs can't exit that way.
       if (!freestanding3d && sSide === 'front') continue;
-      // The border board finishes flush with the painted edge at a stair, and the steps start 1/8"
-      // from it. The stringers' plumb backs start STRINGER_BACK further along, flush on the face of
-      // the framing: the rim is centred on the edge, so jT/2 out (the first tread rests on its outer
-      // 5/8"); on the left and right it is the joist nearest the edge, which on a step of the deck
-      // sits inside it.
+      // The border board finishes flush with the painted edge at a stair, and the first tread's
+      // boards start 1/8" from it. Distances down the stair count from flightEdge, one riser
+      // thickness inside the edge (see stairPlan). The stringers' plumb backs start STRINGER_BACK
+      // along, flush on the face of the framing: the rim is centred on the edge, so jT/2 out (the
+      // first tread rests on its outer 5/8"); on the left and right it is the joist nearest the
+      // edge, which on a step of the deck sits inside it.
       const { sign: flightSign, edge: localEdge } = stairEdgeOf(entry, { minR, maxR, minC, maxC });
       const joistFaces = sSide === 'left' || sSide === 'right'
         ? jSegs.filter(j => Math.abs(j.x - localEdge) < 0.25 && j.a < sCZ && j.b > sCZ).map(j => flightSign * (j.x - localEdge) + jT / 2) : [];
-      const flightEdge = localEdge + flightSign * DECK_GAP_FT;
-      const STRINGER_BACK = (joistFaces.length ? Math.max(...joistFaces) : jT / 2) - DECK_GAP_FT;
+      const flightEdge = localEdge - flightSign * TB.riser;
+      const STRINGER_BACK = (joistFaces.length ? Math.max(...joistFaces) : jT / 2) + TB.riser;
       // Sloped site: this flight lands on ground groundDropFt lower at its foot (the
       // grade clamped to the deck-edge value — the SAME terrain the ground mesh draws, so
       // the foot sits ON the visible grass and never sinks below it), so it gains rise →
@@ -11659,11 +11579,12 @@ function init3D() {
       // The platform tucks UNDER the upper flight by the stringer-bearing depth: its
       // near edge sits LANDING_STRINGER_BEAR_FT behind the last riser face, the feet
       // rest on that strip (bare framing + kicker) and the WALKING boards begin right
-      // where the last riser lands. Everything past the platform therefore shifts by
-      // LAND_D − BEAR, not the full LAND_D.
+      // where the last riser lands. The platform's far face is LAND_D − BEAR past the upper run;
+      // the lower flight's first tread starts right at it, so its cuts count from TB.back inside.
       const PLAT0      = SPLITd ? upperRunD - LANDING_STRINGER_BEAR_FT : 0;      // platform near edge
-      const PLAT_SHIFT = SPLITd ? LAND_D - LANDING_STRINGER_BEAR_FT : 0;         // lower-flight offset past the upper run
-      const distShift  = i => (SPLITd && i < LOWERn ? PLAT_SHIFT : 0);
+      const PLAT_SHIFT = SPLITd ? LAND_D - LANDING_STRINGER_BEAR_FT : 0;         // the platform's far face past the upper run
+      const LOW_SHIFT  = SPLITd ? PLAT_SHIFT - TB.back : 0;                      // lower-flight offset past the upper run
+      const distShift  = i => (SPLITd && i < LOWERn ? LOW_SHIFT : 0);
       // TURNED landing: the lower flight descends 90° off the platform's side face. Its
       // frame2: axis = the original ACROSS axis (facing descent, LEFT = (dz,−dx)); its
       // across-centre lies on the original run axis at the platform's middle.
@@ -11677,7 +11598,7 @@ function init3D() {
         const sign2  = (side2 === 'front' || side2 === 'left') ? -1 : 1;
         const acrossC = fHoriz ? sCZ : sCX;                          // platform centre on the across axis
         return { side2, horiz2, sign2,
-                 edge2:   acrossC + sign2 * (stairWFt / 2),          // the platform side face the flight exits
+                 edge2:   acrossC + sign2 * (stairWFt / 2 - TB.back),   // TB.back inside the platform side face the flight exits
                  centre2: flightEdge + flightSign * (PLAT0 + LAND_D / 2),   // lower flight's across-centre = platform travel-centre
                  exitSo:  sign2 };                                   // which so-side of frame1 the exit opens
       })() : null;
@@ -11694,36 +11615,28 @@ function init3D() {
         const eDist = useT2 ? (steps - 1 - i) * stepRun - upperRunD : dist;
         const nearEdge = base + sign * eDist;                 // top-side edge of this tread
 
-        // Tread = the SAME 5/4×6 species deck boards it is billed as — `treadBoards`
-        // boards laid across the run in deckMat, 1" thick, butted with a 1/8" gap —
-        // so what's drawn matches the surface decking and the BOM line.
-        // Tread runs from its back edge (nearEdge, where the upper riser lands on it) forward
-        // PAST the lower riser's face by a 1" nosing — so it sits ON the riser, never clips it,
-        // and projects over the stringer nose instead of stopping flush at the saw-cut.
-        const nosing     = 1 / 12;
-        const treadRun   = stepRun + riserThk + nosing;
-        const boardDepth = (treadRun - (treadBoards - 1) * TREAD_GAP) / treadBoards;
-        for (let b = 0; b < treadBoards; b++) {
-          const rc = nearEdge + sign * (boardDepth / 2 + b * (boardDepth + TREAD_GAP));
+        // Tread = the SAME 5/4×6 species deck boards it is billed as (treadLayout), in deckMat, 1"
+        // thick: from 1/8" past the riser behind it to its nosing past the riser below.
+        TB.boards.forEach(b => {
+          const rc = nearEdge + sign * (b.d + b.w / 2);
           const tb = new THREE.Mesh(
-            horiz ? new THREE.BoxGeometry(boardDepth, treadH, stairWFt)
-                  : new THREE.BoxGeometry(stairWFt, treadH, boardDepth), deckMat);
+            horiz ? new THREE.BoxGeometry(b.w, treadH, stairWFt)
+                  : new THREE.BoxGeometry(stairWFt, treadH, b.w), deckMat);
           tb.position.set(horiz ? rc : eAcross, topY - treadH / 2, horiz ? eAcross : rc);
           scene.add(tb);
-        }
+        });
 
-        // Riser — one 1×8 PT board (¾") closing the outer (nosing) face, from the
-        // lower tread's top up to this tread's underside. Drawn only when risers are
-        // included (so the render matches the BOM — open risers otherwise).
+        // Riser — one 1×8 PT board (7¼" × ¾") on the stringer's plumb cut (at nearEdge+stepRun),
+        // from this tread's underside down behind the lower tread's boards to the cut they rest on,
+        // or to the ground. Drawn only when risers are included (so the render matches the BOM).
         if (showRisers) {
-          const riserH  = Math.max(0.01, stepRise - treadH);
-          // Seat the riser's BACK face on the stringer's plumb cut (at nearEdge+stepRun) and let
-          // its body project OUTWARD — centering it on the cut buried half its thickness in the tooth.
-          const riserRC = nearEdge + sign * (stepRun + riserThk / 2);
+          const riserTop = topY - treadH, riserBot = i ? Math.max(yBase - treadH, riserTop - 7.25 / 12) : yBase;
+          const riserH   = Math.max(0.01, riserTop - riserBot);
+          const riserRC  = nearEdge + sign * (stepRun + TB.riser / 2);
           const riser = new THREE.Mesh(
-            horiz ? new THREE.BoxGeometry(riserThk, riserH, stairWFt)
-                  : new THREE.BoxGeometry(stairWFt, riserH, riserThk), riserMat);
-          riser.position.set(horiz ? riserRC : eAcross, yBase + riserH / 2, horiz ? eAcross : riserRC);
+            horiz ? new THREE.BoxGeometry(TB.riser, riserH, stairWFt)
+                  : new THREE.BoxGeometry(stairWFt, riserH, TB.riser), riserMat);
+          riser.position.set(horiz ? riserRC : eAcross, riserTop - riserH / 2, horiz ? eAcross : riserRC);
           scene.add(riser);
         }
       }
@@ -11744,8 +11657,8 @@ function init3D() {
         const nStr      = Math.ceil((stairWFt * 12) / treadOC) + 1;
         const strSegs = SPLITd
           ? [{ n: SPLITd.U, top: heightFt, edge: flightEdge, back: STRINGER_BACK, ground: false, side: sSide, cx: sCX, cz: sCZ },
-             T2 ? { n: LOWERn, top: platTopY, edge: T2.edge2, ground: true, side: T2.side2, cx: T2.centre2, cz: T2.centre2 }
-                : { n: LOWERn, top: platTopY, edge: flightEdge + flightSign * (upperRunD + PLAT_SHIFT), ground: true, side: sSide, cx: sCX, cz: sCZ }]
+             T2 ? { n: LOWERn, top: platTopY, edge: T2.edge2, back: TB.back, ground: true, side: T2.side2, cx: T2.centre2, cz: T2.centre2 }
+                : { n: LOWERn, top: platTopY, edge: flightEdge + flightSign * (upperRunD + LOW_SHIFT), back: TB.back, ground: true, side: sSide, cx: sCX, cz: sCZ }]
           : [{ n: steps,    top: heightFt, edge: flightEdge, back: STRINGER_BACK, ground: true, side: sSide, cx: sCX, cz: sCZ }];
         strSegs.forEach(SEGQ => {
         const totalRun3 = SEGQ.n * stepRun;
@@ -11945,7 +11858,7 @@ function init3D() {
         const beamTopY = joistTopY - frameH, beamT = LF3.bPlies * frameT, bUnder = beamTopY - beamH;
         const FT3 = landingFooting(stairWFt * 12, LAND_D, +document.getElementById('footingDepth')?.value || 36);
         const F1p = { horiz, sign: dirSign, edge: flightEdge, centre: horiz ? sCZ : sCX };
-        const gdAt = dd => flightDropFt * Math.min(1, Math.max(0, dd) / Math.max(0.1, steps * stepRun + PLAT_SHIFT));
+        const gdAt = dd => flightDropFt * Math.min(1, Math.max(0, dd) / Math.max(0.1, steps * stepRun + LOW_SHIFT));
         const pXs  = [-1, 1].map(so => so * (stairWFt / 2 - 0.5));
         [[d0 + 0.5, 1], [d1 - 0.5, -1]].forEach(([dd, leg]) =>
           notchedBeam(F1p, dd, leg, stairWFt, beamT, beamTopY, beamH, pXs, -gdAt(dd), (x, z, g) => {
@@ -11988,7 +11901,7 @@ function init3D() {
       {
         // TURNED landing: the ground foot belongs to the LOWER flight in frame2.
         const fSide    = T2 ? T2.side2 : sSide;
-        const totalRun = T2 ? LOWERn * stepRun : steps * stepRun + PLAT_SHIFT;   // ground foot sits PAST the landing on a straight split
+        const totalRun = T2 ? LOWERn * stepRun : steps * stepRun + LOW_SHIFT;   // ground foot sits PAST the landing on a straight split
         const horiz    = fSide === 'left' || fSide === 'right';
         const dirSign  = (fSide === 'front' || fSide === 'left') ? -1 : 1;
         const edge     = T2 ? T2.edge2 : flightEdge;
@@ -12044,7 +11957,7 @@ function init3D() {
         const F1 = { horiz: horiz1, sign: flightSign, edge: flightEdge, centre: horiz1 ? sCZ : sCX };
         const F2 = T2 && { horiz: T2.horiz2, sign: T2.sign2, edge: T2.edge2, centre: T2.centre2 };
         // The stringers' top edge at distance d — the nosings lie one rise above it. Level across a landing.
-        const y1 = d => heightFt - slope * (!SPLITd ? d : d <= upperRunD ? d : Math.max(upperRunD, d - PLAT_SHIFT));
+        const y1 = d => heightFt - slope * (!SPLITd ? d : d <= upperRunD ? d : Math.max(upperRunD, d - LOW_SHIFT));
         const y2 = u => platTopY - slope * u;
         // a straight piece between two points of a run, `across` from its centre line
         const bar = (F, across, a, ya, b, yb, geo, mat) => {
@@ -12083,24 +11996,28 @@ function init3D() {
           m.position.set(F.horiz ? along : ac, y - bT / 2, F.horiz ? ac : along); scene.add(m);
         };
         const sideBay = (so, bay) => so * (stairWFt / 2 - bT / 2 - bay / 2);
-        const treadBlock = (F, d, so, top) => block(F, d, sideBay(so, bayStr), top - Math.floor(d / stepRun + 1e-6) * stepRise - treadH, bayStr - bT, blkD);
+        const treadBlock = (F, d, so, top) => {                       // its front edge no further than the riser
+          const s = Math.floor(d / stepRun + 1e-6);
+          block(F, Math.min(d, (s + 1) * stepRun - blkD / 2), sideBay(so, bayStr), top - s * stepRise - treadH, bayStr - bT, blkD);
+        };
         const landBlock  = (d, so) => block(F1, Math.min(PLAT0 + LAND_D - bT - blkD / 2, Math.max(PLAT0 + bT + blkD / 2, d)), sideBay(so, bayLand), platTopY - treadH, bayLand - bT, blkD);
         const aMax = stairWFt / 2 - RAIL_CENTER_INSET_FT;            // same inset off the edge as the deck posts
         RP.sides.forEach(({ so, ds, secs }) => {
-          secs.forEach(s => section(F1, so * aMax, s.a, s.b, y1, s.flat));
+          secs.forEach(s => section(F1, so * aMax, s.a, s.b, s.flat ? () => platTopY : y1, s.flat));
           ds.forEach(d => {
-            newel(F1, d, so * aMax, y1);
+            const onLand = SPLITd && d >= upperRunD - 0.02 && d <= upperRunD + PLAT_SHIFT + 0.02;
+            newel(F1, d, so * aMax, onLand ? () => platTopY : y1);
             if (!SPLITd || d < upperRunD - 0.02) treadBlock(F1, d, so, heightFt);
-            else if (d <= upperRunD + PLAT_SHIFT + 0.02) landBlock(d, so);
-            else treadBlock({ ...F1, edge: flightEdge + flightSign * (upperRunD + PLAT_SHIFT) }, d - upperRunD - PLAT_SHIFT, so, platTopY);
+            else if (onLand) landBlock(d, so);
+            else treadBlock({ ...F1, edge: flightEdge + flightSign * (upperRunD + LOW_SHIFT) }, d - upperRunD - LOW_SHIFT, so, platTopY);
           });
         });
         // Turned landing: both sides of the lower flight, and the landing's far edge.
         if (RP.low) [-1, 1].forEach(so => {
           RP.low.secs.forEach(s => section(F2, so * aMax, s.a, s.b, y2, false));
           RP.low.us.forEach(u => {
-            newel(F2, u, so * aMax, y2);
-            if (u > 0.02) treadBlock(F2, u, so, platTopY);
+            newel(F2, u, so * aMax, u > TB.back + 0.02 ? y2 : () => platTopY);
+            if (u > TB.back + 0.02) treadBlock(F2, u, so, platTopY);
             else landBlock(PLAT0 + LAND_D / 2 + so * aMax * flightSign, RP.exitSo);
           });
         });
