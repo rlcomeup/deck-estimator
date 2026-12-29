@@ -4239,7 +4239,7 @@ function _deckBorder(stairOhAt) {
     if (r < minR) minR = r; if (r > maxR) maxR = r;
     if (c < minC) minC = c; if (c > maxC) maxC = c;
   }
-  if (maxR < 0) return { frames: [], lines: [] };
+  if (maxR < 0) return { frames: [], lines: [], pitch: DECK_FACE_FT + DECK_GAP_FT };
   const pn = (r, c) => r >= 0 && r < ROWS && c >= 0 && c < COLS && !!grid[r][c];
   const maxBoard = deckStockLengths().slice(-1)[0], boardW = DECK_FACE_FT;
   const freestand = document.getElementById('deckType')?.value === 'freestanding';
@@ -4320,19 +4320,27 @@ function _deckBorder(stairOhAt) {
     if (nb && !nb.line.nosing) nb.line.parts.forEach(p => { p.overhang = 0; });
   }));
   if (long.length) shape();
-  // Where the last course before a front edge leaves up to an inch over, the border there projects that
-  // much less, so the field ends on a whole board and nothing is ripped (user rule: no thin strips).
+  // User rule: every course is a whole board unless the border forces a rip. Where the last course before
+  // a front edge leaves up to an inch over, the border there projects that much less; a little more than
+  // that is spread over the gaps between the courses (at most 1/100" each). Either way nothing is ripped.
   const back = lines.filter(l => l.axis === 'x' && l.outerSign < 0 && l.edge < minR * cellSize + 1e-6).map(l => l.inner);
-  const pull = !back.length || document.getElementById('deckLayAngle')?.value === 'angled' ? [] : lines.filter(l => {
-    if (l.axis !== 'x' || l.outerSign < 0) return false;
-    const most = Math.max(...l.parts.map(p => p.overhang)), pitch = boardW + DECK_GAP_FT;
-    const over = (l.inner - Math.min(...back)) - DECK_GAP_FT, spare = over - Math.floor(over / pitch + 1e-6) * pitch;
-    if (over < pitch || spare < 1e-4 || spare > most + 1e-6) return false;
-    l.parts.forEach(p => { if (p.overhang > 0) p.overhang = Math.max(0, p.overhang - spare); });
+  const plain = boardW + DECK_GAP_FT, fronts = !back.length || document.getElementById('deckLayAngle')?.value === 'angled' ? []
+    : lines.filter(l => l.axis === 'x' && l.outerSign > 0).map(l => ({ l, most: Math.max(...l.parts.map(p => p.overhang)), run: l.inner - Math.min(...back) - DECK_GAP_FT - plain })).filter(f => f.run >= 0);
+  const count = (f, p) => Math.floor(f.run / p + 1e-6), spare = (f, p) => f.run - count(f, p) * p;   // courses after the first · what they leave over
+  const ripFt = p => fronts.reduce((s, f) => s + (spare(f, p) > f.most + 1e-6 ? f.l.to - f.l.from : 0), 0);
+  let pitch = plain;                                         // the course spacing that rips the least front edge
+  fronts.forEach(f => {
+    const add = (spare(f, plain) - f.most) / count(f, plain);
+    if (add > 0 && add <= 0.01 / 12 && ripFt(plain + add) < ripFt(pitch) - 1e-6) pitch = plain + add;
+  });
+  const pull = fronts.filter(f => {
+    const over = spare(f, pitch);
+    if (over < 1e-4 || over > f.most + 1e-6) return false;
+    f.l.parts.forEach(p => { if (p.overhang > 0) p.overhang = Math.max(0, p.overhang - over); });
     return true;
   });
   if (pull.length) shape();
-  return { frames, lines };
+  return { frames, lines, pitch };
 }
 function computeDeckingLayout() {
   const geom = _deckGeomKey();
@@ -4357,12 +4365,12 @@ function _computeDeckingLayout() {
   }
   if (!count) return null;
   const pn = (r, c) => r >= 0 && r < ROWS && c >= 0 && c < COLS && !!grid[r][c];
-  const boardW = DECK_FACE_FT, GAP = DECK_GAP_FT, pitch = boardW + GAP;
+  const boardW = DECK_FACE_FT, GAP = DECK_GAP_FT;
   const stock = deckStockLengths(), maxBoard = stock[stock.length - 1];
   const x0 = minC * cellSize, z0 = minR * cellSize, z1 = (maxR + 1) * cellSize;
   const spacingFt = (+document.getElementById('joistSpacing')?.value || 16) / 12;
 
-  const { frames, lines } = deckBorder();
+  const { frames, lines, pitch } = deckBorder();
   // Border courses as plain rectangles. Every other board keeps GAP clear of them.
   const rects = frames.map(f => { const lo = Math.min(f.inner, f.outer), hi = Math.max(f.inner, f.outer);
     return f.axis === 'x' ? { x0: f.e0, x1: f.e1, z0: lo, z1: hi } : { x0: lo, x1: hi, z0: f.e0, z1: f.e1 }; });
@@ -4422,41 +4430,31 @@ function _computeDeckingLayout() {
   const slivers = [];
   lines.filter(l => l.axis === 'x' && l.outerSign < 0).forEach(l => {
     const top = l.inner + GAP, k = Math.ceil((top - (bz0 - boardW / 2)) / pitch - 1e-6);
-    const next = bz0 - boardW / 2 + k * pitch, w = next - GAP - top;
+    const next = bz0 - boardW / 2 + k * pitch, w = next - pitch + boardW - top;   // ends level with the course beside it
     if (next - top < 1e-4) return;                           // already flush
     if (w < 1 / 12) { slivers.push({ l, top, z: next + boardW / 2 }); return; }
     addStrip(l, Math.round(l.edge / cellSize), top, w);
   });
 
-  // Down-facing edges (front edge, bottom of a step): the last course rarely lands 1/8" from the
-  // border. A thin strip beside a full board looks poor there (user choice), and one board
-  // can't be wider than 5½", so the last TWO courses are ripped to the same width instead, or the
-  // last three where two would come out under 3½".
-  // Step TOPS keep their strip (user choice), except a sliver under 1". So does a step bottom whose
-  // next course carries on past the corner, when at least half that board is left beside the border.
-  const pairRips = (z, x0r, x1r, from, to, before = 0) => {  // courses at z over x0r…x1r → two equal boards filling from…to
-    const reach = z => fields.filter(p => Math.abs(p.z - z) < 1e-4 && p.z0 == null).reduce((s, p) => s + Math.max(0, Math.min(p.x1, x1r) - Math.max(p.x0, x0r)), 0);
-    // (before = −1: the course ahead of this one joins in when two boards would be under 3½" wide)
-    const zs = before && (to - from - GAP) / 2 < 3.5 / 12 && reach(z) > 0.05 && reach(z + before * pitch) > reach(z) - 0.05 ? [z + before * pitch, z] : [z];
-    if (zs.length > 1) from += before * pitch;
-    const n = zs.length + 1, w = (to - from - (n - 1) * GAP) / n, at = i => from + i * (w + GAP);
-    zs.forEach((z, i) => {
-      for (const p of fields.splice(0)) {
-        const a = Math.max(p.x0, x0r), b = Math.min(p.x1, x1r);
-        if (Math.abs(p.z - z) > 1e-4 || p.z0 != null || b - a < 0.05) { fields.push(p); continue; }
-        if (a - GAP - p.x0 > 0.05) fields.push({ ...p, x1: a - GAP });   // the rest of the course carries on, 1/8" away
-        if (p.x1 - b - GAP > 0.05) fields.push({ ...p, x0: b + GAP });
-        (i === zs.length - 1 ? [at(i), at(i + 1)] : [at(i)]).forEach(zN => fields.push({ z: zN + w / 2, x0: a, x1: b, z0: zN, z1: zN + w, rip: true, ripZ: zN + w }));
-      }
-    });
+  // Down-facing edges (front edge, bottom of a step): only the course that meets the border is ripped,
+  // to the width left there; every other course stays whole (user rule). Under 1" wide it can't hold a
+  // screw, so there, and at a step's top, the last two courses share the space equally.
+  const pairRips = (z, x0r, x1r, from, to) => {              // the course at z over x0r…x1r → two equal boards filling from…to
+    const w = (to - from - GAP) / 2;
+    for (const p of fields.splice(0)) {
+      const a = Math.max(p.x0, x0r), b = Math.min(p.x1, x1r);
+      if (Math.abs(p.z - z) > 1e-4 || p.z0 != null || b - a < 0.05) { fields.push(p); continue; }
+      if (a - GAP - p.x0 > 0.05) fields.push({ ...p, x1: a - GAP });   // the rest of the course carries on, 1/8" away
+      if (p.x1 - b - GAP > 0.05) fields.push({ ...p, x0: b + GAP });
+      [from, from + w + GAP].forEach(zN => fields.push({ z: zN + w / 2, x0: a, x1: b, z0: zN, z1: zN + w, rip: true, ripZ: zN + w }));
+    }
   };
   lines.filter(l => l.axis === 'x' && l.outerSign > 0).forEach(l => {
     const end = l.inner - GAP, k = Math.floor((end - (bz0 + boardW / 2)) / pitch + 1e-6), z = bz0 + k * pitch;
     if (k < 0 || end - (z + boardW / 2) < 1e-4) return;
-    const w = end - (z + pitch - boardW / 2), on = fields.some(f => f.z0 == null && Math.abs(f.z - z - pitch) < 1e-4
-      && (Math.abs(f.x0 - GAP - l.r1) < 1e-3 || Math.abs(f.x1 + GAP - l.r0) < 1e-3));
-    if (on && w >= boardW / 2) addStrip(l, Math.round(l.edge / cellSize) - 1, end - w, w);
-    else pairRips(z, l.r0, l.r1, z - boardW / 2, end, -1);
+    const w = end - (z + pitch - boardW / 2);
+    if (w >= 1 / 12) addStrip(l, Math.round(l.edge / cellSize) - 1, end - w, w);
+    else pairRips(z, l.r0, l.r1, z - boardW / 2, end);
   });
   slivers.forEach(({ l, top, z }) => pairRips(z, l.r0, l.r1, top, z + boardW / 2));
   // In a wing too shallow for a whole course, the step's strip can be the only board: fill what is
