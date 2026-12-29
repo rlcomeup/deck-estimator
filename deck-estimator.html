@@ -425,6 +425,52 @@
     body.compare-print .cmp-table .cmp-mat { display:table-cell; }
   }
   .print-only { display:none; }   /* hidden on screen; revealed only when printing */
+  /* ── Customer quote (a clean, client-facing page built from the finished estimate) ── */
+  #quoteView { display:none; }
+  #quoteView.open { display:flex; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,.55); align-items:flex-start; justify-content:center; overflow:auto; padding:2rem 1rem; }
+  #quoteView .qt-box { background:var(--surface); color:var(--text); width:min(880px,96vw); border-radius:10px; box-shadow:0 12px 48px rgba(0,0,0,.45); }
+  #quoteView .qt-bar { position:sticky; top:0; z-index:1; display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:.8rem 1.1rem; background:var(--surface); border-bottom:1px solid var(--border); font-weight:600; border-radius:10px 10px 0 0; }
+  #quoteView .qt-bar > span:last-child { display:flex; align-items:center; gap:.4rem; }
+  #quoteView .qt-bar .qt-x { background:transparent; border:0; color:var(--text); cursor:pointer; min-width:40px; min-height:40px; font-size:1.4rem; line-height:1; }
+  #quoteView .qt-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:.6rem .9rem; padding:1rem 1.1rem .4rem; font-size:.82rem; }
+  #quoteView .qt-form label { display:flex; flex-direction:column; gap:3px; color:var(--muted); }
+  #quoteView .qt-form .qt-wide { grid-column:1 / -1; }
+  #quoteView .qt-form input, #quoteView .qt-form textarea { background:var(--input-bg); border:1px solid var(--input-border); color:var(--input-text); border-radius:6px; padding:.4rem .5rem; font:inherit; font-size:.86rem; }
+  #quoteView .qt-form textarea { min-height:3.4em; resize:vertical; }
+  #quoteView .qt-form .qt-check { flex-direction:row; align-items:center; gap:.45rem; }
+  #quoteView .qt-hint { padding:0 1.1rem .8rem; font-size:.75rem; color:var(--muted); }
+  #quoteView .qt-paper { background:#fff; color:#111; margin:0 1.1rem 1.2rem; padding:2.2rem 2.4rem; border-radius:6px; border:1px solid #d6d9de; font-family:Georgia,'Times New Roman',serif; font-size:13.5px; line-height:1.45; }
+  .qt-sheet .qt-head { display:flex; justify-content:space-between; align-items:flex-start; gap:1.5rem; border-bottom:2px solid #111; padding-bottom:.8rem; }
+  .qt-sheet .qt-title { font-size:26px; letter-spacing:.06em; text-transform:uppercase; margin:0; }
+  .qt-sheet .qt-from { white-space:pre-line; font-size:12.5px; color:#333; }
+  .qt-sheet .qt-meta { text-align:right; font-size:12.5px; }
+  .qt-sheet .qt-meta div { margin:1px 0; }
+  .qt-sheet .qt-to { margin:1rem 0 .4rem; font-size:13px; }
+  .qt-sheet .qt-to b { display:block; font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:#555; font-weight:600; margin-bottom:2px; }
+  .qt-sheet .qt-to span { white-space:pre-line; }
+  .qt-sheet h3 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:#444; border-bottom:1px solid #bbb; margin:1.2rem 0 .4rem; padding-bottom:3px; font-family:inherit; }
+  .qt-sheet ul.qt-scope { margin:0 0 0 1.1rem; padding:0; }
+  .qt-sheet ul.qt-scope li { margin:2px 0; }
+  .qt-sheet table.qt-lines { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  .qt-sheet table.qt-lines td { padding:5px 4px; border-bottom:1px solid #e2e2e2; vertical-align:top; }
+  .qt-sheet table.qt-lines td:last-child { text-align:right; white-space:nowrap; width:9em; }
+  .qt-sheet table.qt-lines tr.qt-sub td { border-bottom:1px solid #999; font-weight:600; }
+  .qt-sheet table.qt-lines tr.qt-total td { border-top:2px solid #111; border-bottom:0; font-size:16px; font-weight:700; padding-top:8px; }
+  .qt-sheet .qt-terms { white-space:pre-line; font-size:12.5px; color:#222; }
+  .qt-sheet .qt-sign { display:grid; grid-template-columns:2fr 1fr; gap:2rem; margin-top:2.4rem; font-size:11.5px; color:#444; }
+  .qt-sheet .qt-sign div { border-top:1px solid #111; padding-top:4px; }
+  .qt-sheet .qt-note { font-size:11px; color:#666; margin-top:.5rem; }
+  @media (max-width:640px) { #quoteView.open { padding:0; } #quoteView .qt-paper { margin:0 .4rem 1rem; padding:1.2rem 1rem; } .qt-sheet .qt-head { flex-direction:column; } .qt-sheet .qt-meta { text-align:left; } }
+  @media print {
+    #quoteView { display:none !important; }
+    body.quote-print > *:not(#quoteView) { display:none !important; }
+    body.quote-print #quoteView { display:block !important; position:static !important; inset:auto !important; background:#fff !important; padding:0 !important; overflow:visible !important; }
+    body.quote-print #quoteView .qt-box { width:100% !important; box-shadow:none !important; background:#fff !important; }
+    body.quote-print #quoteView .qt-bar, body.quote-print #quoteView .qt-form, body.quote-print #quoteView .qt-hint { display:none !important; }
+    body.quote-print #quoteView .qt-paper { margin:0 !important; padding:0 !important; border:0 !important; }
+    body.quote-print .qt-sheet table.qt-lines tr { break-inside:avoid; }
+    body.quote-print .qt-sheet .qt-sign { break-inside:avoid; }
+  }
   /* ── Cut Sheet overlay (third output option: a numbered framing cut list) ── */
   #cutSheetView { display:none; }
   #cutSheetView.open { display:flex; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,.55); align-items:flex-start; justify-content:center; overflow:auto; padding:2rem 1rem; }
@@ -652,6 +698,7 @@
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 13.5L4.5 9 9 4.5"/><path d="M4.5 9H14a5.5 5.5 0 0 1 0 11h-3"/></symbol>
   <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 13.5L19.5 9 15 4.5"/><path d="M19.5 9H10a5.5 5.5 0 0 0 0 11h3"/></symbol>
   <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></symbol>
+  <symbol id="i-quote" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
   <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
   <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H5.5A1.5 1.5 0 0 1 4 15.5V11a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4.5a1.5 1.5 0 0 1-1.5 1.5H17"/><path d="M7 14h10v6H7z"/></symbol>
   <symbol id="i-compare" viewBox="0 0 24 24"><path d="M5 20V11h4v9M10 20V4h4v16M15 20v-6h4v6M3 20h18"/></symbol>
@@ -673,6 +720,7 @@
     <button type="button" class="nav-btn primary" onclick="open3DPreview()" title="Open the 3D view (R)"><svg class="ic" aria-hidden="true"><use href="#i-cube"/></svg><span>3D view</span></button>
     <button type="button" class="nav-btn" onclick="showCutSheet()" title="Numbered cut list for the crew"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg><span>Cut sheet</span></button>
     <button type="button" class="nav-btn" onclick="printDeck()" title="Print or save as PDF"><svg class="ic" aria-hidden="true"><use href="#i-print"/></svg><span>Print</span></button>
+    <button type="button" class="nav-btn" onclick="openQuote()" title="A clean price quote to hand the client"><svg class="ic" aria-hidden="true"><use href="#i-quote"/></svg><span>Quote</span></button>
     <button type="button" class="nav-btn" onclick="openCompare()" title="Price this deck in every decking and railing"><svg class="ic" aria-hidden="true"><use href="#i-compare"/></svg><span>Compare</span></button>
     <button type="button" class="nav-btn" id="priceBookBtn" title="View and update material prices"><svg class="ic" aria-hidden="true"><use href="#i-price"/></svg><span>Prices</span></button>
   </nav>
@@ -8204,6 +8252,7 @@ function render() {
     const _home = document.getElementById('storePickerHome');
     if (_storePickerEl) _home.appendChild(_storePickerEl);
     if (_salesTaxEl)    _home.appendChild(_salesTaxEl);
+    window._quoteData = null;
     report.innerHTML = `<p class="empty-msg">Draw your deck above to see the estimate.</p>`;
     document.getElementById('appTotal').textContent = '—';
     return;
@@ -9251,6 +9300,39 @@ function render() {
         return `${what} — ${c.st === 'out' ? 'OUT of stock' : 'special order'} @ ${_storeLabel}${fix}`;
       }).join(' &nbsp;·&nbsp; ');
 
+  // ── Customer quote data (openQuote) ─────────────────────────────
+  // Read-only snapshot of THIS estimate: the materials subtotal split by the same store-priced
+  // categories that make up matBase, plus labor, delivery, disposal and tax. Nothing here
+  // changes a price; labor uses the client rounding the printed estimate already shows.
+  {
+    const mf = k => SF[k] * locFactor;
+    const footWord = { tube: 'concrete tube-form footings', belled: 'belled concrete footings', pad: 'posts set in concrete', block: 'precast deck blocks', helical: 'helical piers' }[footingType] || 'concrete footings';
+    const scope = [
+      `${shapeLabel[0].toUpperCase() + shapeLabel.slice(1)}, ${sqFt} sq ft, ${freestanding ? 'freestanding' : 'attached to the house with a ledger board'}, about ${heightIn}&Prime; above grade`,
+      `${species.label} decking with a picture-frame border`,
+      `Pressure-treated framing: ${sizeNice(joistSize)} joists at ${spacing}&Prime; on center, ${beamPlies}-ply ${sizeNice(beamDepth)} beams, ${posts} posts on ${footWord}`,
+    ];
+    if (R)  scope.push(`${railType.label} guard railing${R.perimLf ? `, about ${Math.round(R.perimLf)} linear ft` : ''}`);
+    if (ST) scope.push(`${stairFlights > 1 ? `${stairFlights} stair flights` : 'Stairs'} to grade${HR ? ' with handrail' : ''}${SG ? ' and stair guards' : ''}`);
+    if (staining) scope.push(`${stain.label} on the finished deck`);
+    if (DEMO) scope.push(`Tear-off and haul-away of the existing ${DEMO.sqft} sq ft deck`);
+    const mats = [
+      { label: 'Decking boards', amt: matDecking * mf('decking') },
+      { label: (parts => parts.length > 2 ? `${parts[0]}, ${parts[1]} and ${parts[2]}` : parts.join(' and '))(['Framing lumber', ...(R ? ['railing'] : []), ...(ST || SG ? ['stairs'] : [])]), amt: matLumber * mf('lumber') },
+      { label: 'Footings and concrete', amt: matConcrete * mf('concrete') },
+      { label: 'Hardware, connectors and fasteners', amt: matHardware * mf('hardware') },
+      { label: `Gravel, flashing${staining ? ', stain' : ''} and treatment`, amt: matOther * mf('other') },
+      { label: 'Material delivery', amt: delivery },
+      ...(DEMO ? [{ label: 'Dumpster and disposal', amt: DEMO.dumpsterCost }] : []),
+    ].filter(m => m.amt > 0.004);
+    const laborClient = Math.ceil(laborTotal / 1000) * 1000;
+    window._quoteData = {
+      scope, mats, matTotal, salesTax, taxRate, laborClient, hasDelivery: delivery > 0, hasDisposal: !!DEMO,
+      total: grandTotal - laborTotal + laborClient,
+      schedule: SCHED.label,
+    };
+  }
+
   report.innerHTML = `
     <div class="report-header">
       <h2>Estimate</h2>
@@ -9578,6 +9660,7 @@ function render() {
       <button type="button" class="nav-btn" onclick="showCutSheet()">Cut sheet</button>
       <button type="button" class="nav-btn" onclick="openCompare()">Compare materials</button>
       <button type="button" class="nav-btn" onclick="printDeck()">Print or save as PDF</button>
+      <button type="button" class="nav-btn" onclick="openQuote()">Customer quote</button>
     </div>
   `;
   document.getElementById('appTotal').textContent = usd(Math.round(grandTotal)).replace(/\.00$/, '');
@@ -11652,6 +11735,101 @@ function closeCutSheet() { const ov = document.getElementById('cutSheetView'); i
 function printCutSheet() {
   document.body.classList.add('cutsheet-print');
   const clear = () => document.body.classList.remove('cutsheet-print');
+  window.addEventListener('afterprint', clear, { once: true });
+  window.print();
+  setTimeout(clear, 800);
+}
+
+// ─── Customer quote ────────────────────────────────────────────────
+// A client-facing quote page from the estimate on screen (window._quoteData, set by render()).
+// Your business details and terms are remembered in this browser only; the client's name,
+// address and quote number are never saved, so nothing about a client leaves this page.
+const QUOTE_LS_KEY = 'deckEstimatorQuoteDefaults';
+const QUOTE_DEFAULT_TERMS = 'This quote is valid for 30 days from the date above.\nThe price covers the materials and work listed in the scope of work. Any change to the scope may change the price.';
+const _qEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function _qSaved() { try { return JSON.parse(localStorage.getItem(QUOTE_LS_KEY)) || {}; } catch { return {}; } }
+function _qVal(id) { const el = document.getElementById(id); return el ? (el.type === 'checkbox' ? el.checked : el.value) : ''; }
+// Rounds each shown line to the cent and makes the column add up to the shown total exactly
+// (the biggest line takes any leftover cent from rounding).
+function _qCents(lines, total) {
+  const c = lines.map(l => Math.round(l.amt * 100));
+  const want = Math.round(total * 100), diff = want - c.reduce((a, b) => a + b, 0);
+  if (c.length && diff) { const i = c.indexOf(Math.max(...c)); c[i] += diff; }
+  return c.map(v => v / 100);
+}
+function buildQuoteSheet(Q, f) {
+  const date = f.date ? new Date(f.date + 'T12:00:00').toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : '';
+  const rows = [];
+  if (f.itemize) {
+    const mc = _qCents(Q.mats, Q.matTotal);
+    Q.mats.forEach((m, i) => rows.push(`<tr><td>${m.label}</td><td>${usd(mc[i])}</td></tr>`));
+    rows.push(`<tr class="qt-sub"><td>Materials subtotal</td><td>${usd(Math.round(Q.matTotal * 100) / 100)}</td></tr>`);
+  } else {
+    rows.push(`<tr><td>Materials${Q.hasDisposal ? ', delivery and disposal' : Q.hasDelivery ? ' and delivery' : ''}</td><td>${usd(Math.round(Q.matTotal * 100) / 100)}</td></tr>`);
+  }
+  rows.push(`<tr><td>Labor and installation</td><td>${usd(Q.laborClient)}</td></tr>`);
+  if (Q.salesTax > 0) rows.push(`<tr><td>Sales tax (${+Q.taxRate.toFixed(3)}% on materials${Q.hasDelivery ? ' and delivery' : ''})</td><td>${usd(Q.salesTax)}</td></tr>`);
+  const total = Math.round(Q.matTotal * 100) / 100 + Q.laborClient + Q.salesTax;
+  rows.push(`<tr class="qt-total"><td>Total</td><td>${usd(total)}</td></tr>`);
+  return `<div class="qt-sheet">
+    <div class="qt-head">
+      <div><h2 class="qt-title">Quote</h2>${f.from ? `<div class="qt-from">${_qEsc(f.from)}</div>` : ''}</div>
+      <div class="qt-meta">${f.num ? `<div><b>Quote no.</b> ${_qEsc(f.num)}</div>` : ''}${date ? `<div><b>Date</b> ${_qEsc(date)}</div>` : ''}</div>
+    </div>
+    <div class="qt-to"><b>Prepared for</b><span>${_qEsc(f.client) || '&nbsp;'}${f.site ? '\n' + _qEsc(f.site) : ''}</span></div>
+    <h3>Scope of work</h3>
+    <ul class="qt-scope">${Q.scope.map(s => `<li>${s}</li>`).join('')}${f.extra ? `<li>${_qEsc(f.extra)}</li>` : ''}</ul>
+    <h3>Price</h3>
+    <table class="qt-lines">${rows.join('')}</table>
+    <div class="qt-note">Estimated time to complete: ${_qEsc(Q.schedule)}.</div>
+    ${f.terms ? `<h3>Terms</h3><div class="qt-terms">${_qEsc(f.terms)}</div>` : ''}
+    <div class="qt-sign"><div>Accepted by (client signature)</div><div>Date</div></div>
+  </div>`;
+}
+function _qRefresh() {
+  const Q = window._quoteData, paper = document.getElementById('qtPaper');
+  if (!paper) return;
+  if (!Q) { paper.innerHTML = '<p>Paint a deck first. There is no estimate to quote yet.</p>'; return; }
+  const f = { from: _qVal('qtFrom'), num: _qVal('qtNum'), date: _qVal('qtDate'), client: _qVal('qtClient'), site: _qVal('qtSite'),
+              extra: _qVal('qtExtra'), terms: _qVal('qtTerms'), itemize: _qVal('qtItemize') };
+  try { localStorage.setItem(QUOTE_LS_KEY, JSON.stringify({ from: f.from, terms: f.terms, itemize: f.itemize })); } catch {}
+  paper.innerHTML = buildQuoteSheet(Q, f);
+}
+function openQuote() {
+  if (window._quoteData === undefined) render();
+  let ov = document.getElementById('quoteView');
+  if (!ov) {
+    const S = _qSaved(), today = new Date(), d = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    ov = document.createElement('div'); ov.id = 'quoteView';
+    ov.innerHTML = `<div class="qt-box">
+      <div class="qt-bar"><span>Customer quote</span><span>
+        <button type="button" class="nav-btn primary" onclick="printQuote()"><svg class="ic" aria-hidden="true"><use href="#i-print"/></svg><span>Print or save as PDF</span></button>
+        <button type="button" class="qt-x" title="Close" onclick="closeQuote()">&times;</button></span></div>
+      <div class="qt-form">
+        <label class="qt-wide">Your business (name, phone, email, license)<textarea id="qtFrom" rows="2">${_qEsc(S.from || '')}</textarea></label>
+        <label>Client name<input id="qtClient" autocomplete="off"></label>
+        <label>Job site address<input id="qtSite" autocomplete="off"></label>
+        <label>Quote no.<input id="qtNum" autocomplete="off"></label>
+        <label>Date<input id="qtDate" type="date" value="${d}"></label>
+        <label class="qt-wide">Extra line for the scope of work (optional)<input id="qtExtra" autocomplete="off"></label>
+        <label class="qt-wide">Terms<textarea id="qtTerms" rows="3">${_qEsc(S.terms ?? QUOTE_DEFAULT_TERMS)}</textarea></label>
+        <label class="qt-check"><input id="qtItemize" type="checkbox"${S.itemize === false ? '' : ' checked'}> Break out the materials</label>
+      </div>
+      <div class="qt-hint">Prices come from the estimate on screen, with labor rounded the same way as the printed estimate. Your business details and terms are remembered in this browser. Client details are not saved.</div>
+      <div class="qt-paper" id="qtPaper"></div>
+    </div>`;
+    ov.addEventListener('input', _qRefresh);
+    ov.addEventListener('click', e => { if (e.target === ov) closeQuote(); });
+    document.body.appendChild(ov);
+  }
+  _qRefresh();
+  ov.classList.add('open');
+}
+function closeQuote() { const ov = document.getElementById('quoteView'); if (ov) ov.classList.remove('open'); }
+function printQuote() {
+  _qRefresh();
+  document.body.classList.add('quote-print');
+  const clear = () => document.body.classList.remove('quote-print');
   window.addEventListener('afterprint', clear, { once: true });
   window.print();
   setTimeout(clear, 800);
