@@ -5338,18 +5338,25 @@ function railingLayout() {
          r => pn(r, c) && !pn(r, c + 1) && railOk(r, c), minR, maxR);
   }
   const runs = [], posts = [], spans = [];
+  // Open at every stair, on the outline's outer sides and on its steps alike. What is left beside
+  // a stair in an inside corner can be under 4", too narrow to need a rail. Each piece spaces its
+  // own posts at ≤ 6 ft o.c.
+  segs.forEach(e => { e.ranges = subtractGapsRanges([[e.from, e.to]], gapsOnEdge(gaps[e.id], e.fixed)).filter(([s, t]) => t - s >= 4 / 12); });
+  // Does the piece of e that ends at `at` (so = 1: its start, -1: its end) meet another railing in an
+  // INSIDE corner? There the other one stands beyond this edge's end, not before it.
+  const insideAt = (e, at, so) => {
+    const meets = segs.filter(q => q.a !== e.a && Math.abs(q.fixed - at) < 1e-6 && q.ranges.some(g => g.some(v => Math.abs(v - e.fixed) < 1e-6)));
+    return meets.length > 0 && meets.every(q => RAIL_INSET_SGN[q.id] === -so);
+  };
   segs.forEach(e => {
-    // Open at every stair, on the outline's outer sides and on its steps alike. What is left beside
-    // a stair in an inside corner can be under 4", too narrow to need a rail. Each piece spaces its
-    // own posts at ≤ 6 ft o.c.
-    const ranges = subtractGapsRanges([[e.from, e.to]], gapsOnEdge(gaps[e.id], e.fixed)).filter(([s, t]) => t - s >= 4 / 12);
-    ranges.forEach(([from0, to0]) => {
-      // Pull each end in by the inset so the run ends exactly on the inset corner where
-      // the perpendicular run also ends — so a corner yields ONE post.
+    e.ranges.forEach(([from0, to0]) => {
+      // Each end goes to the point where the perpendicular run also ends, so a corner yields ONE post:
+      // pulled in by the inset at an outer corner, run on by the inset at an inside corner.
       const inA  = Math.min(RAIL_CENTER_INSET_FT, Math.max(0, (to0 - from0) / 2 - 0.05));
-      const from = headAt(e, from0, 1)?.u ?? from0 + inA, to = headAt(e, to0, -1)?.u ?? to0 - inA;
+      const endAt = (at, so) => headAt(e, at, so)?.u ?? at + so * (insideAt(e, at, so) ? -RAIL_CENTER_INSET_FT : inA);
+      const from = endAt(from0, 1), to = endAt(to0, -1);
       const len  = to - from; if (len <= 0.01) return;
-      const n = len < RAIL_POST_ACTUAL_FT ? 1 : Math.max(2, Math.ceil(len / 6) + 1);   // no room for two posts → one fills it
+      const n = len < RAIL_POST_ACTUAL_FT ? 1 : Math.max(2, Math.ceil(len / 6 - 1e-6) + 1);   // no room for two posts → one fills it
       for (let i = 1; i < n; i++) spans.push(len / (n - 1));
       const fz = e.fixed + (RAIL_INSET_SGN[e.id] || 0) * RAIL_CENTER_INSET_FT;   // inset off the edge
       if (n > 1) runs.push({ a: e.a, fixed: fz, from, to });
