@@ -11077,6 +11077,7 @@ document.getElementById('gridWrap').addEventListener('wheel', e => {
     <div id="labelPanel3d">
       <div class="lp-title"><span>Labels</span><button type="button" class="lp-all" data-lp-all="off">hide all</button></div>
       <label><input type="checkbox" data-cat="post" checked>Post lengths</label>
+      <label><input type="checkbox" data-cat="size" checked>Beam + joist sizes</label>
       <label><input type="checkbox" data-cat="beam" checked>Beam lengths</label>
       <label><input type="checkbox" data-cat="beamSpan" checked>Beam spans (post→post)</label>
       <label><input type="checkbox" data-cat="joist" checked>Joists (span / length)</label>
@@ -11732,13 +11733,14 @@ let _cam3dRestore = null;   // saved orbit/zoom/pan to keep the view across a li
 // One source of truth for which label CATEGORIES are shown. Persists across init3D
 // re-renders (grade tweaks rebuild the scene) and is driven by the checkbox panel,
 // the ⌫ Labels button, and the L hotkey alike.
-const LABEL_CATS = ['post', 'beam', 'beamSpan', 'joist', 'rim', 'splice', 'overhang', 'rip', 'footing', 'deckHeight'];
+const LABEL_CATS = ['post', 'size', 'beam', 'beamSpan', 'joist', 'rim', 'splice', 'overhang', 'rip', 'footing', 'deckHeight'];
 // cat -> false when hidden; absent/true = shown. Every category (incl. the 'other'
 // fallback) starts HIDDEN — the render opens clean; the Labels panel / L key reveal.
 let _labelCatVis = Object.fromEntries([...LABEL_CATS, 'other'].map(c => [c, false]));
 // Derive a label's category from its text so every addLabel() call is auto-tagged
 // (no per-call-site edits). Order matters: 'post buried' is a FOOTING, checked before 'post '.
 function labelCat(t) {
+  if (/^(beam|joists?|rim|ledger|header) .*\b2×\d/.test(t)) return 'size';   // names a lumber size, not a length
   if (t.startsWith('OH '))         return 'overhang';
   if (t.startsWith('rip '))        return 'rip';
   if (t.startsWith('rim '))        return 'rim';
@@ -12820,26 +12822,34 @@ function init3D() {
     return i === 0 ? `${f}'` : `${f}'${i}"`;
   }
   const inTxt = d => `${Math.round(d * 12)}"`;   // always inches (overhang callouts)
+  // A lumber size stands on a dark chip and is larger, so it reads over light deck boards and from across the deck.
   function addLabel(text, x, y, z, color = '#aebdd0') {
+    const cat = labelCat(text), chip = cat === 'size';
     const cv = document.createElement('canvas');
     let ctx = cv.getContext('2d');
     const fs = 36;
     ctx.font = `600 ${fs}px sans-serif`;
-    cv.width  = Math.ceil(ctx.measureText(text).width) + 16;
-    cv.height = fs + 14;
+    cv.width  = Math.ceil(ctx.measureText(text).width) + (chip ? 28 : 16);
+    cv.height = fs + (chip ? 20 : 14);
     ctx = cv.getContext('2d');
+    if (chip) {
+      const w = cv.width, h = cv.height, r = 14;
+      ctx.fillStyle = 'rgba(17,22,30,0.88)';
+      ctx.beginPath(); ctx.moveTo(r, 0); ctx.arcTo(w, 0, w, h, r); ctx.arcTo(w, h, 0, h, r); ctx.arcTo(0, h, 0, 0, r); ctx.arcTo(0, 0, w, 0, r); ctx.fill();
+    }
     ctx.font = `600 ${fs}px sans-serif`;
     ctx.shadowColor = 'rgba(0,0,0,0.85)'; ctx.shadowBlur = 6;
     ctx.fillStyle = color;
     ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
     ctx.fillText(text, cv.width / 2, cv.height / 2);
     const mat = new THREE.SpriteMaterial({
-      map: new THREE.CanvasTexture(cv), depthTest: false, transparent: true, opacity: 0.85 });
+      map: new THREE.CanvasTexture(cv), depthTest: false, transparent: true, opacity: chip ? 1 : 0.85 });
     const spr = new THREE.Sprite(mat);
-    const k = 0.0095;
+    if (chip) spr.renderOrder = 1;                     // over the length labels
+    const k = chip ? 0.0135 : 0.0095;
     spr.scale.set(cv.width * k, cv.height * k, 1);
     spr.position.set(x, y, z);
-    spr.userData.cat = labelCat(text);                 // tag for the per-category toggle box
+    spr.userData.cat = cat;                            // tag for the per-category toggle box
     spr.userData.text = text;                          // keep the text for introspection/tests
     spr.visible = _labelCatVisible(spr.userData.cat);  // honour the user's current category choices
     labelGroup.add(spr);
@@ -13106,6 +13116,45 @@ function init3D() {
         if (zb - za < 0.5) continue;
         addLabel(`joist span ${ftInTxt(zb - za)}`, cj.x, lyc, (za + zb) / 2, '#d8b878');
       }
+    });
+  }
+
+  // ── Sizes of the beams and joists ─────────────────────────────
+  // What lumber each one is: a label for every beam line, for every group of joists side by side, for the doubled or
+  // tripled joists beside an opening, and for the ledger, the headers and the longer rims. Set apart from each other:
+  // the beam's in the middle of its longest bay, the rim's at a quarter of its length on the far side of that.
+  // A stair's landing and the beams under its stringers get theirs where they are drawn.
+  const sizeTxt = v => v.replace('x', '×'), plyTxt = (kind, n, v) => `${kind} ${n > 1 ? n + '-ply ' : ''}${sizeTxt(v)}`;
+  {
+    const js = joistSize3d, groups = [], beamAt = [];
+    FP.lines.forEach(l => {
+      let x = (l.x0 + l.x1) / 2, gap = 0;
+      for (let i = 1; i < l.xs.length; i++) if (l.xs[i] - l.xs[i - 1] > gap + 0.01) { gap = l.xs[i] - l.xs[i - 1]; x = (l.xs[i] + l.xs[i - 1]) / 2; }
+      beamAt.push({ x, z: l.z });
+      addLabel(plyTxt('beam', beamPlies3d, beamDepth3d), x, beamY, l.z, '#94c4a0');
+    });
+    // A group goes on while the next joist stands beside the last one and is about as long.
+    joistData.forEach(j => {
+      const grp = groups.find(q => { const p = q[q.length - 1]; return j.x > p.x && j.x - p.x < FP.spacingFt * 1.5 && Math.abs(j.z0 - p.z0) + Math.abs(j.z1 - p.z1) < 3; });
+      if (grp) grp.push(j); else groups.push([j]);
+    });
+    groups.forEach(q => {
+      const j = q[q.length >> 1], x = (q[0].x + q[q.length - 1].x) / 2;
+      addLabel(q.length > 1 ? `joists ${sizeTxt(js)} @ ${FP.spacingIn}" OC` : `joist ${sizeTxt(js)}`, x, jY, j.z0 + (j.z1 - j.z0) * 0.4, '#9fc4e0');
+    });
+    const sides = [];                  // one label for the boards on each side of an opening, moved off its headers' labels
+    compJ.filter(c => c.trim).forEach(c => {
+      const { hole, side, n } = c.trim, h = openingHeaders()[hole];
+      if (sides.some(q => q.hole === hole && q.side === side)) return;
+      sides.push(c.trim);
+      addLabel(plyTxt('joist', n, js), c.x + side, jY, (h.z0 + h.z1) / 2, '#d8b878');
+    });
+    const runs = computeRimLength().runs, long = Math.min(3, Math.max(...runs.map(r => r.len)));
+    runs.forEach(r => {
+      const ledger = isLedgerRun(r, FP);
+      if (!r.header && !ledger && r.len < long) return;
+      const near = beamAt.filter(q => Math.abs(q.z - r.z) < 3).map(q => q.x), off = f => Math.min(99, ...near.map(x => Math.abs(x - r.x0 - f * r.len)));
+      addLabel(plyTxt(r.header ? 'header' : ledger ? 'ledger' : 'rim', r.header ? 2 : 1, js), r.x0 + r.len * (r.header || ledger ? 0.5 : off(0.25) > off(0.75) ? 0.25 : 0.75), jY, r.z, '#d8b27a');
     });
   }
 
@@ -13934,6 +13983,9 @@ function init3D() {
         const beamTopY = joistTopY - frameH, beamT = LF3.bPlies * frameT, bUnder = beamTopY - beamH;
         const FT3 = landingFooting(stairWFt * 12, LAND_D, +document.getElementById('footingDepth')?.value || 36);
         const F1p = { horiz, sign: dirSign, edge: flightEdge, centre: horiz ? sCZ : sCX };
+        const sizeAt = (text, dd, y, color) => { const al = flightEdge + dirSign * dd, ac = horiz ? sCZ : sCX; addLabel(text, horiz ? al : ac, y, horiz ? ac : al, color); };
+        sizeAt(plyTxt('joists', 1, LF3.jSize), midD, joistY, '#9fc4e0');
+        sizeAt(plyTxt('beam', LF3.bPlies, LF3.bSize), d1 - RP.land.IN.d[1], beamTopY - beamH / 2, '#94c4a0');
         const { IN } = RP.land, pXs = [IN.a[0] - stairWFt / 2, stairWFt / 2 - IN.a[1]], rows3 = [[d0 + IN.d[0], 1], [d1 - IN.d[1], -1]];
         rows3.forEach(([dd, leg]) =>
           notchedBeam({ ...F1p, centre: F1p.centre + inC }, dd, leg, inW, beamT, beamTopY, beamH, pXs.map(p => p - inC), (x, z, g) => {
@@ -13970,7 +14022,8 @@ function init3D() {
       RP.segs.forEach(sg => sg.supports.forEach(q => {
         const F = sg.low ? { horiz: T2.horiz2, sign: T2.sign2, edge: T2.edge2, centre: T2.centre2 }
                          : { horiz: sSide === 'left' || sSide === 'right', sign: flightSign, edge: flightEdge, centre: (sSide === 'left' || sSide === 'right') ? sCZ : sCX };
-        const half = stairWFt / 2 - 0.5;
+        const half = stairWFt / 2 - 0.5, supAt = F.edge + F.sign * (sg.d0 + q.x);
+        addLabel(plyTxt('beam', 2, '2x8'), F.horiz ? supAt : F.centre, q.under - LUMBER_DEPTH_FT['2x8'] / 2, F.horiz ? F.centre : supAt, '#94c4a0');
         notchedBeam(F, sg.d0 + q.x, -1, stairWFt, 3 / 12, q.under, LUMBER_DEPTH_FT['2x8'],
           Array.from({ length: q.nPosts }, (_, i) => -half + 2 * half * i / (q.nPosts - 1)), (x, z, g) => {
             const h = SUPPORT_PIER_FT.depth + STEM_ABOVE_GRADE_IN / 12, m = new THREE.Mesh(new THREE.CylinderGeometry(SUPPORT_PIER_FT.r, SUPPORT_PIER_FT.r, h, 22), concreteMat);
@@ -14336,12 +14389,28 @@ function init3D() {
   });
   ro.observe(canvas);
 
+  // Size labels that would cover each other from where the camera stands slide down until both can be read.
+  const chips = labelGroup.children.filter(s => s.userData.cat === 'size'), chipAt = new THREE.Vector3();
+  function spreadChips() {
+    camera.updateMatrixWorld();
+    const seen = chips.filter(s => s.visible).map(s => {
+      const v = chipAt.copy(s.position).applyMatrix4(camera.matrixWorldInverse), far = -v.z;
+      return { s, far, x: v.x / far, y: v.y / far, at: v.y / far, w: s.scale.x / 2 / far, h: s.scale.y / 2 / far };
+    }).filter(q => q.far > 0.1).sort((p, q) => q.y - p.y), put = [];
+    seen.forEach(q => {
+      for (let k = 0, hit; k <= put.length && (hit = put.find(p => Math.abs(p.x - q.x) < p.w + q.w && Math.abs(p.at - q.at) < (p.h + q.h) * 1.05)); k++) q.at = hit.at - (hit.h + q.h) * 1.06;
+      put.push(q);
+      q.s.center.set(0.5, 0.5 + (q.y - q.at) / (2 * q.h));
+    });
+  }
+
   function animate() {
     _animFrame3d = requestAnimationFrame(animate);
     // Fade ground out when the camera looks up from below or is under the grass, so footings/underside are visible
     const underGrade = phi > Math.PI / 2 || camera.position.y < groundYNear(camera.position.x, camera.position.z);
     groundMat.transparent = underGrade;
     groundMat.opacity = underGrade ? 0.18 : 1.0;
+    spreadChips();
     _renderer3d && _renderer3d.render(scene, camera);
   }
   animate();
