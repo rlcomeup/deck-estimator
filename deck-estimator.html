@@ -1392,6 +1392,9 @@ const PRICE_CATALOG = [
   // ── Structural hardware ───────────────────────────────────────────
   { cat:'Structural hardware', id:'hw.screwsPerLb',   item:'Structural/deck screws (by weight)', unit:'$/lb', price:5.50 },
   { cat:'Structural hardware', id:'hw.joistHanger',   item:'Joist hanger (Simpson LUS)',   unit:'$/ea', price:1.77, packs:[{n:1,price:1.77},{n:25,price:39.00}] },
+  { cat:'Structural hardware', id:'hw.insetHanger8',  item:'Inset joist hanger, flanges turned in (Simpson LUC26Z — 2×6 and 2×8 joists)', unit:'$/ea', price:1.98, packs:[{n:1,price:1.98}] },
+  { cat:'Structural hardware', id:'hw.insetHanger12', item:'Inset joist hanger, flanges turned in (Simpson LUC210Z — 2×10 and 2×12 joists)', unit:'$/ea', price:2.63, packs:[{n:1,price:2.63}] },
+  { cat:'Structural hardware', id:'hw.sdScrew25',     item:'SD structural screw (#9 × 2½" — joist hangers, into the joist)', unit:'$/ea', price:0.21, packs:[{n:100,price:20.57}] },
   { cat:'Structural hardware', id:'hw.postBase',      item:'Post base (ABA66Z, 6×6)',      unit:'$/ea', price:26.98, packs:[{n:1,price:26.98}] },
   { cat:'Structural hardware', id:'hw.ledgerBolt',    item:'Ledger bolt (½" lag/structural)', unit:'$/ea', price:2.75, packs:[{n:1,price:2.75},{n:25,price:59.00}] },
   { cat:'Structural hardware', id:'hw.throughBolt',   item:'Through-bolt ½"×8" HDG (assembly)', unit:'$/ea', price:4.75 },
@@ -2941,6 +2944,38 @@ function hungJoists(FP) {
   const JB = joistBoards(FP), at = (r, extra) => ({ x: r.boards[0].x, z: r.bounds[0], extra });
   return [...JB.runs.filter(r => Math.abs(r.z0 - FP.z0) < 0.05).map(r => at(r, false)), ...JB.comp.filter(r => r.ledger).map(r => at(r, true))].sort((a, b) => a.x - b.x);
 }
+// The two kinds of joist hanger, from Simpson's load tables: `out` has a 1" flange on the ledger each side of
+// the joist, `inset` has them turned in behind the joist's end. Each is at least 60% of the joist's height (page
+// 11). led, jst = its screws into the ledger and into the joist: #9 × 1½", but the ordinary one's joist
+// screws are 2½", they go through the joist into the ledger.
+const LUC26 = { name: 'LUC26Z', h: 4.75, led: 6, jst: 4, id: 'hw.insetHanger8' }, LUC210 = { name: 'LUC210Z', h: 7.75, led: 10, jst: 6, id: 'hw.insetHanger12' };
+const HANGERS = {
+  '2x6':  { out: { name: 'LUS26Z',  h: 4.75,   led: 4, jst: 4 }, inset: LUC26 },
+  '2x8':  { out: { name: 'LUS28Z',  h: 6.625,  led: 6, jst: 4 }, inset: LUC26 },
+  '2x10': { out: { name: 'LUS28Z',  h: 6.625,  led: 6, jst: 4 }, inset: LUC210 },
+  '2x12': { out: { name: 'LUS210Z', h: 7.8125, led: 8, jst: 4 }, inset: LUC210 } };
+const HANGER_HALF = { out: 1.9, inset: 0.8 };                  // inches it covers each side of the joist's middle
+// The hanger of every joist at the house. Inset wherever the outer flanges have no room (page 11): at the
+// ledger's ends, beside a joint in it (the four fasteners there need the place), where the rod of a
+// lateral tie goes through beside the joist, and between two joists that stand close together.
+// → { list: hungJoists + { inset, why }, out, inset (counts), kind, screws (1½"), long (2½"), cost }
+function hangerPlan(FP, joistSize, headIn = 0.7) {
+  const kind = HANGERS[joistSize] || HANGERS['2x8'], list = hungJoists(FP);
+  if (list.length) {
+    const near = (xs, x, inch) => xs.some(v => Math.abs(v - x) < inch / 12), runs = computeRimLength(FP).runs.filter(r => isLedgerRun(r, FP));
+    const ends = runs.flatMap(r => [r.x0, r.x1]), joints = runs.flatMap(r => (r.joints || []).map(j => r.x0 + j)), ties = lateralTieLayout(FP, lateralTieCount(FP), list).map(t => t.x);
+    list.forEach(j => { j.why = near(ends, j.x, 2.5) ? 'end' : near(joints, j.x, 4 + headIn + HANGER_HALF.out) ? 'joint' : near(ties, j.x, 0.05) ? 'tie' : ''; });
+    // the extra one of a pair first; the other keeps its flanges if there is room for them then
+    [...list].sort((a, b) => b.extra - a.extra).forEach(j => { if (!j.why && list.some(k => k !== j && near([k.x], j.x, HANGER_HALF.out + HANGER_HALF[k.why ? 'inset' : 'out'] - 0.01))) j.why = 'close'; });
+    list.forEach(j => { j.inset = !!j.why; });
+  }
+  const inset = list.filter(j => j.inset).length, out = list.length - inset;
+  const screws = out * kind.out.led + inset * (kind.inset.led + kind.inset.jst), long = out * kind.out.jst;
+  return { list, out, inset, kind, screws, long, cost: +(out * HW.joistHanger + inset * pb(kind.inset.id) + screws * SD_SCREW_EA + long * pb('hw.sdScrew25')).toFixed(2) };
+}
+// "2 at the ledger's ends, 2 beside the lateral ties"
+const insetWhere = HG => [['end', 'at the ledger’s ends'], ['joint', 'beside its joints'], ['tie', 'at the lateral ties'], ['close', 'beside a joist close by']]
+  .map(([k, t]) => [HG.list.filter(j => j.why === k).length, t]).filter(([n]) => n).map(([n, t]) => `${n} ${t}`).join(', ');
 // Lateral ties at the house: on the inside faces of the end joists, and for a set of four on two
 // joists between them, evenly spaced (Figs. 28, 29). → [{ x (joist), side (±1: the face it is on) }]
 function lateralTieLayout(FP, count, hung = hungJoists(FP)) {
@@ -2956,20 +2991,19 @@ function lateralTieLayout(FP, count, hung = hungJoists(FP)) {
 // clear of the joists, the flanges of their hangers and the lateral ties, washers included, so each can
 // still be tightened later: the four at an end move in past a tie there (2" is the least, not the most).
 // → [{ x, down }] (down = below the ledger's top); headIn = radius of the fastener's head or washer.
-function ledgerLayout(FP, joistSize, spacingIn, headIn = 0.7) {
+function ledgerLayout(FP, joistSize, spacingIn, headIn = 0.7, hung = hangerPlan(FP, joistSize, headIn).list) {
   const i = 1 / 12, depth = joistSize === '2x6' ? '2x8' : joistSize, rows = { '2x8': [2, 6], '2x10': [2, 7], '2x12': [2.5, 7.5] }[depth].map(v => v * i);
-  const hung = hungJoists(FP), ties = lateralTieLayout(FP, lateralTieCount(FP), hung), out = [], sp = spacingIn * i, pair = 2 * i;
+  const ties = lateralTieLayout(FP, lateralTieCount(FP), hung), out = [], sp = spacingIn * i, pair = 2 * i;
   computeRimLength(FP).runs.filter(r => isLedgerRun(r, FP)).forEach(r => {
-    // Closed to a bolt: 1.9" of hanger each side of a joist and half its own head. At the ledger's ends
-    // the hanger's flanges are turned in (page 11), so there only the joist itself is in the way.
-    const shut = [...hung.map(({ x }) => { const w = ((x - r.x0 < 2.5 * i || r.x1 - x < 2.5 * i ? 0.8 : 1.9) + headIn) * i; return [x - w, x + w]; }),
+    // Closed to a bolt: the hanger each side of a joist and half its own head.
+    const shut = [...hung.map(({ x, inset }) => { const w = (HANGER_HALF[inset ? 'inset' : 'out'] + headIn) * i; return [x - w, x + w]; }),
       ...ties.map(t => t.side > 0 ? [t.x, t.x + (2.5 + headIn) * i] : [t.x - (2.5 + headIn) * i, t.x])].sort((a, b) => a[0] - b[0])
       .reduce((m, z) => { const l = m[m.length - 1]; if (l && z[0] <= l[1] + 1e-6) l[1] = Math.max(l[1], z[1]); else m.push([...z]); return m; }, []);
     const zone = x => shut.find(q => x > q[0] + 1e-6 && x < q[1] - 1e-6), stops = [r.x0, ...(r.joints || []).map(j => r.x0 + j), r.x1];
     stops.slice(1).forEach((b, n) => {
       const a = stops[n];
       // The pair of columns at an end: the first place from 2" on where both are clear. Beside a joint
-      // they stay close to it; between joists 12" apart that takes hangers with their flanges turned in.
+      // they stay close to it (the hangers there are inset ones).
       const end = (from, dir) => { for (let d = 2, far = from === r.x0 || from === r.x1 ? 14 : 3.5; d <= far; d += 0.05) if (!zone(from + dir * d * i) && !zone(from + dir * (d * i + pair))) return from + dir * d * i; return from + dir * 2 * i; };
       const l0 = end(a, 1), r0 = end(b, -1), cols = [...new Set([l0, l0 + pair, r0 - pair, r0].filter(x => x > a + 1.9 * i && x < b - 1.9 * i).map(x => +x.toFixed(4)))].sort((p, q) => p - q);
       const keep = l0 + pair < r0 - pair - 1.5 * i ? cols : cols.filter((x, k) => !k || x - cols[k - 1] > 1.5 * i);     // a very short board: its two ends share
@@ -3001,8 +3035,9 @@ function ledgerBill(FP, joistSize) {
   const type = document.getElementById('ledgerFastener')?.value || 'lag', def = CODE_LEDGER_FASTENER[type] || CODE_LEDGER_FASTENER.lag;
   const band = def.masonry ? 'masonry' : document.getElementById('bandBoard')?.value || '2x';
   const spacingIn = ledgerFastenerSpacing(type, band, FP.maxJoistSpan);
-  const list = FP.freestanding || !spacingIn ? [] : ledgerLayout(FP, joistSize, spacingIn, def.flange ? 0.35 : 0.7), count = list.length;
-  return { type, band, spacingIn, count, list, priceEa: def.priceEa, minDepth: joistSize === '2x6' ? '2x8' : joistSize,
+  const head = def.flange ? 0.35 : 0.7, hangers = hangerPlan(FP, joistSize, head);
+  const list = FP.freestanding || !spacingIn ? [] : ledgerLayout(FP, joistSize, spacingIn, head, hangers.list), count = list.length;
+  return { type, band, spacingIn, count, list, hangers, priceEa: def.priceEa, minDepth: joistSize === '2x6' ? '2x8' : joistSize,
     name: def.label, label: `${def.label} — ${spacingIn ?? '—'}″ o.c. (Table 6)` };
 }
 // Lateral ties: 4 where Table 8 asks for Method 1, else the 2 hold-downs of an attached deck.
@@ -3083,7 +3118,7 @@ function priceFraming(FP, js, bd, bp, S) {
   const H = calcHardware(S.sqFt, F.joists, posts, FP.spanW, FP.freestanding, beams.spliceJoints, Math.max(F.joists, joists.totalBoards - (joists.complementaryJoists || 0)),
     postFootFt(foot.type) > 0, joistTies(FP, JB).length, 5.5, bp * 1.5, bp, FP.freestanding ? null : led,
     { count: lat.tieCount, priceEa: lat.tieEa, label: '' },
-    { hung: comp.filter(c => c.ledger).length, capped: comp.reduce((s, c) => s + (!c.ledger && c.t0 ? 1 : 0) + (c.t1 ? 1 : 0), 0) + faceRimEnds(FP, JB.faces) });
+    rimEnds(FP, JB, RIM));
   const beamBoards = Object.values(beams.byLen).reduce((s, n) => s + n, 0);
   const labor = calcLabor(S.sqFt, posts, F.joists, S.rate, S.dig, 0, H.joint, calcCutting(joists.totalBoards, beamBoards), H.throughBolts, null, S.heightIn)
     .tasks.reduce((s, t) => s + (t.part === 'footings' || t.part === 'framing' ? t.cost * laborCalFactor(t.part) : 0), 0)
@@ -3300,7 +3335,6 @@ function stairFaces(runs = rimRuns()) {
   });
   return out;
 }
-const faceRimEnds = (FP, faces) => faces.reduce((s, f) => s + f.rims - (!FP.freestanding && Math.abs(f.z0 - FP.z0) < 1e-6 ? 1 : 0), 0);   // of these ends, the ones a rim is screwed to (not the ledger)
 const faceAt = (faces, edge, sign, z0, z1 = z0) => faces.some(f => f.sign === sign && Math.abs(f.edge - edge) < 1e-6 && z0 < f.z1 + 1e-6 && z1 > f.z0 - 1e-6);
 const rimAt = (runs, x, z, side) => runs.some(q => q.side === side && Math.abs(q.z - z) < 1e-6 && x > q.x0 - 1e-6 && x < q.x1 + 1e-6);
 
@@ -3405,6 +3439,9 @@ function boardEndSupportJoists(spacingFt, jTft, beamOffsets = [], beamDepthFt = 
     let { a, b, bearings } = cantileverExtendJoist(ze0, ze1, house ? [zBase, ...usable.filter(z => z > zBase + 0.1)] : usable, beamDepthFt / 2);
     const ledger = house && a < zBase + 0.02;
     if (ledger) { a = zBase; bearings = bearings.filter(z => z > zBase + 0.1); }
+    // Two edges on one line whose joists run into each other: one joist for both.
+    const same = comp.findIndex(c => Math.abs(c.x - jx) < jTft / 2 && c.z0w < b - 0.02 && c.z1w > a + 0.02);
+    if (same >= 0) { const [c] = comp.splice(same, 1); addComp(jx, Math.min(c.z0w, a), Math.max(c.z1w, b), usable); return; }
     comp.push({ x: jx, z0w: a, z1w: b, z0: a - zBase, z1: b - zBase, bearings: bearings.slice(), ledger,
       t0: rimAt(lay.runs, jx, a, 'top') ? jTft : 0, t1: rimAt(lay.runs, jx, b, 'bottom') ? jTft : 0 });
   };
@@ -3458,7 +3495,7 @@ function seamPlan() {
   if (_seamForce) return _seamForce;
   const v = id => document.getElementById(id)?.value, jS = v('joistSize') || '2x8';
   const key = [_deckGeomKey(), ...['joistSize', 'beamDepth', 'beamPlies', 'beamExtra', 'joistOverhang', 'deckFastener', 'kneeBraceSize', 'braceJoist', 'breakerStyle', 'railingType', 'storeLocation', 'buildSpares', 'hourlyRate'].map(v),
-    JSON.stringify([FRAMING_PRICE_LF, joistJoint(), HW.joistHanger, BLOCK_SCREW_EA, noFootingCells, window._breakerForce || null, breakerWeightsNow()])].join('~');
+    JSON.stringify([FRAMING_PRICE_LF, joistJoint(), HW.joistHanger, pb('hw.insetHanger8'), pb('hw.insetHanger12'), pb('hw.sdScrew25'), SD_SCREW_EA, BLOCK_SCREW_EA, noFootingCells, window._breakerForce || null, breakerWeightsNow()])].join('~');
   if (_seamCache.has(key)) return _seamCache.get(key);
   let best = { mode: 'joists', size: jS, cost: 0, other: null };
   const frame = _gradeFrame;
@@ -3479,7 +3516,7 @@ function seamPlan() {
         w.nJoists = comp.filter(c => c.seam).length;
         w.cost = L[0].cost + L.blocking.addedCost + L.blocking.screwCost
           + joistTies(FP, joistBoards(FP)).length * joistJoint().ea
-          + comp.reduce((s, c) => s + (c.ledger ? HW.joistHanger : 0) + ((!c.ledger && c.t0 ? 1 : 0) + (c.t1 ? 1 : 0)) * RIM_SCREWS_PER_JOIST_END * BLOCK_SCREW_EA, 0)
+          + hangerPlan(FP, jS).cost + comp.reduce((s, c) => s + ((!c.ledger && c.t0 ? 1 : 0) + (c.t1 ? 1 : 0)) * RIM_SCREWS_PER_JOIST_END * BLOCK_SCREW_EA, 0)
           + w.nJoists * JOIST_HR * (+v('hourlyRate') || 30) * laborCalFactor('framing')
           // and the spare board of a size nothing else needs
           + spareBoards([...lumberUses(jS, L[0]), ...lumberUses(v('beamDepth') || '2x10', L[1]), ...(B.list.length ? lumberUses(B.size, boardsFor(B.list.map(b => b.len))) : []), ...blockUses(L.blocking)]).cost;
@@ -6577,6 +6614,7 @@ function updateStats() {
 const RIM_BLOCK_SCREWS = 8;
 // Where the joists that end at this rim stand (centres, world feet).
 const rimJoistsAt = (run, JB) => [...new Set([...JB.all, ...JB.faces].filter(b => b.x > run.x0 && b.x < run.x1 && Math.abs((run.side === 'top' ? b.a - 0.125 : b.b + 0.125) - run.z) < 0.05).map(b => +b.x.toFixed(4)))].sort((a, b) => a - b);
+const rimEnds = (FP, JB, RIM) => RIM.runs.filter(r => !isLedgerRun(r, FP)).reduce((n, r) => n + rimJoistsAt(r, JB).length, 0);   // every joist end a rim is screwed to
 const isLedgerRun = (run, FP) => !FP.freestanding && run.side === 'top' && Math.abs(run.z - FP.z0) < 1e-6;
 function computeRimLength(FP = computeFramingPlan()) {
   const runs = rimRuns();
@@ -7058,18 +7096,17 @@ function joistJoint(want = document.getElementById('joistTie')?.value || 'auto')
   const ways = [{ way: 'toe', ea: TOE_NAILS * HW.toeNail, hr: 0.025, nails: TOE_NAILS }, { way: 'tie', ea: HW.hurricaneTie + CONNECTOR_NAILS_PER_TIE * pb('hw.connectorNail'), hr: 0.07, nails: CONNECTOR_NAILS_PER_TIE }];
   return ways.find(w => w.way === want) || ways.reduce((a, b) => b.ea + b.hr * rate < a.ea + a.hr * rate ? b : a);
 }
-function calcHardware(sqFt, joists, posts, ledgerLf, freestanding = false, beamSpliceJoints = 0, joistBoards = joists, needsPostBase = true, beamJoints = joists, postWidthIn = 5.5, beamThickIn = 3, beamPlies = 2, ledgerOverride = null, tieOverride = null, compEnds = null) {
+function calcHardware(sqFt, joists, posts, ledgerLf, freestanding = false, beamSpliceJoints = 0, joistBoards = joists, needsPostBase = true, beamJoints = joists, postWidthIn = 5.5, beamThickIn = 3, beamPlies = 2, ledgerOverride = null, tieOverride = null, rimJoistEnds = 0) {
   // (Deck-board fasteners are counted separately by calcDeckFasteners off the
   // exact board×joist crossings — not lumped in here by weight.)
   // Joists rest ON TOP of dropped beams — hangers only at the ledger face
-  // (attached decks, one per joist). Freestanding decks need none.
-  // compEnds = the extra support joists: { hung on the ledger, ends the rim caps }.
-  const hangers       = (freestanding ? 0 : joists) + (compEnds ? compEnds.hung : 0);
+  // (attached decks, one per joist that reaches it). Freestanding decks need none.
+  const HG = ledgerOverride && ledgerOverride.hangers, hangers = HG ? HG.out + HG.inset : 0, insetHangers = HG ? HG.inset : 0;
+  const hangerScrews = HG ? HG.screws : 0, hangerLong = HG ? HG.long : 0;
   // Rim/band joist → joist ENDS: the band is end-screwed to each joist it caps with
-  // RIM_SCREWS_PER_JOIST_END structural screws. An attached joist's LEDGER end is hung
-  // (a hanger, above), so only its OUTER end takes the rim; a freestanding joist is
-  // rim-capped at BOTH ends. 3" structural screws — pooled with the blocking screws.
-  const rimJoistEnds  = (freestanding ? 2 * joists : joists) + (compEnds ? compEnds.capped : 0);
+  // RIM_SCREWS_PER_JOIST_END structural screws. The end of a joist that hangs on the ledger
+  // has a hanger instead. rimJoistEnds = rimEnds(), the ends the 3D draws them at. 3" structural
+  // screws — pooled with the blocking screws.
   const rimScrews     = rimJoistEnds * RIM_SCREWS_PER_JOIST_END;
   const rimScrewCost  = +(rimScrews * BLOCK_SCREW_EA).toFixed(2);
   // Post-base brackets only where the post lands on a concrete pier (tube/
@@ -7118,11 +7155,11 @@ function calcHardware(sqFt, joists, posts, ledgerLf, freestanding = false, beamS
   // foot of ledger. Attached decks only — keeps water off the house band joist.
   const flashingLf   = freestanding ? 0 : Math.ceil(ledgerLf);
   const flashingCost = +(flashingLf * LEDGER_FLASH_LF).toFixed(2);
-  const cost = hangers * HW.joistHanger +
+  const cost = (HG ? HG.cost : 0) +
                bases * HW.postBase + ledgerBolts * ledgerEa +
                boltCost + capCost + hurricaneTies * HW.hurricaneTie +
                lapNailCost + lateralCost + flashingCost + tieNailCost + toeNails * HW.toeNail;
-  return { beamJoints, toeNails, joint: { way: JW.way, hours: beamJoints * JW.hr, label: JW.way === 'tie' ? `${beamJoints} hurricane ties` : `toe-nailing ${beamJoints} joist bearings` }, hangers, bases, ledgerBolts, ledgerEa, ledgerLabel, throughBolts, spliceBolts, boltSpec, boltCost,
+  return { beamJoints, toeNails, joint: { way: JW.way, hours: beamJoints * JW.hr, label: JW.way === 'tie' ? `${beamJoints} hurricane ties` : `toe-nailing ${beamJoints} joist bearings` }, hangers, insetHangers, hangerScrews, hangerLong, hangerKind: HG && HG.kind, bases, ledgerBolts, ledgerEa, ledgerLabel, throughBolts, spliceBolts, boltSpec, boltCost,
            postCaps, postCapScrews, capCost, useCaps,
            rimJoistEnds, rimScrews, rimScrewCost,
            hurricaneTies, tieNails, tieNailCost, joistLaps, lapNails, lapNailCost,
@@ -8499,10 +8536,6 @@ function render() {
   const compJoists3d  = boardEndSupportJoists(spacing / 12, 1.5 / 12, beamLayout.beamOffsets, (beamPlies * 1.5 + 0.25) / 12);
   const compJoistCount = compJoists3d.length;
   const compJoistLf    = compJoists3d.reduce((s, c) => s + (c.z1w - c.z0w - c.t0 - c.t1), 0);
-  const compEnds = {
-    hung: compJoists3d.filter(c => c.ledger).length,
-    // ends that butt a rim, which is screwed on
-    capped: compJoists3d.reduce((s, c) => s + (!c.ledger && c.t0 ? 1 : 0) + (c.t1 ? 1 : 0), 0) + (FPLAN ? faceRimEnds(FPLAN, stairFaces()) : 0) };
   const RIM = computeRimLength();   // { lf, runs } — true joist-end edge (no-rail runs omitted)
   // Per-post ground drop (sloped site) at each post's plan position — SAME order
   // framingPostCount counts (main beam rows, then supplemental), so the cut-list
@@ -8578,8 +8611,8 @@ function render() {
           screws: hiddenBraceScrews, screwCost: hiddenBraceScrewCost } = hiddenBraceBill(FPLAN, DF.sideClip, maxPostHtFt);
 
   const H = calcHardware(sqFt, F.joists, posts, spanW, freestanding, beamSplices, fieldJoistBoards, needsPostBase, joistTies(FPLAN, joistBoards(FPLAN)).length, postWidthIn, beamThickIn, beamPlies,
-    freestanding ? null : { count: LEDGER.count, priceEa: LEDGER.priceEa, label: 'Ledger fasteners — ' + LEDGER.label },
-    { count: LATERAL.tieCount, priceEa: LATERAL.tieEa, label: LATERAL.tieLabel }, compEnds);
+    freestanding ? null : { count: LEDGER.count, priceEa: LEDGER.priceEa, label: 'Ledger fasteners — ' + LEDGER.label, hangers: LEDGER.hangers },
+    { count: LATERAL.tieCount, priceEa: LATERAL.tieEa, label: LATERAL.tieLabel }, FPLAN ? rimEnds(FPLAN, joistBoards(FPLAN), RIM) : 0);
   // Built-up beam ply fastening (Fairfax Fig. 15) — total length of all beam lines
   const BPF = calcBeamPlyFasteners(FPLAN.lines.reduce((s, l) => s + l.x1 - l.x0, 0), beamPlies);
 
@@ -8865,7 +8898,7 @@ function render() {
   // post caps + knee braces). The whole-pack ROUND-UP premium over the loose per-each
   // price (`hwPackPremium`) is added to the hardware total; the BOM lines below re-price
   // at their pack cost from the shared `HWPACK`. Leftovers are real stock, not waste.
-  const _sdScrews = (H.postCapScrews || 0) + (ST ? ST.connScrews : 0) + stairAngles * ANGLE_SCREWS;
+  const _sdScrews = H.hangerScrews + (H.postCapScrews || 0) + (ST ? ST.connScrews : 0) + stairAngles * ANGLE_SCREWS;
   const stairTies = (MIDL ? MIDL.ties : 0) + (SUPP ? SUPP.ties : 0);      // landing joists + stringers on mid supports
   const stairToes = (MIDL ? MIDL.toeNails : 0) + (SUPP ? SUPP.toeNails : 0), toeNails = H.toeNails + stairToes;   // joists and stringers to the beams they stand on
   const lowNails  = (ST ? ST.lowHangers : 0) * LOW_HANGER_NAILS;
@@ -8886,7 +8919,9 @@ function render() {
   _hwAdd('toeNail',      hwPacks('hw.toeNail'),          toeNails,               HW.toeNail);
   _hwAdd('connNail',     hwPacks('hw.connectorNail'),    H.tieNails + stairTies * CONNECTOR_NAILS_PER_TIE + lowNails, pb('hw.connectorNail'));
   if (GPH) _hwAdd('holdDown', hwPacks('hw.lateralAnchor'), GPH.posts, HW.lateralAnchor);
-  _hwAdd('hangers',      hwPacks('hw.joistHanger'),      H.hangers,              HW.joistHanger);
+  _hwAdd('hangers',      hwPacks('hw.joistHanger'),      H.hangers - H.insetHangers, HW.joistHanger);
+  if (H.insetHangers) _hwAdd('insetHangers', hwPacks(H.hangerKind.inset.id), H.insetHangers, pb(H.hangerKind.inset.id));
+  _hwAdd('sdScrew25',    hwPacks('hw.sdScrew25'),        H.hangerLong,           pb('hw.sdScrew25'));
   _hwAdd('postBase',     hwPacks('hw.postBase'),         H.bases,                HW.postBase);
   _hwAdd('postCap',      hwPacks('hw.postCap'),          H.postCaps,             POST_CAP_EA);
   _hwAdd('nut',          hwPacks('hw.nut'),              H.throughBolts,         H.boltSpec ? H.boltSpec.nutEa : pb('hw.nut'));
@@ -8898,7 +8933,7 @@ function render() {
 
   // Spare connectors: two of each for one set (ten screws). What the packs above leave over counts first.
   SPARE.hw = !SPARE.n ? [] : [
-    ['joist hangers', 2, H.hangers, HW.joistHanger, 'hangers'], ['hurricane ties', 2, H.hurricaneTies + stairTies, HW.hurricaneTie, 'hurricane'],
+    ['joist hangers', 2, H.hangers - H.insetHangers, HW.joistHanger, 'hangers'], ['inset joist hangers', 2, H.insetHangers, H.insetHangers ? pb(H.hangerKind.inset.id) : 0, 'insetHangers'], ['hurricane ties', 2, H.hurricaneTies + stairTies, HW.hurricaneTie, 'hurricane'],
     ['8d threaded nails', 6, toeNails, HW.toeNail, 'toeNail'],
     [LEDGER.count ? 'ledger ' + LEDGER.name : '', 2, H.ledgerBolts, H.ledgerEa], ['½″ through bolts', 2, H.throughBolts, H.boltSpec && H.boltSpec.boltEa],
     ['½″ nuts', 2, H.throughBolts, H.boltSpec && H.boltSpec.nutEa, 'nut'], ['½″ washers', 4, H.throughBolts * 2, H.boltSpec && H.boltSpec.washerEa, 'washer'],
@@ -9092,7 +9127,10 @@ function render() {
   const _nailBuy = () => HWPACK.nails   ? { cost: 0, lines: [], pooled: '3″ nail' }    : null;
   addBom(`Deck-board fasteners — ${DF.label} (${DF.perJoist}/joist)`, DF.count, 'pcs', DF.price, HWPACK.deckFast);
   if (DF.edge) addBom(`Border, breaker + ripped boards — ${DF.edge.label} (${DF.edge.perJoist}/joist)`, DF.edgeCount, 'pcs', DF.edge.price, HWPACK.deckFastEdge);
-  if (H.hangers)     addBom('Joist hangers (ledger end)', H.hangers, 'pcs', HW.joistHanger, HWPACK.hangers);
+  if (H.hangers > H.insetHangers) addBom(`Joist hangers (Simpson ${H.hangerKind.out.name}, at the ledger)`, H.hangers - H.insetHangers, 'pcs', HW.joistHanger, HWPACK.hangers);
+  if (H.insetHangers) addBom(`Inset joist hangers, flanges turned in (Simpson ${H.hangerKind.inset.name} — ${insetWhere(LEDGER.hangers)})`, H.insetHangers, 'pcs', pb(H.hangerKind.inset.id), HWPACK.insetHangers);
+  if (H.hangerScrews) addBom('Joist-hanger screws (SD #9 × 1½&Prime;, into the ledger; inset ones into the joist too)', H.hangerScrews, 'pcs', SD_SCREW_EA, _sdBuy());
+  if (H.hangerLong)   addBom(`Joist-hanger screws (SD #9 × 2½&Prime;, ${H.hangerKind.out.jst} through each joist into the ledger)`, H.hangerLong, 'pcs', pb('hw.sdScrew25'), HWPACK.sdScrew25);
   if (H.bases)       addBom('Post bases (ABA66Z)', H.bases, 'pcs', HW.postBase, HWPACK.postBase);
   if (H.ledgerBolts) addBom(H.ledgerLabel, H.ledgerBolts, 'pcs', H.ledgerEa);
   if (H.throughBolts) {
@@ -9170,7 +9208,7 @@ function render() {
     if (stairAngles) addBom(`Framing-angle screws (SD #9 × 1½", ${ANGLE_SCREWS} each)`, stairAngles * ANGLE_SCREWS, 'pcs', SD_SCREW_EA, _sdBuy());
   }
   // Combined whole-pack purchase for the pooled SD #9 screws (the use-lines above show $0).
-  if (HWPACK.sdScrew) addBom('SD #9 × 1½&Prime; structural screws — combined purchase (stair connectors + post caps)', _sdScrews, 'pcs', SD_SCREW_EA, HWPACK.sdScrew);
+  if (HWPACK.sdScrew) addBom('SD #9 × 1½&Prime; structural screws — combined purchase (' + [H.hangerScrews && 'joist hangers', ST && ST.connScrews && 'stair connectors', stairAngles && 'framing angles', H.postCapScrews && 'post caps'].filter(Boolean).join(' + ') + ')', _sdScrews, 'pcs', SD_SCREW_EA, HWPACK.sdScrew);
   // Stringer-bearing footings (concrete is pooled into the optimized purchase above)
   if (LAND) {
     LAND.kickerBuy.lines.forEach(l => addBom(`Kicker plates (2×4 PT) — ${l.stock}′ stock${l.perBoard > 1 ? `, ${l.perBoard}/board` : ''}`, l.count, 'pcs', l.stock * RAILING_RAIL_PRICE));
@@ -9318,7 +9356,7 @@ function render() {
   const ledgerOk  = freestanding || (LEDGER.spacingIn != null && LEDGER.count > 0);
   const ledgerMsg = freestanding ? 'N/A — freestanding (no ledger)'
     : (LEDGER.spacingIn == null ? '⚠ fastener invalid for this band board'
-       : `${LEDGER.name}: ${LEDGER.spacingIn}&Prime; o.c. + 4 each end → ${LEDGER.count} total · ledger ≥ ${LEDGER.minDepth} · use hangers with inside flanges at the ledger's ends${spacing <= 12 && RIM.runs.some(r => isLedgerRun(r, FPLAN) && r.joints.length) ? ' and beside its joints' : ''}`);
+       : `${LEDGER.name}: ${LEDGER.spacingIn}&Prime; o.c. + 4 each end → ${LEDGER.count} total · ledger ≥ ${LEDGER.minDepth}${LEDGER.hangers.inset ? ` · hangers with inside flanges: ${insetWhere(LEDGER.hangers)}` : ''}`);
 
   const latReq = LATERAL.methods.length > 0;
   const latProblems = !latReq ? [] : [
@@ -9327,7 +9365,7 @@ function render() {
   const latMsg = !latReq ? 'None required (posts ≤ 2.5′)'
     : `Method ${LATERAL.methods.join(' + ')} — ${{ free: 'free-standing', multi: 'multi-span', single: 'single-span' }[LATERAL.deckClass] || LATERAL.deckClass}, posts to ${fmtFtIn(LATERAL.postHtFt)}`
       + (LATERAL.braceCount ? ` · ${LATERAL.braceCount} ${LATERAL.braceSizeLabel} braces${LATERAL.toJoist ? ` (${LATERAL.toJoist} up to the joists)` : ''}` : '')
-      + (LATERAL.short ? ` · ${LATERAL.short} shorter than the usual 2′ to fit` : '')
+      + (LATERAL.short ? ` · ${LATERAL.short} shorter than the usual ${LATERAL.kneeSize === '6x6' ? '3′7″' : '2′'} to fit` : '')
       + (LATERAL.methods.includes(1) && LATERAL.tieCount ? ` · ${LATERAL.tieCount} ties` : '')
       + (latProblems.length ? ` · ⚠ ${latProblems.join(' · ')}` : '');
   // Guards and stairs, measured on what is drawn and billed
@@ -9624,7 +9662,7 @@ function render() {
     <div class="section-title">Hardware &amp; Fasteners</div>
     ${subline(`Deck-board fasteners — ${DF.label}`, `${DF.count} pcs`)}
     ${DF.edge ? subline(`Border, breaker + ripped boards — ${DF.edge.label}`, `${DF.edgeCount} pcs`) : ''}
-    ${H.hangers > 0 ? subline('Joist hangers (ledger end)', H.hangers)
+    ${H.hangers > 0 ? subline(`Joist hangers (${H.hangerKind.out.name}, at the ledger)`, H.hangers - H.insetHangers) + (H.insetHangers ? subline(`Inset joist hangers (${H.hangerKind.inset.name}, ${insetWhere(LEDGER.hangers)})`, H.insetHangers) : '') + subline('Joist-hanger screws (SD #9)', `${H.hangerScrews} × 1½&Prime; + ${H.hangerLong} × 2½&Prime;`)
       : `<div class="subline"><span style="color:var(--muted);font-size:11px">No joist hangers — joists bear on beams</span></div>`}
     ${H.rimScrews ? subline(`Rim-to-joist screws (#10 × 3&Prime; — ${RIM_SCREWS_PER_JOIST_END}/joist end × ${H.rimJoistEnds} ${freestanding ? 'ends, both' : 'outer'} ends)`, `${H.rimScrews} pcs &nbsp;·&nbsp; pooled into the 3&Prime; screw purchase`) : ''}
     ${H.bases ? subline('Post bases (ABA66Z)', H.bases)
@@ -12198,6 +12236,7 @@ function init3D() {
   gnd.rotation.x = -Math.PI / 2;
   gnd.position.set(cx, 0, cz);
   scene.add(gnd);
+  const groundYNear = (x, z) => { const at = v => Math.max(0, Math.min(60, Math.round((v + 50) * 0.6))); return gPos.getZ(at(z - cz) * 61 + at(x - cx)); };
 
   // ── Deck boards (SHARED layout) ──────────────────────────────
   // All placement comes from computeDeckingLayout(): the picture-frame border,
@@ -12363,11 +12402,11 @@ function init3D() {
   // run already excludes whole no-rail rows. The parallel left/right edges are the
   // outermost joists themselves, so no separate rim is added there.
   // Screw heads: [x, y, z, axis the screw runs along], all drawn as one mesh.
-  const screwHeads = list => {
+  const screwHeads = (list, part = 'screws') => {
     if (!list.length) return;
     const g = new THREE.CylinderGeometry(0.018, 0.018, 0.012, 8), im = new THREE.InstancedMesh(g, hwMat3, list.length), o = new THREE.Object3D();
     list.forEach(([x, y, z, ax], i) => { o.position.set(x, y, z); o.rotation.set(ax === 'z' ? Math.PI / 2 : 0, 0, ax === 'x' ? Math.PI / 2 : 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
-    im.userData.part = 'screws'; scene.add(im);
+    im.userData.part = part; scene.add(im);
   };
   const hwMat3 = new THREE.MeshLambertMaterial({ color: 0xC9CDD4 }), rimHeads = [], rimFP = computeFramingPlan(), rimJB = joistBoards(rimFP);
   computeRimLength(rimFP).runs.forEach(run => {
@@ -12627,14 +12666,26 @@ function init3D() {
     jInfos.push({ jx, bounds, cuts });
     drawJoist(run);
   }
-  // Joist hangers on the ledger's face (attached decks), one for one with the bill. At the ledger's ends
-  // the flange has nothing to sit on outside the joist: it is turned in (page 11) and only a thin side shows.
-  hungJoists(FP).forEach(({ x, z }) => {
-    const l = x - x0 < 0.2 ? jT / 2 + 0.005 : jT / 2 + 0.03, r = x1 - x < 0.2 ? jT / 2 + 0.005 : jT / 2 + 0.03;
-    const hgr = new THREE.Mesh(new THREE.BoxGeometry(l + r, jH * 0.7, 0.06), hwMat);
-    hgr.position.set(x + (r - l) / 2, jY - jH * 0.15, z + 0.03);
-    hgr.userData.part = 'hanger'; scene.add(hgr);
-  });
+  // Joist hangers on the ledger's face (attached decks), one for one with the bill: a cup round the joist's end,
+  // with a flange each side on the ledger, or none to see where they are turned in behind the joist.
+  {
+    const HG = ledgerBill(FP, document.getElementById('joistSize')?.value || '2x8').hangers;
+    const i = 1 / 12, w = jT / 2, t = 0.08 * i, yb = jY - jH / 2, heads = [], geo = {};
+    const solid = (polys, depth) => new THREE.ExtrudeGeometry(polys.map(p => new THREE.Shape(p.map(([x, y]) => new THREE.Vector2(x, y)))), { depth, bevelEnabled: false });
+    const put = (g, x, z, part) => { const m = new THREE.Mesh(g, hwMat); m.position.set(x, yb, z); m.userData.part = part; scene.add(m); };
+    HG.list.forEach(({ x, z, inset }) => {
+      const k = inset ? HG.kind.inset : HG.kind.out, h = Math.min(k.h * i, jH), g = geo[k.name] = geo[k.name] || {
+        cup: solid([[[-w - t, h], [-w - t, -t], [w + t, -t], [w + t, h], [w, h], [w, 0], [-w, 0], [-w, h]]], 1.75 * i),
+        flanges: inset ? null : solid([-1, 1].map(s => [[s * w, 0], [s * (w + 1.06 * i), 0], [s * (w + 1.06 * i), h], [s * w, h]]), t) };
+      put(g.cup, x, z, 'hanger');
+      if (g.flanges) put(g.flanges, x, z, 'hangerFlange');
+      [-1, 1].forEach(s => {                                     // half of its screws on each side; an inset one's in the ledger are behind the joist
+        for (let n = 0, m = k.led / 2; n < m; n++) heads.push([x + s * (inset ? 0.4 * i : w + 0.6 * i), yb + h * (n + 0.6) / (m + 0.2), z + (inset ? 0 : t + 0.004), 'z']);
+        for (let n = 0, m = k.jst / 2; n < m; n++) heads.push([x + s * (w + t + 0.003), yb + h * (n + 0.75) / (m + 0.5), z + (n % 2 ? 1.25 : 0.75) * i, 'x']);
+      });
+    });
+    screwHeads(heads, 'hangerScrews');
+  }
 
   // ── What holds the deck to the house: the ledger's fasteners and the lateral ties, one for one with
   // the bill. The house isn't drawn, so their ends show behind the ledger, as deep as they go into it.
@@ -13849,7 +13900,8 @@ function init3D() {
   // ── Orbit controls ────────────────────────────────────────────
   let theta = 0.6, phi = 1.05;
   let radius = Math.max(spanW, spanD) * 1.6 + heightFt + 5;
-  const pan = new THREE.Vector3(0, 0, 0);   // camera pan offset (right-drag)
+  const homeRadius = radius;
+  const pan = new THREE.Vector3(0, 0, 0);   // camera pan offset (left-drag)
   // A live re-init (e.g. a grade tweak) restores the current view instead of
   // snapping back to the default; a fresh open leaves _cam3dRestore null.
   if (_cam3dRestore) {
@@ -13858,11 +13910,17 @@ function init3D() {
     _cam3dRestore = null;
   }
   window._getCam3d = () => ({ theta, phi, radius, px: pan.x, py: pan.y, pz: pan.z });
-  // Target moves with phi so underside view aims at deck underside
-  function getTarget() {
-    const yt = phi < Math.PI / 2 ? heightFt * 0.6 : -footDepthFt * 0.4;
-    return new THREE.Vector3(cx + pan.x, yt + pan.y, cz + pan.z);
-  }
+  const getTarget = () => new THREE.Vector3(cx + pan.x, heightFt * 0.6 + pan.y, cz + pan.z);
+  // No limit either way. Closer than ORBIT_MIN the point looked at moves on ahead of the camera, so
+  // zooming in keeps flying forward, through the deck if need be. Zooming out takes the haze and the
+  // drawing range along, so the deck stays in sight and its boards don't flicker.
+  const ORBIT_MIN = 2;                                         // ft
+  const zoomBy = f => {
+    if (!(f > 0 && f < Infinity)) return;
+    const want = radius * f;
+    if (want < ORBIT_MIN) { const dir = new THREE.Vector3(); camera.getWorldDirection(dir); pan.addScaledVector(dir, ORBIT_MIN - want); }
+    radius = Math.max(ORBIT_MIN, want);
+  };
 
   function updateCam() {
     const tgt = getTarget();
@@ -13872,6 +13930,8 @@ function init3D() {
       tgt.z + radius * Math.sin(phi) * Math.cos(theta)
     );
     camera.lookAt(tgt);
+    camera.near = Math.max(0.04, radius * 0.005); camera.far = Math.max(500, radius * 3); camera.updateProjectionMatrix();
+    scene.fog.near = Math.max(70, radius + 10); scene.fog.far = Math.max(130, radius + 70);
   }
   updateCam();
 
@@ -13880,7 +13940,8 @@ function init3D() {
     if (mode === 'top')   { phi = 0.25; theta = 0.6; }
     if (mode === 'side')  { phi = 1.1;  theta = 0.6; }
     if (mode === 'under') { phi = Math.PI - 0.28; theta = 0.6; }
-    pan.set(0, 0, 0);   // presets re-center on the deck
+    pan.set(0, mode === 'under' ? -heightFt * 0.6 - footDepthFt * 0.4 : 0, 0);   // presets re-center on the deck (under: on its footings)
+    if (radius < homeRadius * 0.35 || radius > homeRadius * 2.5) radius = homeRadius;   // and bring it back into view
     updateCam();
   };
 
@@ -13914,7 +13975,10 @@ function init3D() {
     updateCam();
   });
   canvas.addEventListener('wheel', e => {
-    radius = Math.max(4, Math.min(100, radius+e.deltaY*0.04));
+    // One notch = about 1/8 of the distance; deltaMode 1 and 2 count lines and pages instead of pixels.
+    // A trackpad pinch comes as ctrl + wheel in small steps, 1 = 1%.
+    const d = e.deltaY * [1, 33, 300][e.deltaMode || 0], lim = (v, m) => Math.max(-m, Math.min(m, v));
+    zoomBy(Math.exp(e.ctrlKey ? lim(d, 30) * 0.01 : lim(d, 300) * 0.0013));
     updateCam();
     e.preventDefault();
   }, { passive:false });
@@ -13923,7 +13987,7 @@ function init3D() {
   canvas.style.touchAction = 'none';
   let tPrev = null;   // [{x,y}] of the previous frame's touches
   const tPts = e => [...e.touches].map(t => ({ x: t.clientX, y: t.clientY }));
-  const tDist = p => Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+  const tDist = p => Math.max(10, Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y));     // two fingers on one spot count as 10 px apart
   const tMid  = p => ({ x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 });
   canvas.addEventListener('touchstart', e => { tPrev = tPts(e); e.preventDefault(); }, { passive: false });
   canvas.addEventListener('touchmove', e => {
@@ -13935,7 +13999,7 @@ function init3D() {
       phi = Math.max(0.08, Math.min(Math.PI - 0.08, phi + dy * 0.005));
     } else if (now.length >= 2) {                 // pinch = zoom, midpoint drift = pan
       const scale = tDist(tPrev) / tDist(now);
-      radius = Math.max(4, Math.min(100, radius * scale));
+      zoomBy(scale);
       const m0 = tMid(tPrev), m1 = tMid(now);
       const k = radius * 0.0016;
       const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
@@ -13990,8 +14054,8 @@ function init3D() {
 
   function animate() {
     _animFrame3d = requestAnimationFrame(animate);
-    // Fade ground out when camera is below grade so footings/underside are visible
-    const underGrade = phi > Math.PI / 2;
+    // Fade ground out when the camera looks up from below or is under the grass, so footings/underside are visible
+    const underGrade = phi > Math.PI / 2 || camera.position.y < groundYNear(camera.position.x, camera.position.z);
     groundMat.transparent = underGrade;
     groundMat.opacity = underGrade ? 0.18 : 1.0;
     _renderer3d && _renderer3d.render(scene, camera);
