@@ -2554,9 +2554,11 @@ function bracePlan(FP) {
 // support, tiled so every joist is crossed. One list for the bill and the 3D.
 // Given the knee braces, each piece takes the way round (and the pieces the spacing) that crosses none of them;
 // the boards and screws stay the same.
+// Joists cut off at a header are braced to the doubled or tripled joists on both sides of the opening, which carry on past
+// it: those pieces end under the middle of their first two boards, and go in last, where no other piece lies.
 function underBracePlan(FP, knees = []) {
   const plies = +document.getElementById('beamPlies')?.value || 2, half = (plies * 1.5 + 0.25) / 24;
-  const bays = new Map(), out = { list: [], tooLong: 0, screws: 0 };
+  const bays = new Map(), out = { list: [], tooLong: 0, screws: 0 }, spans = [];
   FP.joistSup.forEach(j => { for (let i = 1; i < j.sup.length; i++) {
     const k = j.sup[i - 1].toFixed(2) + '|' + j.sup[i].toFixed(2);
     if (!bays.has(k)) bays.set(k, { a: j.sup[i - 1], b: j.sup[i], ledger: j.ledger && i === 1, h0: j.h0 && i === 1, h1: j.h1 && i === j.sup.length - 1, xs: [] });
@@ -2568,45 +2570,68 @@ function underBracePlan(FP, knees = []) {
     xs.sort((p, q) => p - q);
     const groups = [[xs[0]]];
     xs.slice(1).forEach((x, i) => { if (x - xs[i] > FP.spacingFt + 0.1) groups.push([x]); else groups[groups.length - 1].push(x); });
+    const at = x => (h0 || h1) && openingHeaders().find(h => x > h.x0 && x < h.x1 && (h0 && Math.abs(h.z1 - a) < 0.02 || h1 && Math.abs(h.z0 - b) < 0.02));
     groups.forEach(g => {
-      const x0 = g[0], x1 = g[g.length - 1], W = x1 - x0, maxStock = STOCK_LENGTHS[STOCK_LENGTHS.length - 1] - 0.5;
-      if (W < 0.5) return;
-      // 45° crosses the most joists per piece; steeper (to 60°) only when one board can't reach.
-      const deg = D * Math.SQRT2 <= maxStock ? 45 : Math.min(60, Math.asin(Math.min(1, D / maxStock)) * 180 / Math.PI + 0.01);
-      const dx = D / Math.tan(deg * Math.PI / 180), n = Math.max(1, Math.ceil((W - 0.02) / dx));
-      // where a knee brace passes the 1½" under the joists
-      const inWay = m => {
-        const L = Math.hypot(m.x1 - m.x0, m.z1 - m.z0), ux = (m.x1 - m.x0) / L, uz = (m.z1 - m.z0) / L;
-        return knees.filter(b => b.plane === 'joist').reduce((c, b) => {
-          const v = b.base - 0.75 / 12, z = b.pz + b.dir * (5.5 / 24 + b.leg + v + 5.5 / 24 * Math.SQRT2), x = (b.x0 + b.x1) / 2, t = (x - m.x0) * ux + (z - m.z0) * uz;
-          const deep = 2.75 / 12 + (b.x1 - b.x0) / 2 * Math.abs(uz) + 0.4 * Math.abs(ux) - Math.abs((x - m.x0) * uz - (z - m.z0) * ux);
-          return c + (t > -0.4 && t < L + 0.4 ? Math.max(0, deep) : 0);
-        }, 0);
-      };
-      const lay = even => Array.from({ length: n }, (_, i) => {
-        const s = Math.max(0, even && n > 1 ? i * (W - dx) / (n - 1) : Math.min(i * dx, W - dx)), e = Math.min(W, s + dx), z1 = za + D * (e - s) / dx;
-        let best = null;                                      // up to 2" to the side it still crosses the same joists
-        for (const k of [0, 1, -1, 2, -2]) {
-          const a = x0 + s + k / 12, b = x0 + e + k / 12;
-          if (k && (a < x0 || b > x1)) continue;
-          for (const m of [{ x0: a, x1: b, z0: za, z1 }, { x0: b, x1: a, z0: za, z1 }]) { const h = inWay(m); if (!best || h < best.hits - 1e-3) best = { ...m, hits: h }; }
-          if (best.hits < 1e-3) break;
-        }
-        return best;
-      });
-      const hits = l => l.reduce((c, m) => c + m.hits, 0), way = lay(false), other = hits(way) ? lay(true) : way;
-      for (const m of hits(other) < hits(way) ? other : way) {
-        // Long point to long point, the ends cut along the beams. Where only those points pass a 16' board they are
-        // clipped: the board still reaches from beam to beam on its middle.
-        const mid = Math.hypot(m.x1 - m.x0, m.z1 - m.z0), long = mid + 5.5 / 12 / Math.tan(deg * Math.PI / 180);
-        m.len = mid <= 16 ? Math.min(16, long) : long;
-        if (mid > 16) out.tooLong++;
-        out.screws += 2 * g.filter(x => x > Math.min(m.x0, m.x1) - 0.05 && x < Math.max(m.x0, m.x1) + 0.05).length;
-        out.list.push(m);
-      }
+      const l = at(g[0]), r = at(g[g.length - 1]);
+      spans.push({ za, D, cut: !!(l && r), g: l && r ? [l.x0 - 1.5 / 12, ...g, r.x1 + 1.5 / 12] : g });
     });
   });
+  spans.sort((p, q) => p.cut - q.cut).forEach(({ za, D, cut, g }) => {
+    const x0 = g[0], x1 = g[g.length - 1], W = x1 - x0, maxStock = STOCK_LENGTHS[STOCK_LENGTHS.length - 1] - 0.5;
+    if (W < 0.5) return;
+    // 45° crosses the most joists per piece; steeper (to 60°) only when one board can't reach.
+    const deg = D * Math.SQRT2 <= maxStock ? 45 : Math.min(60, Math.asin(Math.min(1, D / maxStock)) * 180 / Math.PI + 0.01);
+    const dx = D / Math.tan(deg * Math.PI / 180), n = Math.max(1, Math.ceil((W - (cut ? 1.5 / 12 : 0.02)) / dx));
+    // where a knee brace passes the 1½" under the joists
+    const inWay = m => {
+      const L = Math.hypot(m.x1 - m.x0, m.z1 - m.z0), ux = (m.x1 - m.x0) / L, uz = (m.z1 - m.z0) / L;
+      return knees.filter(b => b.plane === 'joist').reduce((c, b) => {
+        const v = b.base - 0.75 / 12, z = b.pz + b.dir * (5.5 / 24 + b.leg + v + 5.5 / 24 * Math.SQRT2), x = (b.x0 + b.x1) / 2, t = (x - m.x0) * ux + (z - m.z0) * uz;
+        const deep = 2.75 / 12 + (b.x1 - b.x0) / 2 * Math.abs(uz) + 0.4 * Math.abs(ux) - Math.abs((x - m.x0) * uz - (z - m.z0) * ux);
+        return c + (t > -0.4 && t < L + 0.4 ? Math.max(0, deep) : 0);
+      }, 0);
+    };
+    // At an opening the next piece starts at least a board's width on; where that leaves too little room it is shorter.
+    const step = Math.max((W - dx) / (n - 1), 6 / 12 / Math.sin(deg * Math.PI / 180));
+    const lay = (even, ways = [0, 1]) => Array.from({ length: n }).reduce((done, _, i) => {
+      const s = Math.max(0, !cut ? Math.min(i * (even && n > 1 ? (W - dx) / (n - 1) : dx), W - dx) : n > 1 ? i * step : (W - dx) / 2);
+      const e = Math.min(W, s + dx), run = D * (e - s) / dx;
+      const onOthers = m => !cut ? 0 : [...out.list, ...done].reduce((c, q) => c + Math.max(0, 5.75 / 12 - segGap(m, q)), 0);
+      let best = null;                                      // up to 2" to the side it still crosses the same joists
+      for (const k of [0, 1, -1, 2, -2]) {
+        const a = x0 + s + k / 12, b = x0 + e + k / 12;
+        if (k && (cut || a < x0 || b > x1)) continue;
+        for (const z0 of cut && run < D - 0.01 ? [0.5, 0.25, 0.75, 0, 1].map(f => za + f * (D - run)) : [za]) for (const [p, q] of ways.map(w => w ? [b, a] : [a, b])) {      // one that needs less than the whole depth: in its middle, clear of the hangers, if it can
+          const m = { x0: p, x1: q, z0, z1: z0 + run }, h = inWay(m) + onOthers(m);
+          if (!best || h < best.hits - 1e-3) best = { ...m, hits: h };
+        }
+        if (best.hits < 1e-3) break;
+      }
+      return [...done, best];
+    }, []);
+    const hits = l => l.reduce((c, m) => c + m.hits, 0), way = lay(false);
+    const other = !hits(way) ? way : cut ? [[1, 0], [0], [1]].map(w => lay(false, w)).reduce((p, q) => hits(q) < hits(p) - 1e-3 ? q : p) : lay(true);
+    for (const m of hits(other) < hits(way) ? other : way) {
+      // Long point to long point, the ends cut along the beams. Where only those points pass a 16' board they are
+      // clipped: the board still reaches from beam to beam on its middle.
+      const mid = Math.hypot(m.x1 - m.x0, m.z1 - m.z0), long = mid + 5.5 / 12 / Math.tan(deg * Math.PI / 180);
+      m.len = mid <= 16 ? Math.min(16, long) : long;
+      if (mid > 16) out.tooLong++;
+      out.screws += 2 * g.filter(x => x > Math.min(m.x0, m.x1) - 0.05 && x < Math.max(m.x0, m.x1) + 0.05).length;
+      out.list.push(m);
+    }
+  });
   return out;
+}
+// The distance between the middle lines of two flat boards { x0, z0, x1, z1 }: 0 where they cross.
+function segGap(p, q) {
+  const side = (m, x, z) => (m.x1 - m.x0) * (z - m.z0) - (m.z1 - m.z0) * (x - m.x0);
+  if (side(p, q.x0, q.z0) * side(p, q.x1, q.z1) < 0 && side(q, p.x0, p.z0) * side(q, p.x1, p.z1) < 0) return 0;
+  const to = (x, z, m) => {
+    const ux = m.x1 - m.x0, uz = m.z1 - m.z0, t = Math.max(0, Math.min(1, ((x - m.x0) * ux + (z - m.z0) * uz) / (ux * ux + uz * uz)));
+    return Math.hypot(x - m.x0 - t * ux, z - m.z0 - t * uz);
+  };
+  return Math.min(to(p.x0, p.z0, q), to(p.x1, p.z1, q), to(q.x0, q.z0, p), to(q.x1, q.z1, p));
 }
 // Whole boards for a list of cut lengths: { lf, byLen }
 function boardsFor(lens, stock = STOCK_LENGTHS) {
