@@ -93,7 +93,8 @@
   .theme-switch button[aria-pressed="true"] { background:var(--surface); color:var(--text); box-shadow:0 0 0 1px var(--border-strong); }
   @media print { .theme-switch, .app-nav, .app-sum, .app-mark { display:none !important; } .app-bar { position:static; background:none; border:0; padding:0; } h1 { color:#000; } }
 
-  .deckshape-bar, .layout { width:min(1560px, calc(100% - 2.5rem)); }
+  .deckshape-bar { width:calc(100% - 2.5rem); }                /* drawing and live 3D view: the whole window */
+  .layout { width:min(1560px, calc(100% - 2.5rem)); }
   .layout {
     display: grid;
     grid-template-columns: minmax(400px, 540px) minmax(0, 1fr);
@@ -188,6 +189,7 @@
   .live-msg { display:none; margin:auto; padding:1rem; color:var(--muted); font-size:.88rem; text-align:center; }
   .live-view.off #canvas3d { visibility:hidden; position:absolute; } .live-view.off .live-msg { display:block; }
   @media (min-width:1100px) { .studio { grid-template-columns:172px minmax(0, 1.3fr) minmax(320px, 1fr); } .live3d { grid-column:3; } .live-view { height:auto; } }
+  @media (min-width:1800px) { .studio { grid-template-columns:172px minmax(0, 1fr) minmax(0, 1fr); } }
   @media (pointer:coarse) { .live-view #canvas3d { pointer-events:none; } }   /* a finger scrolls the page; a tap opens the big view */
   .draw-bar { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem 1.1rem; }
   .bar-item { display:flex; align-items:center; gap:.45rem; }
@@ -299,6 +301,7 @@
   .line .val { font-variant-numeric:tabular-nums; white-space:nowrap; }
   .line .val.cost { font-weight:600; }
   .line .val.muted { color:var(--muted); font-size:.84rem; }
+  @media (max-width:1550px) { .line .val.muted { white-space:normal; text-align:right; } }   /* long lists wrap rather than push the page wider than the window */
   .subtotal { display:flex; justify-content:space-between; padding:.5rem 0 .3rem; margin-top:.3rem; font-weight:600; }
   .divider { border:none; border-top:1px solid var(--border); margin:.6rem 0; }
   /* footing schedule */
