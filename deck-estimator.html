@@ -2107,6 +2107,7 @@ const joistsOffBeam = FP => FP.joistData.filter(j => jointOffBeam(FP, j)).length
 // back by a board, so there they butt end to end over the beam and a short board, as long as the lap,
 // splices them on the inside. runs: { x, z0, z1, cuts, bias, boards: [{x, a, b}], splices: [{x, a, b, splice}] };
 // comp: the extra joists under board ends, built the same way. One list for the 3D and for the braces that meet them.
+// No board stands in another (settleBoards); a splice board that had to go past others has `of`: x of its own joist.
 function joistBoards(FP) {
   const jT = 1.5 / 12, plies = +document.getElementById('beamPlies')?.value || 2, beamD = (plies * 1.5 + 0.25) / 12, fullLap = beamD + 1;
   const price = FRAMING_PRICE_LF[document.getElementById('joistSize')?.value || '2x8'] ?? FRAMING_PER_LF;
@@ -2137,7 +2138,45 @@ function joistBoards(FP) {
     const free = s => ![...FP.joistData, ...extra.map(q => ({ x: q.x, z0: q.z0w, z1: q.z1w }))].some(q => Math.abs(q.x - j.x - s * jT) < jT - 0.01 && Math.abs(q.x - j.x) > 0.01 && q.z0 < j.z1w && q.z1 > j.z0w);
     return { ...j, ...build({ x: j.x, z0: j.z0w, z1: j.z1w, t0: j.t0, t1: j.t1, h0: j.h0, h1: j.h1, trim: j.trim, open: free(1) ? 1 : -1 }) };
   });
-  return { runs, comp, all: [...runs, ...comp].flatMap(r => [...r.boards, ...r.splices]), faces: stairFaces() };
+  const faces = stairFaces();
+  settleBoards(runs.filter((r, i) => FP.joistData[i].open), comp, runs.filter((r, i) => !FP.joistData[i].open), faces);
+  return { runs, comp, all: [...runs, ...comp].flatMap(r => [...r.boards, ...r.splices]), faces };
+}
+// Splice boards and lapped joists get a place where no other board stands. Joists on an edge, extra joists and the
+// second board at a stair stay where they are. A splice board with no room beside its joist (an extra joist under a border's
+// seam leaves a gap for one board, and the edge joist's is in it) goes past the boards in its way, under the deck. The joists
+// in between then step aside, by half a board like beside an extra joist or, where that is not enough, until they stand 1/8" clear.
+function settleBoards(edges, comp, inner, faces) {
+  const jT = 1.5 / 12, eps = 1e-3, off = jT + 0.125 / 12, set = [...faces, ...[...edges, ...comp].flatMap(r => r.boards)];
+  const hit = (x, a, b) => set.find(q => Math.abs(q.x - x) < jT - eps && q.a < b - eps && q.b > a + eps);
+  const inDeck = (x, z) => !!grid[Math.floor(z / cellSize)]?.[Math.floor(x / cellSize)];
+  const jam = r => r.splices.some(s => hit(s.x, s.a, s.b)), side = r => Math.sign(r.splices[0].x - r.x);
+  const place = (r, ways) => {
+    if (jam(r)) {
+      const at = ways.map(d => ({ d, xs: r.splices.map(s => { let x = d === side(r) ? s.x : r.x + d * jT; for (let q; (q = hit(x, s.a, s.b));) x = q.x + d * jT; return x; }) }))
+        .filter(w => w.xs.every((x, i) => inDeck(x, r.splices[i].a) && inDeck(x, r.splices[i].b)))
+        .map(w => ({ ...w, far: Math.max(...w.xs.map(x => Math.abs(x - r.x))) })).sort((p, q) => p.far - q.far)[0];
+      if (at) {
+        r.bias = at.d * jT / 2;
+        r.splices.forEach((s, i) => { s.x = at.xs[i]; if (Math.abs(s.x - r.x) > jT + eps) s.of = r.x; });
+      }
+    }
+    set.push(...r.splices);
+  };
+  edges.filter(r => r.splices.length).forEach(r => place(r, [side(r)]));
+  const spliced = comp.filter(r => r.splices.length), later = [];
+  spliced.forEach(r => jam(r) ? later.push(r) : place(r, []));
+  later.forEach(r => place(r, [side(r), -side(r)]));
+  inner.forEach(r => {
+    const clear = d => r.boards.every(b => !hit(b.x + d, b.a, b.b)), near = (p, q) => Math.abs(p) - Math.abs(q);
+    if (clear(0)) return;
+    const half = r.cuts.length ? [-jT / 2, 0, jT / 2].map(m => m - r.bias).sort(near) : [];
+    const d = [...half, ...r.boards.flatMap(b => set.flatMap(q => [q.x - off - b.x, q.x + off - b.x])).sort(near)].find(clear), to = r.bias + d;
+    r.boards.forEach(b => { b.x += d; });
+    r.bias = r.cuts.length ? Math.max(-jT / 2, Math.min(jT / 2, to)) : 0;
+    r.x += to - r.bias;                                                        // further than a lap: the whole joist moved
+    r.moved = true;
+  });
 }
 // The hurricane ties (H2.5A): one for every joist board at every beam it crosses, so a lapped joint
 // over a beam gets two (Fig. 12). As the maker shows it, a tie sits in the corner between the side of
@@ -2149,18 +2188,19 @@ function joistBoards(FP) {
 function joistTies(FP, JB) {
   const inch = 1 / 12, h = 0.75 * inch, plies = +document.getElementById('beamPlies')?.value || 2, half = (plies * 1.5 + 0.25) / 24, W = 1.5 * inch;
   const braces = bracePlan(FP).list, pH = 2.75 * inch, midX = (FP.x0 + FP.x1) / 2, midZ = (FP.z0 + FP.z1) / 2, out = [];
+  const splices = (s, b) => s.of != null ? Math.abs(s.of - b.x) < 1e-6 : Math.abs(Math.abs(s.x - b.x) - 1.5 * inch) < 0.01;     // does splice board s belong to board b?
   // jx = the board nailed down, q0…q1 = the stretch of it on the beam. Two edge boards that meet over a beam get a set each.
   const bear = (b, l, faces) => {
     const q0 = l.z - half, q1 = l.z + half;
     if (faces.length === 2) return { jx: b.x, q0: Math.max(q0, b.a), q1: Math.min(q1, b.b) };
-    const e = JB.all.find(q => q.splice == null && Math.abs(Math.abs(q.x - b.x) - 1.5 * inch) < 0.01 && (faces[0] < 0 ? q.a < l.z - 0.05 && Math.abs(q.b - l.z) < 0.05 : q.b > l.z + 0.05 && Math.abs(q.a - l.z) < 0.05));
+    const e = JB.all.find(q => q.splice == null && splices(b, q) && (faces[0] < 0 ? q.a < l.z - 0.05 && Math.abs(q.b - l.z) < 0.05 : q.b > l.z + 0.05 && Math.abs(q.a - l.z) < 0.05));
     return { jx: (e || b).x, q0: faces[0] < 0 ? q0 : l.z, q1: faces[0] < 0 ? l.z : q1 };
   };
   const inside = JB.comp.filter(c => c.trim && c.trim.ply === 1 && c.trim.n === 3).flatMap(c => c.boards);     // the middle board of a tripled joist: nailed to the other two
   JB.all.forEach(b => {
     const on = inside.includes(b) ? [] : FP.lines.filter(l => l.z > b.a - 0.01 && l.z < b.b + 0.01 && b.x > l.x0 - 0.01 && b.x < l.x1 + 0.01);
     on.forEach(l => (b.splice != null && Math.abs(b.splice - l.z) < 0.02 ? [[-1], [1]] : [[-1, 1]]).forEach(faces => {
-      if (b.splice == null && JB.all.some(q => q.splice != null && Math.abs(Math.abs(q.x - b.x) - 1.5 * inch) < 0.01 && l.z > q.a && l.z < q.b)) return;
+      if (b.splice == null && JB.all.some(q => q.splice != null && splices(q, b) && l.z > q.a && l.z < q.b)) return;
       let best = null;
       [-1, 1].forEach(sx => faces.forEach(sz => {
         const x = b.x + sx * h, z = l.z + sz * half;
@@ -5754,7 +5794,8 @@ function computeBlocking(offcuts, joistSize, beamOffcuts = [], beamSize = joistS
   // the deck's steps, so a block never runs through a joist.
   const plies = +document.getElementById('beamPlies')?.value || 2;
   const JB = joistBoards(FP), boardsAt = JB.all.sort((p, q) => p.x - q.x);      // where the boards really stand, laps and all
-  const allJoists = [...JB.runs.map(j => ({ x: j.x, a: j.bounds[0], b: j.bounds[j.bounds.length - 1] })),
+  // a joist that stepped aside counts board by board, with the splice board it made room for, so a block beside it ends where they do
+  const allJoists = [...JB.runs.flatMap(j => j.moved ? [...j.boards, ...JB.all.filter(s => s.splice != null && j.boards.some(b => Math.abs(s.x - b.x) < 0.15))] : [{ x: j.x, a: j.bounds[0], b: j.bounds[j.bounds.length - 1] }]),
     ...JB.comp.map(j => ({ x: j.x, a: j.z0w + j.t0, b: j.z1w - j.t1 }))].sort((p, q) => p.x - q.x);
   const overDeck = (x, z) => !!grid[Math.floor(z / cellSize)]?.[Math.floor(x / cellSize)];   // no block across an opening
   // A corner board longer than stock is cut at its corner: that joint is blocked like a short breaker.
