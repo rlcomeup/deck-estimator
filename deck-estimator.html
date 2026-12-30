@@ -5947,8 +5947,7 @@ function compileLumberList(o) {
   // ── Beams — tallied PER ACTUAL beam row from the shared framing plan's REAL posts ──
   // (FP.postRows), so the billed pieces / lengths / splices match what the 3D draws on
   // irregular, relocated, merged, or multi-width decks. Splices land only on real posts
-  // (beamRowBreaks — the SAME break set the render uses). Supplemental beams (rendered as
-  // a single continuous board, previously billed NOWHERE) are added here too. Falls back
+  // (beamRowBreaks — the SAME break set the render uses). Supplemental beams go the same way. Falls back
   // to the idealized full-width rectangle only when no framing plan is available.
   const beamPriceLf = FRAMING_PRICE_LF[o.beamDepth];
   const FP = o.framingPlan || null;
@@ -5959,7 +5958,7 @@ function compileLumberList(o) {
   // One continuous beam run (a real row, or the idealized rectangle) covered by stock
   // boards butting only at `breaks`, replicated across `plies` identical plies. Drops
   // (offcuts) are pooled per ply for blocking reuse.
-  const tallyBeamRun = (breaks, plies, rowZ) => {
+  const tallyBeamRun = (breaks, plies, rowZ, supp = false) => {
     const rr = optimizeRun(breaks);
     const runLen = breaks[breaks.length - 1];
     rr.pieces.forEach(L => { beamByLen[L] = (beamByLen[L] || 0) + plies; });
@@ -5974,24 +5973,14 @@ function compileLumberList(o) {
       const drop = stock - (bnds[i + 1] - bnds[i]);
       if (drop > 0.1) for (let k = 0; k < plies; k++) beamOffcuts.push(+drop.toFixed(3));
     });
-    beamRuns.push({ rowZ, plies, pieces: cutPieces });
+    beamRuns.push({ rowZ, plies, pieces: cutPieces, supp });
   };
   if (FP && FP.postRows && FP.postRows.some(r => r.xs && r.xs.length && r.bx0 != null)) {
     FP.postRows.forEach(r => {                              // MAIN beam rows
       if (!r.xs || !r.xs.length || r.bx0 == null) return;
       tallyBeamRun(beamRowBreaks(r.bx0, r.bx1, r.xs).breaks, o.beamPlies, r.z);
     });
-    (FP.suppRuns || []).forEach(cl => {                     // SUPPLEMENTAL beams (single board/ply)
-      const xA = cl.beamX0 ?? cl.joists[0].x, xB = cl.beamX1 ?? cl.joists[cl.joists.length - 1].x;
-      const len = Math.max(xB - xA, 1);
-      const stock = cheapestStockFor(len) ?? len;          // one continuous board — matches the render
-      beamByLen[stock] = (beamByLen[stock] || 0) + o.beamPlies;
-      beamRuns.push({ rowZ: cl.zNeed, plies: o.beamPlies, pieces: [{ stock, cutLen: +len.toFixed(2) }], supp: true });
-      beamPurchasedLf += stock * o.beamPlies;
-      beamNeededLf    += len * o.beamPlies;
-      const drop = stock - len;
-      if (drop > 0.1) for (let k = 0; k < o.beamPlies; k++) beamOffcuts.push(+drop.toFixed(3));
-    });
+    (FP.suppRuns || []).forEach(cl => tallyBeamRun(beamRowBreaks(cl.beamX0, cl.beamX1, cl.postXs || []).breaks, o.beamPlies, cl.zNeed, true));   // SUPPLEMENTAL beams, the same way
   } else {
     // Fallback (no framing plan): the legacy idealized full-width rectangle, one run per
     // beam line — reproduces the old tally exactly for degenerate / no-plan cases.
@@ -7858,7 +7847,7 @@ function calcHardware(sqFt, joists, posts, ledgerLf, freestanding = false, beamS
   // beam splice). 3-ply: the beam bears on a METAL POST CAP instead (no notch, no
   // through-bolts) — one Simpson BCS2-3/6Z per post + its double-shear fasteners.
   const useCaps       = beamPlies >= 3;
-  const spliceBolts   = useCaps ? 0 : beamSpliceJoints * 2;
+  const spliceBolts   = useCaps ? 0 : Math.round(beamSpliceJoints / beamPlies) * 2;   // two more at a post under a joint, as drawn; the joints are counted once per ply
   const throughBolts  = useCaps ? 0 : posts * 2 + spliceBolts;
   const boltSpec      = thruBoltSpec(postWidthIn, beamThickIn);
   const boltCost      = +(throughBolts * boltSpec.ea).toFixed(2);
@@ -13923,6 +13912,24 @@ function init3D() {
       m.position.set((xA + xB) / 2, y, bz - d / 2 + d * k / n); scene.add(m);
     }
   };
+  // What a beam line has once its posts stand: joints, bolts, ply nails, labels. Joints lie ONLY over its posts, at
+  // the ones optimizeRun() picks for the bill. A post under a joint gets 4 bolts, others 2 (a 3-ply beam sits in caps).
+  const drawBeamJoints = (x0, x1, xs, bz, side) => {
+    const { bLen, breaks } = beamRowBreaks(x0, x1, xs), joints = bLen > 0.1 ? optimizeRun(breaks).joints : [];
+    joints.forEach(ox => {
+      // a thin full-height seam where two boards meet, proud of every face so it reads from any angle
+      const sm = new THREE.Mesh(new THREE.BoxGeometry(0.025, beamH + 0.06, beamD + 0.06), spliceMat);
+      sm.position.set(x0 + ox, beamY, bz); sm.userData.part = 'beamJoint'; scene.add(sm);
+      const lip = new THREE.Mesh(new THREE.BoxGeometry(0.05, beamH + 0.06, 0.02), spliceMat);   // a brighter raised lip on the outer face
+      lip.position.set(x0 + ox, beamY, bz - side * (beamD / 2 + 0.04)); scene.add(lip);
+      addLabel(`splice @ ${ftInTxt(ox)}`, x0 + ox, beamY + beamH / 2 + 0.04, bz, '#c98a96');
+    });
+    if (!is3ply3d) xs.forEach(px => (joints.some(ox => Math.abs(x0 + ox - px) < 0.3) ? [-0.16, 0.16] : [0]).forEach(dx => addBoltPair(px + dx, bz, side)));
+    drawPlyNails(x0, x1, bz, joints.map(ox => x0 + ox));                                         // Fairfax Fig. 15
+    const ends = [0, ...joints, bLen].sort((p, q) => p - q);                                     // one label per board
+    ends.slice(1).forEach((e, i) => { if (e - ends[i] >= 0.1) addLabel(`beam ${ftInTxt(e - ends[i])}`, x0 + (ends[i] + e) / 2, beamY - beamH / 2 - 0.06, bz, '#94c4a0'); });
+    addBeamSpanLabels(xs, bz);                                                                   // post centre to centre
+  };
   FP.postRows.forEach(pr => {
     const bz = pr.z;
     // Beam X extent comes from the SHARED framing plan (computeFramingPlan.postRows), so the
@@ -13936,7 +13943,6 @@ function init3D() {
     bm.position.set((bx0 + bx1) / 2, beamY, bz);
     scene.add(bm);
     drawPlySeams(bx0, bx1, bz);
-    // (ply fasteners are drawn after the splices are known — see below)
     // (each individual post-to-post "beam span" is labeled below, not the full run)
 
     // Posts and footings at the SHARED plan's positions for this row (corner
@@ -13966,7 +13972,7 @@ function init3D() {
         scene.add(leg);
       }
 
-      // Post base plate (bolts placed after splices are known). Drawn ONLY on
+      // Post base plate (bolts: drawBeamJoints). Drawn ONLY on
       // concrete stems (tube/belled) — matches calcHardware's needsPostBase, so a
       // base is never shown where it isn't billed (block sits in a socket; helical
       // uses its own cap; pad isn't billed an ABA66Z here).
@@ -13976,45 +13982,7 @@ function init3D() {
       drawFooting(px, pz, gd);
     });
 
-    // ── Beam splices: allowed ONLY over this row's actual posts ──
-    // Break candidates = the rendered post positions; the optimizer picks
-    // which posts carry a splice. Splice posts get 4 bolts, others 2.
-    const { breaks: rowBreaks } = beamRowBreaks(bx0, bx1, rowPostXs);
-    const rowJoints = bLen > 0.1 ? optimizeRun(rowBreaks).joints : [];
-    rowJoints.forEach(ox => {
-      const xj = bx0 + ox;
-      // Distinct butt-joint line where two beam segments meet over the post:
-      // a thin full-height seam, proud of every beam face so it reads cleanly
-      // from any angle as the line where the beams join.
-      const sm = new THREE.Mesh(new THREE.BoxGeometry(0.025, beamH + 0.06, beamD + 0.06), spliceMat);
-      sm.position.set(xj, beamY, bz);
-      scene.add(sm);
-      // Brighter raised lip on the outer face so the seam catches the eye.
-      const lip = new THREE.Mesh(new THREE.BoxGeometry(0.05, beamH + 0.06, 0.02), spliceMat);
-      lip.position.set(xj, beamY, bz - side * (beamD / 2 + 0.04));
-      scene.add(lip);
-      if (!is3ply3d) [-0.16, 0.16].forEach(dx => addBoltPair(xj + dx, bz, side)); // 4 bolts at splice (2-ply only)
-    });
-    if (!is3ply3d) rowPostXs.forEach(px => {
-      const atSplice = rowJoints.some(ox => Math.abs(bx0 + ox - px) < 0.3);
-      if (!atSplice) addBoltPair(px, bz, side);
-    });
-
-    // ── Built-up beam ply fastening (Fairfax Fig. 15) — splices over this row's posts ──
-    drawPlyNails(bx0, bx1, bz, rowJoints.map(ox => bx0 + ox));
-
-    // One label per CONTINUOUS beam piece (a single board) — bounded by the beam-line
-    // ends and every splice. The board run = each gap in [end, …splices…, end].
-    const pieceEdges = [0, ...rowJoints, bLen].map(o => bx0 + o).sort((p, q) => p - q);
-    for (let i = 0; i < pieceEdges.length - 1; i++) {
-      const a = pieceEdges[i], b = pieceEdges[i + 1];
-      if (b - a < 0.1) continue;
-      addLabel(`beam ${ftInTxt(b - a)}`, (a + b) / 2, beamY - beamH / 2 - 0.06, bz, '#94c4a0');
-    }
-    addBeamSpanLabels(rowPostXs, bz);   // post c-to-c beam spans
-    // Beam splice markers — just above the beam top
-    rowJoints.forEach(ox =>
-      addLabel(`splice @ ${ftInTxt(ox)}`, bx0 + ox, beamY + beamH / 2 + 0.04, bz, '#c98a96'));
+    drawBeamJoints(bx0, bx1, rowPostXs, bz, side);
   });
 
   // ── Supplemental supports ─────────────────────────────────────
@@ -14036,7 +14004,6 @@ function init3D() {
       scene.add(leg);
     }
     if (postFootFt(footTyp3d)) addPostBase(px, pz, STEM_ABOVE_GRADE_IN / 12 - gd);   // base only where billed
-    if (!is3ply3d) addBoltPair(px, bz, side);
     drawFooting(px, pz, gd);   // same footing renderer as the main beam rows, set into grade
   }
 
@@ -14047,19 +14014,14 @@ function init3D() {
     const bz = cl.zNeed;
     // Extent + post positions come from the SHARED framing plan, so the
     // engineering drawing depicts these supplemental beams identically.
-    const xA = cl.beamX0 ?? (cl.joists[0].x - jT);
-    const xB = cl.beamX1 ?? (cl.joists[cl.joists.length - 1].x + jT);
-    const len = Math.max(xB - xA, 1);
-    const bm = new THREE.Mesh(new THREE.BoxGeometry(len, beamH, beamD), beamMat);
+    const xA = cl.beamX0, xB = cl.beamX1;
+    const bm = new THREE.Mesh(new THREE.BoxGeometry(xB - xA, beamH, beamD), beamMat);
     bm.position.set((xA + xB) / 2, beamY, bz);
     scene.add(bm);
     drawPlySeams(xA, xB, bz);
     const pXs = cl.postXs ?? [];
     pXs.forEach(px => addSupportPost(px, bz, cl.side));
-    addBeamSpanLabels(pXs, bz);   // post c-to-c beam spans on the supplemental line
-    // Supplemental beams are a single continuous board (no splice) — one piece label.
-    addLabel(`beam ${ftInTxt(len)}`, (xA + xB) / 2, beamY - beamH / 2 - 0.06, bz, '#94c4a0');
-    drawPlyNails(xA, xB, bz);   // ply nails — supplemental beam is a single board (no splice)
+    drawBeamJoints(xA, xB, pXs, bz, cl.side || 1);
   });
 
   // ── Stair-side resolver ──────────────────────────────────────
