@@ -1276,6 +1276,13 @@
           <label for="stairRisers" style="margin:0;cursor:pointer;color:var(--text);font-size:.82rem">Include risers</label>
         </div>
         <div class="field" style="margin-top:.4rem">
+          <label for="stairTop">Stringers hang on</label>
+          <select id="stairTop" title="The first step is one riser below the deck, so the outside joist must be a 2×12, and all joists with it. A second board bolted under the outside joist at the stair lets the joists be 2×8. The Fairfax guide has no drawing of that: the county must approve it.">
+            <option value="rim" selected>The outside joist (needs 2×12 joists)</option>
+            <option value="board">A second board under it (allows 2×8, county must approve)</option>
+          </select>
+        </div>
+        <div class="field" style="margin-top:.4rem">
           <label title="When a tall flight splits at a mid landing, the lower flight can turn 90° at the platform. A turned landing is stair-width × stair-width (the flight needs a full-width face to exit).">Landing turn <span style="font-size:10px;color:var(--muted)">(split flights only)</span></label>
           <select id="stairLandingTurn">
             <option value="straight" selected>Straight through</option>
@@ -1431,7 +1438,7 @@ const PRICE_CATALOG = [
   { cat:'Structural hardware', id:'hw.washer',        item:'½" HDG flat washer',           unit:'$/ea', price:0.24, packs:[{n:1,price:0.24},{n:50,price:8.98}] },
   // ── Stairs hardware ───────────────────────────────────────────────
   { cat:'Stairs hardware', id:'stair.stringerConn',   item:'Stringer connector (LSCZ)',    unit:'$/ea', price:6.47, packs:[{n:1,price:6.47},{n:10,price:58.00}] },
-  { cat:'Stairs hardware', id:'stair.slopedHanger',   item:'Sloped hanger (Simpson LSU26Z — stringers on a low deck)', unit:'$/ea', price:9.99, packs:[{n:1,price:9.99}] },
+  { cat:'Stairs hardware', id:'stair.slopedHanger',   item:'Sloped hanger (Simpson LSU26Z — stringers on a second board)', unit:'$/ea', price:9.99, packs:[{n:1,price:9.99}] },
   { cat:'Stairs hardware', id:'stair.sdScrew',        item:'SD structural screw (#9 × 1½")', unit:'$/ea', price:0.18, packs:[{n:100,price:17.98},{n:500,price:79.98}] },
   { cat:'Stairs hardware', id:'stair.wedgeAnchor',    item:'½"×3¾" wedge anchor',          unit:'$/ea', price:2.35, packs:[{n:1,price:2.35},{n:25,price:52.00}] },
   { cat:'Stairs hardware', id:'stair.landingMesh',    item:'6×6 wire mesh (landing slab)', unit:'$/sqft', price:0.55 },
@@ -3422,6 +3429,14 @@ function flashingFor(F, plies) {
     alt:  tape ? `liquid-coat alt: ${usd(paintCost)} (${gal} gal)` : `butyl-tape alt: ${usd(tapeCost)} (${rolls}×50′ roll)`,
   };
 }
+// What the stringers of all flights hang on with joists of this size: connectors (rim), sloped hangers (low), and their price.
+function stairConnOf(hang, size) {
+  const n = { rim: 0, low: 0 };
+  hang.forEach(h => { const way = stairHold(h, h.land ? h.jSize : size).way; if (way in n) n[way] += stringerCountFor(h.wFt * 12); });
+  const sdScrew = n.rim * STRINGER_CONN_SCREWS, connNail = n.low * LOW_HANGER_NAILS, packs = hwPacks('stair.stringerConn');
+  return { sdScrew, connNail, cost: (n.rim ? packs ? cheapestPackBuy(packs, n.rim).cost : n.rim * STRINGER_CONNECTOR_EA : 0) + sdScrew * SD_SCREW_EA
+    + (n.low ? (n.low + 2 * spareCount()) * HW.slopedHanger : 0) + connNail * pb('hw.connectorNail') };
+}
 function priceFraming(FP, js, bd, bp, S) {
   _gradeFrame = gradeFrameFromFP(FP);
   const posts = framingPostCount(FP), thick = (bp * 1.5 + 0.25) / 12, lat = lateralBill(FP);
@@ -3446,9 +3461,10 @@ function priceFraming(FP, js, bd, bp, S) {
   // (the ledger's LedgerLOK are in H.cost one by one)
   const landFast = S.stairs.braceFast || 0, lok = led.type === 'ledgerlok' ? led.count : 0, braceFastCost = braceJoint(lat.braceFast + landFast, lok).cost - braceJoint(landFast).cost - lok * led.priceEa;
   // the stairs' connectors, nails and screws are bought together with the framing's; the blocking's join them in addBlocking
-  const ply = calcBeamPlyFasteners(FP.lines.reduce((s, l) => s + l.x1 - l.x0, 0), bp), T = S.stairs.hw || {};
+  const ply = calcBeamPlyFasteners(FP.lines.reduce((s, l) => s + l.x1 - l.x0, 0), bp), T0 = S.stairs.hw || {}, conn = stairConnOf(S.stairs.hang, js);
+  const T = { ...T0, sdScrew: (T0.sdScrew || 0) + conn.sdScrew - S.conn.sdScrew, connNail: (T0.connNail || 0) + conn.connNail - S.conn.connNail };   // (T0: with the joists the deck has now)
   const hwExtra = (screws = 0, angles = 0) => framingHwExtra(H, { ...T, nails: ply.nails + open.nails, sdScrew: (T.sdScrew || 0) + (head.nAngles + angles) * ANGLE_SCREWS,
-    blockScrew: (T.blockScrew || 0) + head.screws + hidden.screws + screws }) - framingHwExtra(NO_HW, T);
+    blockScrew: (T.blockScrew || 0) + head.screws + hidden.screws + screws }) - framingHwExtra(NO_HW, T0) + conn.cost - S.conn.cost;
   // (many sizes share one joist layout, and with it the deck-board fasteners)
   const joistKey = [_seamForce?.mode, ...FP.joistData.map(j => [j.x, j.z0, j.z1]), '+', ...comp.map(j => [j.x, j.z0w, j.z1w, j.trim?.ply])].join(' ');
   if (!S.fast.has(joistKey)) S.fast.set(joistKey, deckFastCost(FP));
@@ -3484,6 +3500,7 @@ function findOptimalFramingConfigs(deckLf, stairs = window._stairParts || { cf: 
     depthIn: +val('footingDepth', 42), anchor: val('anchorMethod', 'standoff'),
     sideClip: (DECK_FASTENERS[+val('deckFastener', 0)] || {}).sideClip, mat: materialRates(),
     stairs, deckLf: deckLf ?? compileDeckBoards(SPECIES[+val('species', 0)]).purchasedLf };
+  S.conn = stairConnOf(stairs.hang, orig.js);
   S.fast = new Map(); S.deckFast = deckFastCost();                                   // of the deck as it is: an option counts what it takes more or less
   const PARTS = ['joistCost', 'beamCost', 'postCost', 'footCost', 'hwCost', 'braceCost', 'truckCost', 'spareCost', 'laborCost'], list = [];
   const sideBorder = deckBorder().lines.some(l => l.axis === 'z');
@@ -3522,7 +3539,7 @@ function findOptimalFramingConfigs(deckLf, stairs = window._stairParts || { cf: 
       // (the option selected now is always priced)
       if (+bx && lines[js] + +bx > most && !(js === orig.js && bx === orig.bx)) continue;
       set({ js, bd, bp, bx });
-      if (js === '2x6' && guardNeeded()) continue;                     // guards can't attach to 2×6 framing (p. 7)
+      if (js === '2x6' && guardNeeded()) continue;                     // guards can't attach to 2×6 framing (p. 8)
       const FP = computeFramingPlan();
       if (!FP) continue;
       if (!+bx) lines[js] = FP.evenLines;
@@ -3790,7 +3807,7 @@ function openingHeaders() {
   if (_openForce) return _openForce;
   const holes = [...deckHoles(), ...houseNotches().filter(h => h.z1 - h.z0 <= NOTCH_MAX_FT + 1e-6)].filter(h => h.x1 - h.x0 <= HEADER_MAX_FT + 1e-6);
   if (!holes.length) return holes;
-  const v = id => document.getElementById(id)?.value, key = [_deckGeomKey(), ...['joistSize', 'beamDepth', 'beamPlies', 'beamExtra', 'joistOverhang', 'braceJoist', 'kneeBraceSize', 'deckFastener', 'hourlyRate'].map(v),
+  const v = id => document.getElementById(id)?.value, key = [_deckGeomKey(), ...['joistSize', 'beamDepth', 'beamPlies', 'beamExtra', 'joistOverhang', 'stairTop', 'braceJoist', 'kneeBraceSize', 'deckFastener', 'hourlyRate'].map(v),
     JSON.stringify([FRAMING_PRICE_LF, noFootingCells])].join('~');
   if (_openCache.has(key)) return _openCache.get(key);
   const seam = _seamForce, frame = _gradeFrame, jT = 1.5 / 12;
@@ -4039,7 +4056,7 @@ const _seamCache = new Map();
 function seamPlan() {
   if (_seamForce) return _seamForce;
   const v = id => document.getElementById(id)?.value, jS = v('joistSize') || '2x8';
-  const key = [_deckGeomKey(), ...['joistSize', 'beamDepth', 'beamPlies', 'beamExtra', 'joistOverhang', 'deckFastener', 'kneeBraceSize', 'braceJoist', 'breakerStyle', 'railingType', 'storeLocation', 'buildSpares', 'hourlyRate'].map(v),
+  const key = [_deckGeomKey(), ...['joistSize', 'beamDepth', 'beamPlies', 'beamExtra', 'joistOverhang', 'stairTop', 'deckFastener', 'kneeBraceSize', 'braceJoist', 'breakerStyle', 'railingType', 'storeLocation', 'buildSpares', 'hourlyRate'].map(v),
     JSON.stringify([FRAMING_PRICE_LF, joistJoint(), HW.joistHanger, pb('hw.insetHanger8'), pb('hw.insetHanger12'), pb('hw.sdScrew25'), SD_SCREW_EA, BLOCK_SCREW_EA, noFootingCells, window._breakerForce || null, breakerWeightsNow(), DECK_FASTENERS.map(f => f.price), laborCalFactor('framing'), LUMBER_SIZES.map(s => availStatus('lumber.' + s, v('storeLocation')))])].join('~');
   if (_seamCache.has(key)) return _seamCache.get(key);
   let best = { mode: 'joists', size: jS, cost: 0, other: null };
@@ -8269,7 +8286,8 @@ function stairPlan(riseIn, widthIn, side = 'back', noRail = {}, railType = RAILI
 //   low  a deck too low for 2×12 joists over a beam: a second board right under the outside one, in line with
 //        it, on a 2×6 upright beside every stringer, a ½" bolt and four screws through each of the two (the
 //        detail Henrico, Powhatan and Chesterfield counties publish). Sloped hangers (Simpson LSU26Z,
-//        ESR-2551 Table 3: 4⅞" tall, 710 lb) sit wholly on the lower board.
+//        ESR-2551 Table 3: 4⅞" tall, 710 lb) sit wholly on the lower board. With the setting "A second board
+//        under it" (#stairTop) decks of any height may have it, so that their joists need not be 2×12.
 //   foot a stair of one tread stands on its footing over its whole length: nothing hangs.
 // What holds that board:
 //   front, back  a framing angle ties every joist behind the stair, and the next one each side, to it:
@@ -8289,6 +8307,7 @@ function tooLowFor2x12() {
   const type = document.getElementById('footingType')?.value || 'auto';
   return beamRoomIn(+document.getElementById('deckHeight')?.value || 36, '2x12', '2x6') < beamRoomNeedIn(type === 'auto' ? 'pad' : type) - 0.01;
 }
+const stairBoardOn = () => document.getElementById('stairTop')?.value === 'board';
 // How one flight is held on framing of this size → { way, short (what is missing), why ('size' | 'rise' | 'land'), on (connector on the board),
 //   low: { size, depth } }. h = an entry of stairPlan().hang.
 function stairHold(h, size) {
@@ -8296,7 +8315,7 @@ function stairHold(h, size) {
   const D = LUMBER_DEPTH_FT[size], P = plumbFt(h), over = Math.max(0, P - D), deep = P - LUMBER_DEPTH_FT['2x12'] > CONN_HANG_FT + 1e-6;
   if (h.land && h.upFt - DECK_BOARD_THK_FT - D - h.bDepthFt < 3 / 12 - 1e-6) return { way: 'rim', on: CONN_LEG_FT - over, short: 3 / 12 - (h.upFt - DECK_BOARD_THK_FT - D - h.bDepthFt), why: 'land' };
   if (over <= CONN_HANG_FT + 1e-6) return { way: 'rim', on: CONN_LEG_FT - over, short: 0 };
-  if (!h.land && !deep && tooLowFor2x12() && P - LOW_HANGER_FT >= D - 1e-6) {
+  if (!h.land && !deep && (stairBoardOn() || tooLowFor2x12()) && P - LOW_HANGER_FT >= D - 1e-6) {
     const s = ['2x8', '2x10'].find(s => D + LUMBER_DEPTH_FT[s] >= P - 1e-6) || '2x10', depth = Math.min(LUMBER_DEPTH_FT[s], h.upFt - DECK_BOARD_THK_FT - D - 1.5 / 12);   // ripped to stay clear of the ground
     if (D + depth >= P - 0.5 / 12) return { way: 'low', on: LOW_HANGER_FT, short: 0, low: { size: s, depth } };
   }
@@ -8332,14 +8351,14 @@ function stairFaceBoards(faces, stairs, joistSize) {
   });
 }
 // The board under the outside one on a low deck: { a, b (its ends, from the stair's middle), ups (its uprights' middles), plies, len (of an upright) }.
-// The uprights miss what stands behind the outside board (wood) and each other.
+// The uprights miss what stands behind the outside board (wood) and each other, and start 1½" down, under the flat blocks of the railing posts.
 function lowBoard(h, low, D, wood, plies) {
   const half = h.wFt / 2, ups = [];
   stringersAt(h.wFt).forEach(u => {
     const s = UPRIGHT_SLIDE.flatMap(v => u > 0 ? [-v, v] : [v, -v]).find(s => wood.every(x => Math.abs(u + s - x) > UPRIGHT_FT / 2 + 0.75 / 12 - 1e-6) && ups.every(p => Math.abs(u + s - p) > UPRIGHT_FT + 0.01));
     if (s != null) ups.push(u + s);
   });
-  return { ...low, plies, ups, len: D + low.depth, a: Math.min(-half - CONN_PAST_FT, ...ups.map(p => p - UPRIGHT_FT / 2)), b: Math.max(half + CONN_PAST_FT, ...ups.map(p => p + UPRIGHT_FT / 2)) };
+  return { ...low, plies, ups, len: D + low.depth - 1.5 / 12, a: Math.min(-half - CONN_PAST_FT, ...ups.map(p => p - UPRIGHT_FT / 2)), b: Math.max(half + CONN_PAST_FT, ...ups.map(p => p + UPRIGHT_FT / 2)) };
 }
 // Everything behind the stairs' tops, for the bill and the 3D.
 //   list: per flight what stairHold says, or why 'beam' (one stands in the way of the lower board) or 'rim' (no outside board); near (a connector closer than 3½" to the board's end)
@@ -9301,11 +9320,11 @@ function render() {
   const STs = [], MIDLs = [];
   stairWidthsIn.forEach((w, i) => {
     const sp = stairSplit[i];
-    const mk = (riseIn, topRiser) => calcStairs(riseIn, w, stairRis, stairRise, stairRun,
-                 isComposite, species.price, `5/4×6 ${species.label}`, species.treadOC, topRiser, sp ? 'rim' : stairHold(PLANS[i].hang[0], joistSize).way);
+    const mk = (riseIn, topRiser, way = stairHold(PLANS[i].hang[0], joistSize).way) => calcStairs(riseIn, w, stairRis, stairRise, stairRun,
+                 isComposite, species.price, `5/4×6 ${species.label}`, species.treadOC, topRiser, way);
     if (!sp) { STs.push(mk(flightRiseIn(i), PLANS[i].segs[0].board)); return; }
     STs.push(mk(sp.U * stairRise, PLANS[i].segs[0].board));              // upper flight: deck → landing
-    STs.push(mk(sp.L * stairRise));                       // lower flight: landing → grade
+    STs.push(mk(sp.L * stairRise, undefined, 'rim'));                       // lower flight: landing → grade
     MIDLs.push(calcMidLanding(w, PLANS[i].land, species.price, fDepth, _digAuger, stairTurn));
   });
   // Landing totals (all clusters). Kept OUT of ST so the per-flight stair sums stay pure.
@@ -9980,7 +9999,7 @@ function render() {
   // Guards and stairs, measured on what is drawn and billed
   const guardReq   = guardNeeded(), guardOk = !guardReq || joistSize !== '2x6';
   const guardMsg   = !guardReq ? 'No (&lt; 30&Prime; above grade)'
-    : `Yes (${Math.round(guardHeightIn())}&Prime; up) — 36&Prime; high, posts ≤ 6′, 4&Prime; max gap` + (guardOk ? '' : ' · ⚠ guards can\'t attach to 2×6 joists (p. 7) — use 2×8 or larger');
+    : `Yes (${Math.round(guardHeightIn())}&Prime; up) — 36&Prime; high, posts ≤ 6′, 4&Prime; max gap` + (guardOk ? '' : ' · ⚠ guards can\'t attach to 2×6 joists (p. 8) — use 2×8 or larger');
   const stairRowsHtml = !ST ? '' : (() => {
     const rises = PLANS.map(p => p.rise * 12), maxRise = Math.max(...rises), segsAll = PLANS.flatMap(p => p.segs);
     const throat = Math.min(...rises.map(r => stringerThroatIn(r, stairRun))), clear = Math.max(...segsAll.map(s => s.clearFt));
@@ -9999,9 +10018,9 @@ function render() {
       const text = !ok ? { rim: '⚠ this edge has no outside board: turn its railing back on', beam: '⚠ a beam or post stands where the board under the outside one goes: a larger joist overhang makes room',
           land: '⚠ the landing is too low for its frame: use fewer, taller steps or a turned landing',
           rise: `${on} · ⚠ set the step rise to ${inFrac(holdRiseIn(stairRun / 12, back))}&Prime; or less`,
-          size: `${on} · ⚠ use ${low ? '2×8 joists: this deck is too low for 2×12' : '2×12 joists: every outside board is then deep enough, and all are one size'}` }[q.why]
+          size: `${on} · ⚠ use ${low ? '2×8 joists: this deck is too low for 2×12' : stairBoardOn() ? '2×8 joists on a second board, or 2×12 without one' : '2×12 joists: every outside board is then deep enough, and all are one size'}` }[q.why]
         : q.way === 'foot' ? 'one tread: its stringers stand on their footing, nothing hangs'
-        : q.way === 'low' ? `the deck is too low for 2×12 joists, so the stringers hang (LSU26Z) on a second board right under the outside one, on ${HEAD.lows.reduce((s, L) => s + L.ups.length, 0)} bolted 2×6 uprights · the guide has no drawing of this (Henrico, Powhatan and Chesterfield counties do), so confirm it with the county`
+        : q.way === 'low' || HEAD.lows.length ? `${low ? 'the deck is too low for 2×12 joists, so the' : 'the'} stringers hang (LSU26Z) on a second board right under the outside one, on ${HEAD.lows.reduce((s, L) => s + L.ups.length, 0)} bolted 2×6 uprights · the guide has no drawing of this (Henrico, Powhatan and Chesterfield counties do), so confirm it with the county${HEAD.lands.length ? ' · at the landing they hang on its own 2×12 board (LSCZ)' : ''}`
         : `every stringer hangs on the outside board itself, ${joistSize.replace('x', '×')} like all the others · ${on} · ${STRINGER_CONN_SCREWS} screws each${stairAngles ? ` · ${stairAngles} framing angles behind it` : ''}`;
       return cRow('Stair top', top + text + (HEAD.list.some(q => q.near) ? ' · the outer connectors sit closer than 3½&Prime; to the end of that board, so confirm them with Simpson or the county' : '')
         + (HEAD.list.some(q => q.few) ? ' · one stringer has no room for its own upright' : ''), ok);
@@ -11106,7 +11125,7 @@ function applyLayout(st) {
   noFootingCells.length = 0; (st.noFootingCells || []).forEach(([r, c]) => noFootingCells.push({ r, c }));
   doorCells.length = 0; (st.doorCells || []).forEach(([r, c]) => doorCells.push({ r, c }));
   zoneCells.length = 0; (st.zoneCells || []).forEach(([r, c, z]) => zoneCells.push({ r, c, z }));
-  Object.entries({ breakerStyle: '60', deckMaxBoard: 'auto', deckSpares: '2', buildSpares: '1', joistTie: 'auto', braceJoist: 'yes', braceFastener: 'auto', beamExtra: '0', ...(st.controls || {}) }).forEach(([id, val]) => {   // files from before a control existed get its default
+  Object.entries({ breakerStyle: '60', deckMaxBoard: 'auto', deckSpares: '2', buildSpares: '1', joistTie: 'auto', braceJoist: 'yes', braceFastener: 'auto', beamExtra: '0', stairTop: 'rim', ...(st.controls || {}) }).forEach(([id, val]) => {   // files from before a control existed get its default
     const el = document.getElementById(id);
     if (!el || el.id.startsWith('layout') || el.type === 'file') return;
     if (el.type === 'checkbox' || el.type === 'radio') el.checked = !!val; else el.value = val;
@@ -13081,8 +13100,8 @@ function init3D() {
     };
     for (let i = 0; i < L.plies; i++) put(jT * (i + 0.5), (L.a + L.b) / 2, yL, jT, L.depth, L.b - L.a, 'stairLow');
     L.ups.forEach(u => {
-      put(jT * (L.plies + 0.5), u, topTop - L.len / 2, jT, L.len, UPRIGHT_FT, 'stairUp');
-      [[jY, jH], [yL, L.depth]].forEach(([y, high]) => {
+      put(jT * (L.plies + 0.5), u, topTop - jT - L.len / 2, jT, L.len, UPRIGHT_FT, 'stairUp');
+      [[jY - jT / 2, jH - jT], [yL, L.depth]].forEach(([y, high]) => {
         [[h.edge + h.sign * 0.013, 0.026], [h.edge - h.sign * (jT * (L.plies + 1) + 0.03), 0.06]].forEach(([p, long]) => {      // the bolt's head outside, its nut and washer inside
           const m = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.031, long, 6), hwMat3); m.rotation.set(side ? 0 : Math.PI / 2, 0, side ? Math.PI / 2 : 0);
           m.position.set(side ? p : h.c + u, y, side ? h.c + u : p); m.userData.part = 'stairBolt'; scene.add(m);
@@ -14129,7 +14148,7 @@ function init3D() {
         const treadOC   = sp.treadOC ?? (isComp ? 12 : 16);
         const nStr      = stringerCountFor(stairWFt * 12);
         const strSegs = SPLITd
-          ? [{ n: RP.segs[0].n, top: RP.segs[0].top, edge: flightEdge, back: STRINGER_BACK, ground: false, side: sSide, cx: sCX, cz: sCZ, way: 'rim' },
+          ? [{ n: RP.segs[0].n, top: RP.segs[0].top, edge: flightEdge, back: STRINGER_BACK, ground: false, side: sSide, cx: sCX, cz: sCZ, way: stairHold(RP.hang[0], joistSize3d).way },
              T2 ? { n: LOWERn, top: RP.segs[1].top, edge: T2.edge2, back: 0, ground: true, side: T2.side2, cx: T2.centre2, cz: T2.centre2 }
                 : { n: LOWERn, top: RP.segs[1].top, edge: flightEdge + flightSign * RP.lowAt, back: 0, ground: true, side: sSide, cx: sCX, cz: sCZ }]
           : [{ n: RP.segs[0].n, top: RP.segs[0].top, edge: flightEdge, back: STRINGER_BACK, ground: true, side: sSide, cx: sCX, cz: sCZ, way: stairHold(RP.hang[0], joistSize3d).way }];
