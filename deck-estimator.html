@@ -1396,6 +1396,10 @@ const PRICE_CATALOG = [
   { cat:'Structural hardware', id:'hw.insetHanger12', item:'Inset joist hanger, flanges turned in (Simpson LUC210Z — 2×10 and 2×12 joists)', unit:'$/ea', price:2.63, packs:[{n:1,price:2.63}] },
   { cat:'Structural hardware', id:'hw.joistHanger2',  item:'Double joist hanger (Simpson LUS28-2Z)', unit:'$/ea', price:6.97, packs:[{n:1,price:6.97},{n:25,price:156.75}] },
   { cat:'Structural hardware', id:'hw.joistHanger3',  item:'Triple joist hanger (Simpson LUS28-3Z)', unit:'$/ea', price:8.85, packs:[{n:1,price:8.85}] },
+  { cat:'Structural hardware', id:'hw.inset2Hanger8',  item:'Double inset joist hanger, flanges turned in (Simpson HUC28-2Z — 2×6 and 2×8 joists)', unit:'$/ea', price:16.76, packs:[{n:1,price:16.76}] },
+  { cat:'Structural hardware', id:'hw.inset2Hanger12', item:'Double inset joist hanger, flanges turned in (Simpson HUC210-2Z — 2×10 and 2×12 joists)', unit:'$/ea', price:31.88, packs:[{n:1,price:31.88}] },
+  { cat:'Structural hardware', id:'hw.inset3Hanger8',  item:'Triple inset joist hanger, flanges turned in (Simpson HUC26-3Z — 2×6 and 2×8 joists)', unit:'$/ea', price:30.57, packs:[{n:1,price:30.57}] },
+  { cat:'Structural hardware', id:'hw.inset3Hanger12', item:'Triple inset joist hanger, flanges turned in (Simpson HUC210-3Z — 2×10 and 2×12 joists)', unit:'$/ea', price:52.29, packs:[{n:1,price:52.29}] },
   { cat:'Structural hardware', id:'hw.sdScrew25',     item:'SD structural screw (#9 × 2½" — joist hangers, into the joist)', unit:'$/ea', price:0.21, packs:[{n:100,price:20.57}] },
   { cat:'Structural hardware', id:'hw.postBase',      item:'Post base (ABA66Z, 6×6)',      unit:'$/ea', price:26.98, packs:[{n:1,price:26.98}] },
   { cat:'Structural hardware', id:'hw.ledgerBolt',    item:'Ledger bolt (½" lag/structural)', unit:'$/ea', price:2.75, packs:[{n:1,price:2.75},{n:25,price:59.00}] },
@@ -2994,30 +2998,43 @@ function joistHangers(FP, hung = hungJoists(FP)) {
 // the joist, `inset` has them turned in behind the joist's end; `two` and `three` hold a doubled and a tripled
 // joist, flanges out. Each is at least 60% of the joist's height (page 11). led, jst = its screws into the ledger
 // and into the joist: #9 × 1½", but those with flanges have 2½" joist screws, which go through the joist into the
-// ledger. load = lb a doubled one carries.
+// ledger. load = lb it carries (Simpson's catalogue C-C-2024, pages 108–109). `insetTwo` and `insetThree` hold the
+// joists beside a notch at the house, which stand at the ledger's very end, flanges turned in. All their screws
+// are 2½" ones: through the ledger into the house, as the American Wood Council guide asks there (page 23).
 const LUC26 = { name: 'LUC26Z', h: 4.75, led: 6, jst: 4, id: 'hw.insetHanger8' }, LUC210 = { name: 'LUC210Z', h: 7.75, led: 10, jst: 6, id: 'hw.insetHanger12' };
+const HUC = (name, h, led, jst, load, id) => ({ name, h, led, jst, load, id });
 const HANGERS = {
   '2x6':  { out: { name: 'LUS26Z',  h: 4.75,   led: 4, jst: 4 }, inset: LUC26,
-            two: { name: 'LUS26-2Z', h: 4.875, led: 4, jst: 4, load: 1030 }, three: { name: 'LUS26-3Z', h: 4.125, led: 4, jst: 4 } },
+            two: { name: 'LUS26-2Z', h: 4.875, led: 4, jst: 4, load: 1030 }, three: { name: 'LUS26-3Z', h: 4.125, led: 4, jst: 4 },
+            insetTwo: HUC('HUC26-2Z', 4.9375, 8, 4, 1190, 'hw.inset2Hanger8'), insetThree: HUC('HUC26-3Z', 4.625, 12, 6, 1785, 'hw.inset3Hanger8') },
   '2x8':  { out: { name: 'LUS28Z',  h: 6.625,  led: 6, jst: 4 }, inset: LUC26,
-            two: { name: 'LUS28-2Z', h: 7, led: 6, jst: 4, load: 1315 }, three: { name: 'LUS28-3Z', h: 6.25, led: 6, jst: 4 } },
+            two: { name: 'LUS28-2Z', h: 7, led: 6, jst: 4, load: 1315 }, three: { name: 'LUS28-3Z', h: 6.25, led: 6, jst: 4 },
+            insetTwo: HUC('HUC28-2Z', 6.3125, 10, 4, 1490, 'hw.inset2Hanger8'), insetThree: HUC('HUC26-3Z', 4.625, 12, 6, 1785, 'hw.inset3Hanger8') },
   '2x10': { out: { name: 'LUS28Z',  h: 6.625,  led: 6, jst: 4 }, inset: LUC210,
-            two: { name: 'LUS28-2Z', h: 7, led: 6, jst: 4, load: 1315 }, three: { name: 'LUS28-3Z', h: 6.25, led: 6, jst: 4 } },
+            two: { name: 'LUS28-2Z', h: 7, led: 6, jst: 4, load: 1315 }, three: { name: 'LUS28-3Z', h: 6.25, led: 6, jst: 4 },
+            insetTwo: HUC('HUC210-2Z', 8.625, 14, 6, 2085, 'hw.inset2Hanger12'), insetThree: HUC('HUC210-3Z', 8.0625, 14, 6, 2085, 'hw.inset3Hanger12') },
   '2x12': { out: { name: 'LUS210Z', h: 7.8125, led: 8, jst: 4 }, inset: LUC210,
-            two: { name: 'LUS210-2Z', h: 9, led: 8, jst: 6, load: 1830 }, three: { name: 'LUS210-3Z', h: 8.1875, led: 8, jst: 6 } } };
+            two: { name: 'LUS210-2Z', h: 9, led: 8, jst: 6, load: 1830 }, three: { name: 'LUS210-3Z', h: 8.1875, led: 8, jst: 6 },
+            insetTwo: HUC('HUC212-2Z', 10.5625, 16, 6, 2385, 'hw.inset2Hanger12'), insetThree: HUC('HUC212-3Z', 9.8125, 16, 6, 2385, 'hw.inset3Hanger12') } };
+const hangerOf = (kind, { n, inset }) => kind[(inset ? ['inset', 'insetTwo', 'insetThree'] : ['out', 'two', 'three'])[n - 1]];
 const HANGER_HALF = { out: 1.9, inset: 0.8 };                  // inches it covers each side of the joist's middle
+const hangerHalf = ({ n, inset }) => (n - 1) * 0.75 + HANGER_HALF[inset ? 'inset' : 'out'];
+// Is this doubled or tripled joist so near an end of the ledger (ends: their x) that an outer flange would pass it?
+const wideAtEnd = (j, ends) => j.n > 1 && ends.some(e => Math.abs(e - j.x) * 12 < hangerHalf({ n: j.n }));
 // The hanger of every joist at the house and at the headers of openings. Inset wherever the outer flanges have
 // no room (page 11): at the ledger's ends, beside a joint in it (the four fasteners there need the place), where the rod of a
 // lateral tie goes through beside the joist, and between two joists that stand close together.
-// → { list: joistHangers + { inset, why }, house (those of them on the ledger), out, inset, two, three (counts),
-//     kind, screws (1½"), long (2½"), cost }
+// A doubled or tripled joist has inside flanges only at the ledger's end, beside a notch at the house.
+// → { list: joistHangers + { inset, why }, house (those of them on the ledger), out, inset, two, three, insetTwo,
+//     insetThree (counts), kind, screws (1½"), long (2½"), cost }
 function hangerPlan(FP, joistSize, headIn = 0.7) {
   const kind = HANGERS[joistSize] || HANGERS['2x8'], hung = hungJoists(FP), all = joistHangers(FP, hung), list = all.filter(j => j.house);
-  const half = j => (j.n - 1) * 0.75 + HANGER_HALF[j.why ? 'inset' : 'out'];
+  const half = j => hangerHalf({ n: j.n, inset: !!j.why });
   if (list.length) {
     const near = (xs, x, inch) => xs.some(v => Math.abs(v - x) < inch / 12), runs = computeRimLength(FP).runs.filter(r => isLedgerRun(r, FP));
     const ends = runs.flatMap(r => [r.x0, r.x1]), joints = runs.flatMap(r => (r.joints || []).map(j => r.x0 + j)), ties = lateralTieLayout(FP, lateralTieCount(FP), hung).map(t => t.x);
     list.filter(j => j.n < 2).forEach(j => { j.why = near(ends, j.x, 2.5) ? 'end' : near(joints, j.x, 4 + headIn + HANGER_HALF.out) ? 'joint' : near(ties, j.x, 0.05) ? 'tie' : ''; });
+    list.forEach(j => { if (wideAtEnd(j, ends)) j.why = 'end'; });
     // the extra one of a pair first; the other keeps its flanges if there is room for them then
     [...list].sort((a, b) => b.extra - a.extra).forEach(j => { if (j.n < 2 && !j.why && list.some(k => k !== j && near([k.x], j.x, half(j) + half(k) + (k.n > 1 ? 2 * headIn : -0.01)))) j.why = 'close'; });      // beside a doubled joist with room for a bolt between
   }
@@ -3026,13 +3043,20 @@ function hangerPlan(FP, joistSize, headIn = 0.7) {
   onHead.forEach(j => { if (j.n < 2 && (j.x - j.head.x0 < 4 / 12 || j.head.x1 - j.x < 4 / 12)) j.why = 'corner'; });
   onHead.forEach(j => { if (j.n < 2 && !j.why && onHead.some(k => k !== j && k.head === j.head && k.dz === j.dz && Math.abs(k.x - j.x) < (half(j) + half(k) - 0.01) / 12)) j.why = 'close'; });
   all.forEach(j => { j.inset = !!j.why; });
-  const num = f => all.filter(f).length, inset = num(j => j.inset), two = num(j => j.n === 2), three = num(j => j.n === 3), out = all.length - inset - two - three;
-  const screws = out * kind.out.led + inset * (kind.inset.led + kind.inset.jst) + two * kind.two.led + three * kind.three.led, long = out * kind.out.jst + two * kind.two.jst + three * kind.three.jst;
-  return { list: all, house: list, out, inset, two, three, kind, screws, long, cost: +(out * HW.joistHanger + inset * pb(kind.inset.id) + two * HW.joistHanger2 + three * HW.joistHanger3 + screws * SD_SCREW_EA + long * pb('hw.sdScrew25')).toFixed(2) };
+  const num = (n, inset) => all.filter(j => j.n === n && j.inset === inset).length, out = num(1, false), inset = num(1, true), two = num(2, false), three = num(3, false), insetTwo = num(2, true), insetThree = num(3, true);
+  const screws = out * kind.out.led + inset * (kind.inset.led + kind.inset.jst) + two * kind.two.led + three * kind.three.led;
+  const long = out * kind.out.jst + two * kind.two.jst + three * kind.three.jst + insetTwo * (kind.insetTwo.led + kind.insetTwo.jst) + insetThree * (kind.insetThree.led + kind.insetThree.jst);
+  return { list: all, house: list, out, inset, two, three, insetTwo, insetThree, kind, screws, long, cost: +(out * HW.joistHanger + inset * pb(kind.inset.id) + two * HW.joistHanger2 + three * HW.joistHanger3
+    + insetTwo * pb(kind.insetTwo.id) + insetThree * pb(kind.insetThree.id) + screws * SD_SCREW_EA + long * pb('hw.sdScrew25')).toFixed(2) };
 }
 // "2 at the ledger's ends, 2 at the lateral ties"
 const insetWhere = HG => [['end', 'at the ledger’s ends'], ['joint', 'beside its joints'], ['tie', 'at the lateral ties'], ['corner', 'in the corners of headers'], ['close', 'beside a joist close by']]
   .map(([k, t]) => [HG.list.filter(j => j.why === k).length, t]).filter(([n]) => n).map(([n, t]) => `${n} ${t}`).join(', ');
+// Feet of the house wall the ledger covers: none at a notch in the deck there, such as at a chimney.
+function ledgerFt(FP) {
+  const L = FP.freestanding ? [] : rimRuns().filter(r => isLedgerRun(r, FP));
+  return FP.spanW - L.slice(1).reduce((s, r, i) => s + r.x0 - L[i].x1, 0);
+}
 // Is the joist at x one board of a doubled or tripled one?
 const inPlies = (hung, x) => hung.some(j => j.trim && Math.abs(j.x - x) < 2 / 12);
 // Lateral ties at the house: on the inside faces of the end joists, and for a set of four on two
@@ -3050,13 +3074,15 @@ function lateralTieLayout(FP, count, hung = hungJoists(FP)) {
 // evenly spread, one row high, one low by turns, never further apart than Table 6 allows. All stay
 // clear of the joists, the flanges of their hangers and the lateral ties, washers included, so each can
 // still be tightened later: the four at an end move in past a tie there (2" is the least, not the most).
+// Where a joist close by moves them away from the doubled or tripled one beside a notch at the house, two more go
+// right beside that one (Fig. 10).
 // → [{ x, down }] (down = below the ledger's top); headIn = radius of the fastener's head or washer.
 function ledgerLayout(FP, joistSize, spacingIn, headIn = 0.7, hung = hangerPlan(FP, joistSize, headIn).house) {
   const i = 1 / 12, depth = joistSize === '2x6' ? '2x8' : joistSize, rows = { '2x8': [2, 6], '2x10': [2, 7], '2x12': [2.5, 7.5] }[depth].map(v => v * i);
   const ties = lateralTieLayout(FP, lateralTieCount(FP)), out = [], sp = spacingIn * i, pair = 2 * i;
   computeRimLength(FP).runs.filter(r => isLedgerRun(r, FP)).forEach(r => {
     // Closed to a bolt: the hanger each side of a joist and half its own head.
-    const shut = [...hung.map(({ x, n, inset }) => { const w = ((n - 1) * 0.75 + HANGER_HALF[inset ? 'inset' : 'out'] + headIn) * i; return [x - w, x + w]; }),
+    const shut = [...hung.map(j => { const w = (hangerHalf(j) + headIn) * i; return [j.x - w, j.x + w]; }),
       ...ties.map(t => t.side > 0 ? [t.x, t.x + (2.5 + headIn) * i] : [t.x - (2.5 + headIn) * i, t.x])].sort((a, b) => a[0] - b[0])
       .reduce((m, z) => { const l = m[m.length - 1]; if (l && z[0] <= l[1] + 1e-6) l[1] = Math.max(l[1], z[1]); else m.push([...z]); return m; }, []);
     const zone = x => shut.find(q => x > q[0] + 1e-6 && x < q[1] - 1e-6), stops = [r.x0, ...(r.joints || []).map(j => r.x0 + j), r.x1];
@@ -3065,8 +3091,10 @@ function ledgerLayout(FP, joistSize, spacingIn, headIn = 0.7, hung = hangerPlan(
       // The pair of columns at an end: the first place from 2" on where both are clear. Beside a joint
       // they stay close to it (the hangers there are inset ones).
       const end = (from, dir) => { for (let d = 2, far = from === r.x0 || from === r.x1 ? 14 : 3.5; d <= far; d += 0.05) if (!zone(from + dir * d * i) && !zone(from + dir * (d * i + pair))) return from + dir * d * i; return from + dir * 2 * i; };
-      const l0 = end(a, 1), r0 = end(b, -1), cols = [...new Set([l0, l0 + pair, r0 - pair, r0].filter(x => x > a + 1.9 * i && x < b - 1.9 * i).map(x => +x.toFixed(4)))].sort((p, q) => p - q);
-      const keep = l0 + pair < r0 - pair - 1.5 * i ? cols : cols.filter((x, k) => !k || x - cols[k - 1] > 1.5 * i);     // a very short board: its two ends share
+      const l0 = end(a, 1), r0 = end(b, -1);
+      const beside = (from, dir, at) => { if (hung.some(j => j.n > 1 && j.inset && Math.abs(j.x - from) < 3 * i)) for (let d = 2; from + dir * d * i !== at && Math.abs(from + dir * d * i - at) > 1.5 * i; d += 0.05) if (!zone(from + dir * d * i)) return [from + dir * d * i]; return []; };
+      const cols = [...new Set([...beside(a, 1, l0), l0, l0 + pair, r0 - pair, r0, ...beside(b, -1, r0)].filter(x => x > a + 1.9 * i && x < b - 1.9 * i).map(x => +x.toFixed(4)))].sort((p, q) => p - q);
+      const keep = l0 + pair < r0 - pair - 1.5 * i ? cols : cols.reduce((m, x) => (m.length && x - m[m.length - 1] <= 1.5 * i || m.push(x), m), []);     // a very short board: its two ends share
       keep.forEach(x => rows.forEach(down => out.push({ x, down })));
       spreadBolts(l0 + pair, r0 - pair, sp, zone).forEach((x, k) => out.push({ x, down: rows[k % 2] }));
     });
@@ -3175,7 +3203,7 @@ function priceFraming(FP, js, bd, bp, S) {
     foot.buryFt || -postFootFt(foot.type), lf(computeJoistExtents(S.spacingIn / 12), 'z0', 'z1'), comp.length, lf(comp, 'z0w', 'z1w'), RIM.lf, planPosts(FP).map(p => groundDropFt(p.x, p.z)), past);
   const C = calcFootings(posts, foot.type, STEM_DIA_IN, S.depthIn, S.anchor, foot.dims, S.shape);
   const [joists, beams] = LUM, hidden = hiddenBraceBill(FP, S.sideClip, lat.postHtFt), led = ledgerBill(FP, js), JB = joistBoards(FP), head = stairTopBill(S.stairs.hang, FP, js, JB, RIM);
-  const H = calcHardware(S.sqFt, F.joists, posts, FP.spanW, FP.freestanding, beams.spliceJoints, Math.max(F.joists, joists.totalBoards - (joists.complementaryJoists || 0)),
+  const H = calcHardware(S.sqFt, F.joists, posts, ledgerFt(FP), FP.freestanding, beams.spliceJoints, Math.max(F.joists, joists.totalBoards - (joists.complementaryJoists || 0)),
     postFootFt(foot.type) > 0, joistTies(FP, JB).length, 5.5, bp * 1.5, bp, FP.freestanding ? null : led,
     { count: lat.tieCount, priceEa: lat.tieEa, label: '' },
     rimEnds(FP, JB, RIM), led.hangers);
@@ -3348,7 +3376,7 @@ function joistLines(spacingFt) {
     if (c < minC) minC = c; if (c > maxC) maxC = c;
   }
   if (maxR < 0) return null;
-  const jT = 1.5 / 12, x0 = minC * cellSize, x1 = (maxC + 1) * cellSize, pn = (r, c) => !!grid[r]?.[c], heads = openingHeaders(), runs = rimRuns(heads), faces = stairFaces(runs);
+  const jT = 1.5 / 12, x0 = minC * cellSize, x1 = (maxC + 1) * cellSize, pn = (r, c) => !!grid[r]?.[c], heads = openingHeaders(), notches = houseNotches(), runs = rimRuns(heads), faces = stairFaces(runs);
   const list = [];
   const push = jx => {
     const col = Math.min(maxC, Math.max(minC, Math.floor(jx / cellSize + 1e-9))), line = Math.round(jx / cellSize);
@@ -3359,6 +3387,12 @@ function joistLines(spacingFt) {
       let past = true;
       for (let r = parts[i - 1][0]; r <= parts[i][1]; r++) if (!pn(r, line - 1)) past = false;
       if (past) parts.splice(i - 1, 2, [parts[i - 1][0], parts[i][1]]);
+    }
+    // The same at a notch at the house: that joist starts at the ledger.
+    if (onLine && parts.length && notches.some(h => h.x0 === line * cellSize && h.z1 === parts[0][0] * cellSize)) {
+      let past = true;
+      for (let r = minR; r <= parts[0][1]; r++) if (!pn(r, line - 1)) past = false;
+      if (past) parts[0][0] = minR;
     }
     parts.forEach(([a, b], part) => addJoist(jx, line, onLine, a, b, part));
   };
@@ -3373,7 +3407,7 @@ function joistLines(spacingFt) {
     const bare = c => { if (Math.abs(x - line * cellSize) > jT / 2 + 0.01) return false; for (let r = a; r <= b; r++) if (!pn(r, c)) return true; return false; };
     let open = bare(line - 1) ? 1 : bare(line) ? -1 : 0;
     // One that stands 4" from an opening with headers moves in ¼" and is the third board of the joist beside it.
-    heads.forEach(h => [-1, 1].forEach(s => { const at = trimmerX(h, s, 2); if (Math.abs(x - at) < 0.5 / 12 && z0 < h.z0 && z1 > h.z1) { x = at; open = s; } }));
+    heads.forEach(h => [-1, 1].forEach(s => { const at = trimmerX(h, s, 2); if (Math.abs(x - at) < 0.5 / 12 && goesPast(h, z0, z1)) { x = at; open = s; } }));
     faces.forEach(f => { if (Math.abs(x - f.edge + f.sign * jT / 2) < 1e-6 && f.z0 < z1 && f.z1 > z0) x = f.edge - f.sign * 1.5 * jT; });
     list.push({ x, z0, z1, open, part, ...endRims(runs, x, z0, z1) });
   };
@@ -3389,7 +3423,9 @@ function joistLines(spacingFt) {
 // the opening, and the headers hang between doubled or tripled joists beside it, so no beam has to stand at its
 // edges. Every other opening gets beams there (framingPlanAt): a wider one, one that is open to a side of the
 // deck, and one where the headers can't stand between two supports or the boards would be too weak.
-const HEADER_MAX_FT = 6;
+// A notch at the house, for a chimney or a bay window, is the case Fig. 10 draws: one header, at most 3' from the
+// house, and the joists beside the notch hang on the ledger, which stops at the notch.
+const HEADER_MAX_FT = 6, NOTCH_MAX_FT = 3;
 // The rectangular openings with deck all around them: [{ x0, x1, z0, z1 }].
 function deckHoles() {
   const on = (r, c) => !!grid[r]?.[c], out = [];
@@ -3403,6 +3439,31 @@ function deckHoles() {
   }
   return out;
 }
+// The rectangular notches in an attached deck at the house, with deck and ledger on both sides: the same, from the
+// house (z0) out to the header (z1), and house: true. Not one a stair goes down into.
+function houseNotches() {
+  const top = document.getElementById('deckType')?.value === 'freestanding' ? -1 : grid.findIndex(row => row.some(Boolean)), out = [];
+  if (top < 0) return out;
+  const on = (r, c) => !!grid[r]?.[c];
+  for (let c = 1; c < COLS - 1; c++) {
+    if (on(top, c) || !on(top, c - 1)) continue;
+    let b = top, d = c, ok = true;
+    while (d < COLS && !on(top, d)) d++;
+    while (b < ROWS && !on(b, c)) b++;
+    for (let i = top; ok && i <= b; i++) for (let j = c - 1; ok && j <= d; j++) ok = on(i, j) === (i === b || j < c || j === d);
+    if (ok) out.push({ x0: c * cellSize, x1: d * cellSize, z0: top * cellSize, z1: b * cellSize, house: true });
+  }
+  if (!out.length) return out;
+  const bb = { minR: ROWS, maxR: -1, minC: COLS, maxC: -1 }, near = (p, q) => Math.abs(p - q) < 0.01;
+  grid.forEach((row, r) => row.forEach((v, c) => { if (v) { bb.minR = Math.min(bb.minR, r); bb.maxR = Math.max(bb.maxR, r); bb.minC = Math.min(bb.minC, c); bb.maxC = Math.max(bb.maxC, c); } }));
+  const stairs = stairFlightList(bb, () => 0).map(f => stairEdgeOf(f, bb));
+  return out.filter(h => !stairs.some(e => e.axis === 'x' ? e.sign < 0 && near(e.edge, h.z1) && e.from < h.x1 && e.to > h.x0
+    : near(e.edge, e.sign > 0 ? h.x0 : h.x1) && e.from < h.z1));
+}
+// Does a joist from z0 to z1 run past opening h, from before it to beyond it? (At the house nothing comes before it.)
+const goesPast = (h, z0, z1) => (h.house ? z0 < h.z0 + 0.05 : z0 < h.z0) && z1 > h.z1;
+// The headers of an opening, by their outer faces: [[z, way the boards and the joists on them go]].
+const headerSides = h => h.house ? [[h.z1, 1]] : [[h.z0, -1], [h.z1, 1]];
 // The middle of board k (0 = at the opening) of the joist on side s (−1 left, 1 right) of an opening.
 const trimmerX = (h, s, k) => (s < 0 ? h.x0 : h.x1) + s * (k + 0.5) * 1.5 / 12;
 const TRIM_ON = { beams: [], held: true, far: true };        // those boards run from support to support in one piece
@@ -3414,9 +3475,9 @@ const trimAtJoint = (extra, x, open, z, lap) => extra.some(q => q.trim && Math.a
 // → { sup (z of the supports beside the opening), runs: [[z0, z1]] } or null: no support on one side, or no board long enough
 function trimmerAt(h, s, beams, house, beamD) {
   const x = trimmerX(h, s, 0), max = STOCK_LENGTHS[STOCK_LENGTHS.length - 1] + 1e-6, rim = 2 / 12;      // as close as ½" to the rim they go on to it
-  const a = Math.round(h.z0 - deckReach(x, h.z0 - 1e-6, -1)), b = Math.round(h.z1 + deckReach(x, h.z1 + 1e-6, 1)), led = house != null && Math.abs(a - house) < 0.02;
+  const a = h.house ? h.z0 : Math.round(h.z0 - deckReach(x, h.z0 - 1e-6, -1)), b = Math.round(h.z1 + deckReach(x, h.z1 + 1e-6, 1)), led = house != null && Math.abs(a - house) < 0.02;
   const sup = [...(led ? [a] : []), ...beams.filter(z => z > a + (led ? 0.1 : -0.02) && z < b + 0.02).sort((p, q) => p - q)];
-  const bay = z => { const i = sup.findIndex(q => q > z - 1e-6); return i > 0 ? [sup[i - 1], sup[i]] : null; }, p = bay(h.z0), q = bay(h.z1);
+  const bay = z => { const i = sup.findIndex(q => q > z - 1e-6); return i > 0 ? [sup[i - 1], sup[i]] : null; }, q = bay(h.z1), p = h.house ? sup : bay(h.z0);
   if (!p || !q) return null;
   const past = [(beamD + 1) / 2, beamD / 2];
   const lo = ds => led && p[0] === a ? a : ds.map(d => p[0] - d).find(z => z > a + rim) ?? a, hi = ds => ds.map(d => q[1] + d).find(z => z < b - rim) ?? b;
@@ -3427,7 +3488,8 @@ function trimmerAt(h, s, beams, house, beamD) {
 const plyMoment = size => Math.max(...[12, 16, 24].map((s, i) => 50 * s / 12 * (CODE_JOIST_SPAN[size] ?? CODE_JOIST_SPAN['2x8'])[i] ** 2 / 8));
 // How many boards the joists beside opening h need on these beam lines: three, or two at 24" spacing or a span up to 8½' (Fig. 10,
 // note 1), checked for the two headers they carry with one board left for its own strip of deck. load = lb at each end of a header.
-// → { plies, load }, or null where no joist is cut, a header has no support on one side, or the boards are too weak
+// At a notch at the house also hung = lb on the hanger of the joists beside it, at the ledger.
+// → { plies, load, hung }, or null where no joist is cut, a header has no support on one side, or the boards are too weak
 function headerFrame(FP, h) {
   const w = h.x1 - h.x0, one = plyMoment(document.getElementById('joistSize')?.value || '2x8'), plies0 = +document.getElementById('beamPlies')?.value || 2;
   const sides = [-1, 1].map(s => trimmerAt(h, s, FP.beamZs, FP.freestanding ? null : FP.z0, (plies0 * 1.5 + 0.25) / 12)), reach = [0, 0];
@@ -3446,15 +3508,19 @@ function headerFrame(FP, h) {
     const most = Math.max(...on.map(([p]) => on.reduce((m, [z, P]) => m + P * (z >= p ? (b - z) * (p - a) : (z - a) * (b - p)) / L, 0)));
     plies = Math.max(plies, FP.spacingIn >= 24 || L <= 8.5 + 1e-6 ? 2 : 3, 1 + Math.ceil(most / one - 1e-6));
   }));
-  return plies <= 3 ? { plies, load } : null;
+  if (plies > 3) return null;
+  if (!h.house) return { plies, load };
+  const hung = Math.max(...sides.map(({ sup: [a, b] }) => (h.z1 < b ? ends[1] * (b - h.z1) / (b - a) : 0) + 50 * (b - a) / 2 * FP.spacingIn / 12));
+  const kind = HANGERS[document.getElementById('joistSize')?.value] || HANGERS['2x8'];
+  return hung <= hangerOf(kind, { n: plies, inset: true }).load && load <= kind.two.load ? { plies, load, hung } : null;
 }
-// The openings framed that way: [{ x0, x1, z0, z1, plies, load }]. Each is tried on the whole framing plan and taken when
+// The openings framed that way: [{ x0, x1, z0, z1, house, plies, load, hung }]. Each is tried on the whole framing plan and taken when
 // the plan is no worse than with beams at its edges.
 let _openForce = null;
 const _openCache = new Map();
 function openingHeaders() {
   if (_openForce) return _openForce;
-  const holes = deckHoles().filter(h => h.x1 - h.x0 <= HEADER_MAX_FT + 1e-6);
+  const holes = [...deckHoles(), ...houseNotches().filter(h => h.z1 - h.z0 <= NOTCH_MAX_FT + 1e-6)].filter(h => h.x1 - h.x0 <= HEADER_MAX_FT + 1e-6);
   if (!holes.length) return holes;
   const v = id => document.getElementById(id)?.value, key = [_deckGeomKey(), ...['joistSize', 'beamDepth', 'beamPlies', 'beamExtra', 'joistOverhang', 'braceJoist', 'kneeBraceSize', 'deckFastener', 'hourlyRate'].map(v),
     JSON.stringify([FRAMING_PRICE_LF, noFootingCells])].join('~');
@@ -3473,8 +3539,9 @@ function openingHeaders() {
       if (i >= 0 && now[i] > was[i] || !_openForce.every(q => { const f = headerFrame(P, q); return f && Object.assign(q, f); })) return;
       const JB = joistBoards(P), own = JB.comp.filter(c => c.trim).flatMap(c => c.boards);
       if (own.some(p => JB.all.some(q => q !== p && Math.abs(q.x - p.x) < jT - 0.01 && Math.min(q.b, p.b) - Math.max(q.a, p.a) > 0.02))) return;
-      const hang = joistHangers(P).filter(j => j.house), half = j => j.n > 1 ? (j.n - 1) * 0.75 + HANGER_HALF.out : HANGER_HALF.inset;
-      if (hang.some(j => j.n > 1 && hang.some(k => k !== j && Math.abs(k.x - j.x) * 12 < half(j) + half(k) + (k.n > 1 ? 1.4 : -0.01)))) return;      // no room at the ledger beside another opening
+      const edges = rimRuns().filter(r => isLedgerRun(r, P)).flatMap(r => [r.x0, r.x1]);
+      const hang = joistHangers(P).filter(j => j.house).map(j => ({ x: j.x, n: j.n, inset: j.n < 2 || wideAtEnd(j, edges) })), bolts = (j, k) => k.n < 2 ? -0.01 : j.inset && k.inset ? 3.4 : 1.4;      // two notches: both ends' fasteners go between
+      if (hang.some(j => j.n > 1 && hang.some(k => k !== j && Math.abs(k.x - j.x) * 12 < hangerHalf(j) + hangerHalf(k) + bolts(j, k)))) return;      // no room at the ledger beside another opening
       use = _openForce; was = now;
     });
   } finally { _openForce = null; _seamForce = seam; _gradeFrame = frame; }
@@ -3483,15 +3550,16 @@ function openingHeaders() {
   return use;
 }
 // What those openings add to the bill besides lumber and hangers (hangerPlan): the nails that hold the boards of
-// a header and of the joists beside it together, as a beam's (Fig. 15), and the boards to set.
+// a header and of the joists beside it together, as a beam's (Fig. 15), and the boards to set. where: "openings".
 function openingBill(comp) {
-  const heads = openingHeaders(), out = { n: heads.length, nails: 0, nailCost: 0, boards: 0 };
+  const heads = openingHeaders(), out = { n: heads.length, nails: 0, nailCost: 0, boards: 0, where: '' }, atHouse = heads.filter(h => h.house).length;
   if (!heads.length) return out;
-  heads.forEach(h => { out.nails += 2 * calcBeamPlyFasteners(h.x1 - h.x0, 2).nails; });
+  out.where = [heads.length > atHouse && 'openings', atHouse && `the notch${atHouse > 1 ? 'es' : ''} at the house`].filter(Boolean).join(' and ');
+  heads.forEach(h => { out.nails += headerSides(h).length * calcBeamPlyFasteners(h.x1 - h.x0, 2).nails; });
   const trims = comp.filter(c => c.trim), first = trims.filter((c, i) => trims.findIndex(q => q.trim.hole === c.trim.hole && q.trim.side === c.trim.side && q.z0w === c.z0w) === i);
   first.forEach(c => { out.nails += calcBeamPlyFasteners(c.z1w - c.z0w, c.trim.n).nails; });
   out.nailCost = out.nails * HW.collatedNail3in;
-  out.boards = 4 * heads.length + trims.length;
+  out.boards = heads.reduce((s, h) => s + 2 * headerSides(h).length, 0) + trims.length;
   return out;
 }
 // The left and right edges a stair leaves by. The outside joist there is doubled (Fig. 40): a second board of
@@ -3629,7 +3697,7 @@ function boardEndSupportJoists(spacingFt, jTft, beamOffsets = [], beamDepthFt = 
   const attached = document.getElementById('deckType')?.value !== 'freestanding';
   // The boards that double or triple the joists beside an opening with headers, where no regular joist stands.
   openingHeaders().forEach((h, hole) => [-1, 1].forEach(s => {
-    const T = h.plies && trimmerAt(h, s, beamsW, attached ? zBase : null, beamDepthFt), has = k => reg.some(j => Math.abs(j.x - trimmerX(h, s, k)) < 0.02 && j.z0w < h.z0 && j.z1w > h.z1);
+    const T = h.plies && trimmerAt(h, s, beamsW, attached ? zBase : null, beamDepthFt), has = k => reg.some(j => Math.abs(j.x - trimmerX(h, s, k)) < 0.02 && goesPast(h, j.z0w, j.z1w));
     if (!T) return;
     for (let k = 0, n = has(2) ? 3 : h.plies; k < n; k++) if (!has(k)) T.runs.forEach(([a, b]) => {
       const x = trimmerX(h, s, k), ledger = attached && a < zBase + 0.02;
@@ -4046,9 +4114,9 @@ function framingPlanAt(overhangIn, keepLines = false, draft = false, jointBeams 
   // ── A beam line under an opening ──────────────────────────────
   // It moves to just beside the opening where the joists still reach: one beam past it instead of two that stop there.
   const seat = 0.25 + (beamPlies * 1.5 + 0.25) / 24;          // clear of a header: the cut joists lie on the beam
-  deckHoles().forEach(h => {
+  [...deckHoles(), ...openingHeaders().filter(h => h.house)].forEach(h => {
     const z = beamZs.find(q => q > h.z0 - seat + 0.01 && q < h.z1 + seat - 0.01), rest = beamZs.filter(q => q !== z);
-    const to = z != null && [h.z0 - seat, h.z1 + seat].sort((p, q) => Math.abs(p - z) - Math.abs(q - z)).find(q => airAt(q) < 0.01 && carriesAll([...rest, q], suppRuns, true));
+    const to = z != null && (h.house ? [h.z1 + seat] : [h.z0 - seat, h.z1 + seat]).sort((p, q) => Math.abs(p - z) - Math.abs(q - z)).find(q => airAt(q) < 0.01 && carriesAll([...rest, q], suppRuns, true));
     if (to) useLines([...rest, to], [...suppRuns]);
   });
 
@@ -4311,7 +4379,7 @@ function compileJoistBoards(joists, beamOffsets, overhangFt, freestanding, lapFt
       if (drop > 0.1) drops.push({ len: +drop.toFixed(3), stock });
     });
     if (edge) run.joints.forEach(at => { if (!(j.doubled && j.doubled(at))) splices.push(memberPieces); });
-    members.push({ len: +cutL.toFixed(2), comp: !!j.comp, trim: !!j.trim, pieces: memberPieces });
+    members.push({ len: +cutL.toFixed(2), comp: !!j.comp, trim: j.trim || false, pieces: memberPieces });
     purchasedLf += run.purchasedLf;
     lumberCost  += run.lumberCost;
     neededLf    += cutL + (run.joints?.length ?? 0) * (edge ? lapFt : lap);
@@ -5469,7 +5537,7 @@ function compileLumberList(o) {
   // would otherwise land between the OC joists on a stepped shape.
   const comps = boardEndSupportJoists(o.spacingFt, 1.5 / 12, layout.beamOffsets, o.beamThicknessFt ?? 0.27);
   const compExtents = comps
-    .map(c => ({ z0: c.z0, z1: c.z1, t0: c.t0, t1: c.t1, comp: true, trim: !!c.trim, open: 1, on: c.trim ? TRIM_ON : plan && plan.beamZs ? onOf({ x: c.x, z0: c.z0w, z1: c.z1w, h0: c.h0, h1: c.h1 }) : undefined }));
+    .map(c => ({ z0: c.z0, z1: c.z1, t0: c.t0, t1: c.t1, comp: true, trim: !c.trim ? false : openingHeaders()[c.trim.hole]?.house ? 'notch' : true, open: 1, on: c.trim ? TRIM_ON : plan && plan.beamZs ? onOf({ x: c.x, z0: c.z0w, z1: c.z1w, h0: c.h0, h1: c.h1 }) : undefined }));
   if (plan && comps.some(c => c.trim)) joistExtents.forEach((j, i) => { const p = plan.joistData[i]; if (j.open) j.doubled = at => trimAtJoint(comps, p.x, p.open, p.z0 + at, lapFt); });
   const joists = compileJoistBoards(
     [...(joistExtents.length ? joistExtents : [{ z0: 0, z1: o.spanH }]), ...compExtents],
@@ -6867,10 +6935,10 @@ function computeRimLength(FP = computeFramingPlan()) {
   const jp = (+document.getElementById('joistSpacing')?.value || 16) / 12;
   let JB = null, posts = null;
   const fits = (L, len) => L.length && [0, ...L.map(b => b.at), len].every((v, i, all) => !i || v - all[i - 1] <= STOCK_LENGTHS[STOCK_LENGTHS.length - 1]);
-  // The doubled headers of an opening: four boards of one length, cut together from the fewest feet of stock.
+  // The doubled headers of an opening: four boards of one length (two at the house), cut together from the fewest feet of stock.
   const size = document.getElementById('joistSize')?.value || '2x8';
   runs.filter(r => r.header).forEach(run => {
-    const buy = run.side === 'bottom' ? optimizePosts(4, run.len, FRAMING_PRICE_LF[size] ?? FRAMING_PER_LF, 0.03, STOCK_LENGTHS) : { lines: [] };
+    const buy = run.alone || run.side === 'bottom' ? optimizePosts(run.alone ? 2 : 4, run.len, FRAMING_PRICE_LF[size] ?? FRAMING_PER_LF, 0.03, STOCK_LENGTHS) : { lines: [] };
     run.pieces = buy.lines.flatMap(l => new Array(l.count).fill(l.stock)); run.joints = []; run.blocks = [];
   });
   runs.forEach(run => {
@@ -6905,7 +6973,8 @@ function computeRimLength(FP = computeFramingPlan()) {
   return { lf: runs.reduce((s, r) => s + r.len * (r.header ? 2 : 1), 0), runs };
 }
 // The rims themselves: whole sides from corner to corner, outer face on the outline. The joists
-// butt against them (rimAt). header: the run is a doubled header at an opening, the joists hang on it.
+// butt against them (rimAt). header: the run is a doubled header at an opening, the joists hang on it. alone: the
+// only one there, at a notch at the house.
 function rimRuns(heads = openingHeaders()) {
   const house = document.getElementById('deckType')?.value === 'freestanding' ? -1 : grid.findIndex(row => row.some(Boolean));
   const runs = [], pn = (r, c) => !!grid[r]?.[c], noRail = new Set(noRailCells.map(nc => `${nc.r},${nc.c}`));
@@ -6917,10 +6986,10 @@ function rimRuns(heads = openingHeaders()) {
           if (start < 0) { start = c; allNoRail = true; }
           if (!noRail.has(`${r},${c}`)) allNoRail = false;
         } else if (start >= 0) {
-          const x0 = start * cellSize, z = (dr === -1 ? r : r + 1) * cellSize, header = heads.some(h => h.x0 === x0 && (dr === -1 ? h.z1 : h.z0) === z);
+          const x0 = start * cellSize, z = (dr === -1 ? r : r + 1) * cellSize, head = heads.find(h => h.x0 === x0 && headerSides(h).some(([at, d]) => d === -dr && at === z)), header = !!head;
           if (header || !allNoRail || (dr === -1 && r === house)) runs.push({ len: (c - start) * cellSize, x0, x1: c * cellSize,
                                       z,                                              // outer face
-                                      side: dr === -1 ? 'top' : 'bottom', header });  // which edge this run caps
+                                      side: dr === -1 ? 'top' : 'bottom', header, ...(head && head.house ? { alone: true } : {}) });  // which edge this run caps
           start = -1;
         }
       }
@@ -7349,7 +7418,7 @@ function calcHardware(sqFt, joists, posts, ledgerLf, freestanding = false, beamS
   // exact board×joist crossings — not lumped in here by weight.)
   // Joists rest ON TOP of dropped beams — hangers only at the ledger face
   // (attached decks, one per joist that reaches it) and at the headers of openings: HG = hangerPlan().
-  const { out: hangers = 0, inset: insetHangers = 0, two: hangers2 = 0, three: hangers3 = 0, screws: hangerScrews = 0, long: hangerLong = 0 } = HG || {};
+  const { out: hangers = 0, inset: insetHangers = 0, two: hangers2 = 0, three: hangers3 = 0, insetTwo: insetHangers2 = 0, insetThree: insetHangers3 = 0, screws: hangerScrews = 0, long: hangerLong = 0 } = HG || {};
   // Rim/band joist → joist ENDS: the band is end-screwed to each joist it caps with
   // RIM_SCREWS_PER_JOIST_END structural screws. The end of a joist that hangs on the ledger
   // has a hanger instead. rimJoistEnds = rimEnds(), the ends the 3D draws them at. 3" structural
@@ -7406,7 +7475,7 @@ function calcHardware(sqFt, joists, posts, ledgerLf, freestanding = false, beamS
                bases * HW.postBase + ledgerBolts * ledgerEa +
                boltCost + capCost + hurricaneTies * HW.hurricaneTie +
                lapNailCost + lateralCost + flashingCost + tieNailCost + toeNails * HW.toeNail;
-  return { beamJoints, toeNails, joint: { way: JW.way, hours: beamJoints * JW.hr, label: JW.way === 'tie' ? `${beamJoints} hurricane ties` : `toe-nailing ${beamJoints} joist bearings` }, hangers, insetHangers, hangers2, hangers3, hangerScrews, hangerLong, hangerKind: HG && HG.kind, bases, ledgerBolts, ledgerEa, ledgerLabel, throughBolts, spliceBolts, boltSpec, boltCost,
+  return { beamJoints, toeNails, joint: { way: JW.way, hours: beamJoints * JW.hr, label: JW.way === 'tie' ? `${beamJoints} hurricane ties` : `toe-nailing ${beamJoints} joist bearings` }, hangers, insetHangers, hangers2, hangers3, insetHangers2, insetHangers3, hangerScrews, hangerLong, hangerKind: HG && HG.kind, bases, ledgerBolts, ledgerEa, ledgerLabel, throughBolts, spliceBolts, boltSpec, boltCost,
            postCaps, postCapScrews, capCost, useCaps,
            rimJoistEnds, rimScrews, rimScrewCost,
            hurricaneTies, tieNails, tieNailCost, joistLaps, lapNails, lapNailCost,
@@ -8433,7 +8502,7 @@ function buildCutSheet(LUMBER, F, joistSize, beamDepth, beamPlies, postLenFt, po
   _members.forEach(m => {
     const pos = m.comp ? _bpC[_ci++] : _bpJ[_fi++];
     const mb = [];
-    m.pieces.forEach(p => { const b = { id: '', cutLen: p.cutLen, n: ensure(joistSize, p.stock), note: p.splice ? 'splice board, inside the edge joist' : m.trim ? 'beside an opening, nailed to the joist there' : m.comp ? 'board-end joist' : '' }; joists.push(b); if (!p.splice) mb.push(b); });
+    m.pieces.forEach(p => { const b = { id: '', cutLen: p.cutLen, n: ensure(joistSize, p.stock), note: p.splice ? 'splice board, inside the edge joist' : m.trim ? `beside ${m.trim === 'notch' ? 'the notch at the house' : 'an opening'}, nailed to the joist there` : m.comp ? 'board-end joist' : '' }; joists.push(b); if (!p.splice) mb.push(b); });
     if (pos) placedJoists.push({ x: pos.x, z0: pos.z0, z1: pos.z1, comp: !!m.comp, _b: mb });
   });
   // Beams — one board per ply per piece, collected per beam line.
@@ -8591,7 +8660,7 @@ function buildCutSheetPlanSVG(P) {
       e.push(`<text x="${x.toFixed(1)}" y="${my.toFixed(1)}" class="cd-jlab" fill="${col}" transform="rotate(-90 ${x.toFixed(1)} ${my.toFixed(1)})">${id}</text>`);
     });
   });
-  (P.headers || []).forEach(h => [[h.z0, -1], [h.z1, 1]].forEach(([z, d]) => {   // the two boards of a header at an opening
+  (P.headers || []).forEach(h => headerSides(h).forEach(([z, d]) => {   // the two boards of a header at an opening
     [0.0625, 0.1875].forEach(t => e.push(`<line x1="${X(h.x0).toFixed(1)}" y1="${Y(z + d * t).toFixed(1)}" x2="${X(h.x1).toFixed(1)}" y2="${Y(z + d * t).toFixed(1)}" class="cd-head"/>`));
     e.push(`<text x="${X((h.x0 + h.x1) / 2).toFixed(1)}" y="${(Y(z) - d * 5 + 2).toFixed(1)}" class="cd-hlab">2 × ${fmtTape(h.x1 - h.x0)}</text>`);
   }));
@@ -8758,7 +8827,7 @@ function render() {
     compJoists: boardEndSupportJoists(FPLAN.spacingFt, 1.5 / 12,
         FPLAN.beamZs.map(bz => bz - FPLAN.z0), (beamPlies * 1.5 + 0.25) / 12)
       .map(c => ({ x: +(c.x - FPLAN.x0).toFixed(3), z0: +(c.z0 + c.t0).toFixed(3), z1: +(c.z1 - c.t1).toFixed(3) })),
-    headers: openingHeaders().map(h => ({ x0: h.x0 - FPLAN.x0, x1: h.x1 - FPLAN.x0, z0: h.z0 - FPLAN.z0, z1: h.z1 - FPLAN.z0 })),   // two boards at z0 and two at z1
+    headers: openingHeaders().map(h => ({ x0: h.x0 - FPLAN.x0, x1: h.x1 - FPLAN.x0, z0: h.z0 - FPLAN.z0, z1: h.z1 - FPLAN.z0, ...(h.house ? { house: true } : {}) })),   // two boards at each of headerSides
   };
 
   const species = SPECIES[spIdx];
@@ -8865,7 +8934,7 @@ function render() {
   const { req: hiddenBraceReq, buy: hiddenBraceBuy, lf: hiddenBraceLf, tooLong: hiddenBraceTooLong, cost: hiddenBraceCost,
           screws: hiddenBraceScrews, screwCost: hiddenBraceScrewCost } = hiddenBraceBill(FPLAN, DF.sideClip, maxPostHtFt);
 
-  const H = calcHardware(sqFt, F.joists, posts, spanW, freestanding, beamSplices, fieldJoistBoards, needsPostBase, joistTies(FPLAN, joistBoards(FPLAN)).length, postWidthIn, beamThickIn, beamPlies,
+  const H = calcHardware(sqFt, F.joists, posts, FPLAN ? ledgerFt(FPLAN) : spanW, freestanding, beamSplices, fieldJoistBoards, needsPostBase, joistTies(FPLAN, joistBoards(FPLAN)).length, postWidthIn, beamThickIn, beamPlies,
     freestanding ? null : { count: LEDGER.count, priceEa: LEDGER.priceEa, label: 'Ledger fasteners — ' + LEDGER.label },
     { count: LATERAL.tieCount, priceEa: LATERAL.tieEa, label: LATERAL.tieLabel }, FPLAN ? rimEnds(FPLAN, joistBoards(FPLAN), RIM) : 0, HANG);
   // Built-up beam ply fastening (Fairfax Fig. 15) — total length of all beam lines
@@ -9177,6 +9246,8 @@ function render() {
   _hwAdd('hangers',      hwPacks('hw.joistHanger'),      H.hangers,              HW.joistHanger);
   if (H.hangers2) _hwAdd('hangers2', hwPacks('hw.joistHanger2'), H.hangers2, HW.joistHanger2);
   if (H.hangers3) _hwAdd('hangers3', hwPacks('hw.joistHanger3'), H.hangers3, HW.joistHanger3);
+  if (H.insetHangers2) _hwAdd('insetHangers2', hwPacks(H.hangerKind.insetTwo.id), H.insetHangers2, pb(H.hangerKind.insetTwo.id));
+  if (H.insetHangers3) _hwAdd('insetHangers3', hwPacks(H.hangerKind.insetThree.id), H.insetHangers3, pb(H.hangerKind.insetThree.id));
   if (H.insetHangers) _hwAdd('insetHangers', hwPacks(H.hangerKind.inset.id), H.insetHangers, pb(H.hangerKind.inset.id));
   _hwAdd('sdScrew25',    hwPacks('hw.sdScrew25'),        H.hangerLong,           pb('hw.sdScrew25'));
   _hwAdd('postBase',     hwPacks('hw.postBase'),         H.bases,                HW.postBase);
@@ -9384,13 +9455,16 @@ function render() {
   const _nailBuy = () => HWPACK.nails   ? { cost: 0, lines: [], pooled: '3″ nail' }    : null;
   addBom(`Deck-board fasteners — ${DF.label} (${DF.perJoist}/joist)`, DF.count, 'pcs', DF.price, HWPACK.deckFast);
   if (DF.edge) addBom(`Border, breaker + ripped boards — ${DF.edge.label} (${DF.edge.perJoist}/joist)`, DF.edgeCount, 'pcs', DF.edge.price, HWPACK.deckFastEdge);
-  const onHeads = HANG.list.some(j => !j.house && !j.dx), hangAt = [HANG.house.length && 'at the ledger', onHeads && 'on the headers at openings'].filter(Boolean).join(' and ');
+  const wideInset = H.insetHangers2 + H.insetHangers3, insetOnes = { list: HANG.list.filter(j => j.n < 2) };
+  const onHeads = HANG.list.some(j => !j.house && !j.dx), hangAt = [HANG.house.length && 'at the ledger', onHeads && (OPEN.where === 'the notch at the house' ? 'on the header at the notch there' : `on the headers at ${OPEN.where}`)].filter(Boolean).join(' and ');
   if (H.hangers)      addBom(`Joist hangers (Simpson ${H.hangerKind.out.name}, ${hangAt})`, H.hangers, 'pcs', HW.joistHanger, HWPACK.hangers);
-  if (H.insetHangers) addBom(`Inset joist hangers, flanges turned in (Simpson ${H.hangerKind.inset.name} — ${insetWhere(HANG)})`, H.insetHangers, 'pcs', pb(H.hangerKind.inset.id), HWPACK.insetHangers);
+  if (H.insetHangers) addBom(`Inset joist hangers, flanges turned in (Simpson ${H.hangerKind.inset.name} — ${insetWhere(insetOnes)})`, H.insetHangers, 'pcs', pb(H.hangerKind.inset.id), HWPACK.insetHangers);
+  if (H.insetHangers2) addBom(`Double inset joist hangers, flanges turned in (Simpson ${H.hangerKind.insetTwo.name} — the doubled joists beside the notch, at the ledger’s ends)`, H.insetHangers2, 'pcs', pb(H.hangerKind.insetTwo.id), HWPACK.insetHangers2);
+  if (H.insetHangers3) addBom(`Triple inset joist hangers, flanges turned in (Simpson ${H.hangerKind.insetThree.name} — the tripled joists beside the notch, at the ledger’s ends)`, H.insetHangers3, 'pcs', pb(H.hangerKind.insetThree.id), HWPACK.insetHangers3);
   if (H.hangers2)     addBom(`Double joist hangers (Simpson ${H.hangerKind.two.name} — ends of the headers, doubled joists)`, H.hangers2, 'pcs', HW.joistHanger2, HWPACK.hangers2);
   if (H.hangers3)     addBom(`Triple joist hangers (Simpson ${H.hangerKind.three.name} — tripled joists)`, H.hangers3, 'pcs', HW.joistHanger3, HWPACK.hangers3);
   if (H.hangerScrews) addBom(`Joist-hanger screws (SD #9 × 1½&Prime;, into the ${OPEN.n ? 'board it hangs on' : 'ledger'}; inset ones into the joist too)`, H.hangerScrews, 'pcs', SD_SCREW_EA, _sdBuy());
-  if (H.hangerLong)   addBom(OPEN.n ? 'Joist-hanger screws (SD #9 × 2½&Prime;, through each joist into the board it hangs on)' : `Joist-hanger screws (SD #9 × 2½&Prime;, ${H.hangerKind.out.jst} through each joist into the ledger)`, H.hangerLong, 'pcs', pb('hw.sdScrew25'), HWPACK.sdScrew25);
+  if (H.hangerLong)   addBom(OPEN.n ? `Joist-hanger screws (SD #9 × 2½&Prime;, through each joist into the board it hangs on${wideInset ? '; all of the double and triple inset ones' : ''})` : `Joist-hanger screws (SD #9 × 2½&Prime;, ${H.hangerKind.out.jst} through each joist into the ledger)`, H.hangerLong, 'pcs', pb('hw.sdScrew25'), HWPACK.sdScrew25);
   if (H.bases)       addBom('Post bases (ABA66Z)', H.bases, 'pcs', HW.postBase, HWPACK.postBase);
   if (H.ledgerBolts) addBom(H.ledgerLabel, H.ledgerBolts, 'pcs', H.ledgerEa);
   if (H.throughBolts) {
@@ -9420,9 +9494,9 @@ function render() {
   if (H.lapNails) addBom('Collated 3&Prime; framing nails (joist lap splices, gunned)', H.lapNails, 'nails', HW.collatedNail3in, _nailBuy());
   // Built-up beam ply fastening (Fig. 15) — collated 3" nails, both faces on 3-ply
   if (BPF.nails) addBom(`Collated 3&Prime; framing nails (beam plies, 2 rows @ ${BEAM_PLY_SPACING_IN}&Prime; o.c.${BPF.faces > 1 ? ', both faces' : ''})`, BPF.nails, 'nails', HW.collatedNail3in, _nailBuy());
-  if (OPEN.nails) addBom(`Collated 3&Prime; framing nails (headers and joists beside openings, 2 rows @ ${BEAM_PLY_SPACING_IN}&Prime; o.c.)`, OPEN.nails, 'nails', HW.collatedNail3in, _nailBuy());
+  if (OPEN.nails) addBom(`Collated 3&Prime; framing nails (headers and joists beside ${OPEN.where}, 2 rows @ ${BEAM_PLY_SPACING_IN}&Prime; o.c.)`, OPEN.nails, 'nails', HW.collatedNail3in, _nailBuy());
   // Combined whole-pack purchase for the pooled 3" nails (the use-lines above show $0).
-  if (HWPACK.nails) addBom(`Collated 3&Prime; framing nails — combined purchase (joist laps + beam plies${OPEN.nails ? ' + openings' : ''})`, _nails, 'nails', HW.collatedNail3in, HWPACK.nails);
+  if (HWPACK.nails) addBom(`Collated 3&Prime; framing nails — combined purchase (joist laps + beam plies${OPEN.nails ? ` + ${OPEN.where}` : ''})`, _nails, 'nails', HW.collatedNail3in, HWPACK.nails);
   // Breaker blocking: added PT #2 (past cut-offs) + the screws fastening it to joists
   if (BLOCKING) BLOCKING.buys.forEach(b => Object.keys(b.byLen).map(Number).sort((p, q) => q - p).forEach(L =>
     addBom(`Blocking (${b.size} PT #2) — ${L}&prime;`, b.byLen[L], 'pcs', stockBoardPrice(FRAMING_PRICE_LF[b.size] ?? FRAMING_PER_LF, L))));
@@ -9560,10 +9634,14 @@ function render() {
     : '';
   const rimJoints = BLOCKING ? computeRimLength(FPLAN).runs.filter(r => !isLedgerRun(r, FPLAN)).reduce((n, r) => n + (r.joints || []).length, 0) : 0;
   // The joists cut by an opening: what carries them (openingHeaders).
-  const OH3 = openingHeaders(), openPlies = [...new Set(OH3.map(h => h.plies === 3 ? 'tripled' : 'doubled'))].join(' or ');
+  const OH3 = openingHeaders(), openPlies = [...new Set(OH3.filter(h => !h.house).map(h => h.plies === 3 ? 'tripled' : 'doubled'))].join(' or ');
   const crossed = deckHoles().filter(h => FPLAN.lines.some(l => l.z > h.z0 + 0.01 && l.z < h.z1 - 0.01 && l.x0 < h.x0 - 0.01 && l.x1 > h.x1 + 0.01)).length;
-  const openMsg = [OPEN.n ? `the joists cut by ${OPEN.n === 1 ? 'the opening' : `${OPEN.n} openings`} hang on two-board headers between ${openPlies} joists (Fairfax Fig. 10)`
-    + ` · each hanger of a header has to carry ${Math.ceil(Math.max(0, ...OH3.map(h => h.load)) / 10) * 10} lb (${HANG.kind.two.name}: ${HANG.kind.two.load.toLocaleString('en-US')} lb)`
+  const NOTCH3 = OH3.filter(h => h.house), nIn = OH3.length - NOTCH3.length, tens = v => (Math.ceil(v / 10) * 10).toLocaleString('en-US'), worst = NOTCH3.length ? NOTCH3.reduce((a, b) => b.hung > a.hung ? b : a) : null;
+  const ledgerHang = worst && hangerOf(HANG.kind, { n: worst.plies, inset: true });
+  const openMsg = [worst ? `the joists cut by the ${NOTCH3.length === 1 ? 'notch' : `${NOTCH3.length} notches`} at the house hang on ${NOTCH3.length === 1 ? 'a two-board header' : 'two-board headers'} ${fmtFtIn(Math.max(...NOTCH3.map(h => h.z1 - h.z0)))} from the house, between ${[...new Set(NOTCH3.map(h => h.plies === 3 ? 'tripled' : 'doubled'))].join(' or ')} joists that hang on the ledger (Fairfax Fig. 10: at most 6′ wide and 3′ from the house)`
+    + ` · each hanger of the header has to carry ${tens(Math.max(...NOTCH3.map(h => h.load)))} lb (${HANG.kind.two.name}: ${HANG.kind.two.load.toLocaleString('en-US')} lb), those at the ledger ${tens(worst.hung)} lb (${ledgerHang.name}: ${ledgerHang.load.toLocaleString('en-US')} lb)` : '',
+    nIn ? `the joists cut by ${nIn === 1 ? 'the opening' : `${nIn} openings`} hang on two-board headers between ${openPlies} joists (Fairfax Fig. 10)`
+    + ` · each hanger of a header has to carry ${Math.ceil(Math.max(0, ...OH3.filter(h => !h.house).map(h => h.load)) / 10) * 10} lb (${HANG.kind.two.name}: ${HANG.kind.two.load.toLocaleString('en-US')} lb)`
     + ' · Fig. 10 draws this for a projection within 3′ of the house, so get the county&#39;s OK before building' : '',
     crossed ? `a beam runs across ${crossed === 1 ? 'an opening' : `${crossed} openings`}: the deck beside it is too narrow for a beam of its own. For a tree, make the opening shorter or the deck beside it 3′ wide` : ''].filter(Boolean).join(' · ');
   const longJoist = past ? Math.max(...joistExtentsTrue.map(j => j.z1 - j.z0)) : spanH;      // openings cut joists shorter than the deck
@@ -9810,7 +9888,7 @@ function render() {
       ${cRow('Beam ends', beamOhOk ? '✓ overhang ≤ ¼ of the beam span, 2+ posts on every beam' : `⚠ ${FPLAN.beamOverhangBad} beam line${FPLAN.beamOverhangBad === 1 ? '' : 's'} past the ¼-span overhang or on one post`, beamOhOk)}
       ${cRow('Decking → joist spacing', deckSpaceMsg, deckSpaceOk)}
       ${cRow('Joist overhang', ohMsg, ohOk)}
-      ${openMsg ? cRow('Openings', openMsg) : ''}
+      ${openMsg ? cRow('Openings', openMsg, OH3.every(h => h.load <= HANG.kind.two.load && (!h.house || h.hung <= hangerOf(HANG.kind, { n: h.plies, inset: true }).load))) : ''}
       ${rimJoints ? cRow('Outside board joints', `${rimJoints} joint${rimJoints === 1 ? '' : 's'}, ${BLOCKING.rim} with an upright block tight behind, between two joists · ${RIM_BLOCK_SCREWS / 2} screws from each board into it`, BLOCKING.rim >= rimJoints) : ''}
       ${cRow('Joists to beams', (H.toeNails ? `three 8d threaded toe-nails at each bearing, two on one side, one on the other (American Wood Council guide p. 9, Fig. 6 option 1)${beamPlies < 2 ? ' · ⚠ a one-board beam needs a metal connector' : ''} · Fairfax Fig. 12 draws a metal connector here, so get the county&#39;s OK before building` : 'a hurricane tie at each bearing (Fairfax Fig. 12)'), !H.toeNails || beamPlies >= 2)}
       ${cRow('Ledger fasteners', ledgerMsg, ledgerOk)}
@@ -9824,9 +9902,9 @@ function render() {
     <div style="font-size:11px;color:var(--muted);margin:0 0 8px 2px"><b>Check on site or with the county</b> (not worked out here): ${nearHouse ? 'footings within 5′ of the house must go as deep as the house footing · ' : ''}house band board and siding at the ledger · existing glass near the deck or stairs (safety glazing) · one outdoor receptacle and a light on every stair · call 811 before digging. Boards are laid out with ⅛&Prime; gaps; wood installed wet goes down tight and shrinks to that gap, and composite follows its maker. The guide doesn’t cover hot tubs, planters, built-in seats, privacy screens or stacked decks that share posts. This is a check against the county’s typical details, not a permit approval.</div>
 
     <div class="section-title">Framing Lumber (${(F.totalLf || 0) + Math.round(jL.spliceLapLf || 0)} lf) <small style="font-weight:400;color:var(--muted)">— PT, No. 2 grade (SP #2) · bounding box ${spanW}'×${spanH}'</small></div>
-    ${subline(`Rim joists (${rimSize}${OPEN.n ? ' · incl. two-board headers at openings' : ''})`, `${F.rimLf} lf`)}
+    ${subline(`Rim joists (${rimSize}${OPEN.n ? ' · incl. ' + (OPEN.where === 'the notch at the house' ? 'the two-board header' : 'two-board headers') + ' at ' + OPEN.where : ''})`, `${F.rimLf} lf`)}
     ${subline(`Joists (${F.joists} × ${joistSize} @ ${spacing}" OC · ${fmtFtIn(maxJoistSpan)} span${joistLfActual !== null ? ' · cut to deck shape' : ''})`, `${(F.joistLf + (jL.spliceLapLf || 0)).toFixed(0)} lf total${jL.spliceLapLf > 0.05 ? ` · incl. ${jL.spliceLapLf.toFixed(1)} lf splice overlap` : ''}`)}
-    ${F.compJoists > 0 ? subline(`Board-support joists (${F.compJoists} × ${joistSize} · ${[seamPlan().mode === 'joists' && 'doubled under each side-border seam', compJoists3d.some(c => !c.seam && !c.trim) && 'at steps', compJoists3d.some(c => c.trim) && 'beside openings'].filter(Boolean).join(', and ')})`, `${F.compJoistLf} lf`) : ''}
+    ${F.compJoists > 0 ? subline(`Board-support joists (${F.compJoists} × ${joistSize} · ${[seamPlan().mode === 'joists' && 'doubled under each side-border seam', compJoists3d.some(c => !c.seam && !c.trim) && 'at steps', compJoists3d.some(c => c.trim) && `beside ${OPEN.where}`].filter(Boolean).join(', and ')})`, `${F.compJoistLf} lf`) : ''}
     ${(() => { const S = seamPlan(); return S.mode === 'blocks' && BLOCKING && BLOCKING.seam ? subline(`Deck-board ends at the side borders: ${BLOCKING.seam} flat ${S.size} blocks side by side, end to end, instead of ${S.nJoists} more joists`, `saves ${usd(S.other - S.cost)}, time to fit the blocks not counted`) : ''; })()}
     ${subline(`Beam${F.beamCount > 1 ? 's' : ''} (${F.beamCount} × ${beamPlies}-ply ${beamDepth})`, `${F.beamLf} lf`)}
     ${subline(`Posts (${postSizeReq} × ${footingType === 'pad' ? `${Math.round(postBuryFt * 12)}&Prime; buried + ${aboveSpan}' above the concrete` : `${beamTopSpan}' to beam top`}${postSlopeVaries ? ' · sloped' : ''} ×${posts} · ${(postBuy.lines || []).map(l => `${l.count}×${l.stock}'${l.perBoard > 1 ? ` (${l.perBoard} cut/bd)` : ''}`).join(' + ') || `${postBuy.boards} × ${postBuy.stock}'`} stock)`, `${F.postLf} lf`)}
@@ -9932,8 +10010,8 @@ function render() {
     <div class="section-title">Hardware &amp; Fasteners</div>
     ${subline(`Deck-board fasteners — ${DF.label}`, `${DF.count} pcs`)}
     ${DF.edge ? subline(`Border, breaker + ripped boards — ${DF.edge.label}`, `${DF.edgeCount} pcs`) : ''}
-    ${H.hangers2 ? subline(`Double joist hangers (${H.hangerKind.two.name}, ends of the headers, doubled joists)`, H.hangers2) : ''}${H.hangers3 ? subline(`Triple joist hangers (${H.hangerKind.three.name}, tripled joists)`, H.hangers3) : ''}${OPEN.nails ? subline(`Headers and joists beside openings — collated 3&Prime; nails, 2 rows @ ${BEAM_PLY_SPACING_IN}&Prime; o.c.`, `${OPEN.nails} nails`) : ''}
-    ${HANG.list.length ? subline(`Joist hangers (${H.hangerKind.out.name}, ${hangAt})`, H.hangers) + (H.insetHangers ? subline(`Inset joist hangers (${H.hangerKind.inset.name}, ${insetWhere(HANG)})`, H.insetHangers) : '') + subline('Joist-hanger screws (SD #9)', `${H.hangerScrews} × 1½&Prime; + ${H.hangerLong} × 2½&Prime;`)
+    ${H.hangers2 ? subline(`Double joist hangers (${H.hangerKind.two.name}, ends of the headers, doubled joists)`, H.hangers2) : ''}${H.hangers3 ? subline(`Triple joist hangers (${H.hangerKind.three.name}, tripled joists)`, H.hangers3) : ''}${H.insetHangers2 ? subline(`Double inset joist hangers (${H.hangerKind.insetTwo.name}, beside the notch at the house)`, H.insetHangers2) : ''}${H.insetHangers3 ? subline(`Triple inset joist hangers (${H.hangerKind.insetThree.name}, beside the notch at the house)`, H.insetHangers3) : ''}${OPEN.nails ? subline(`Headers and joists beside ${OPEN.where} — collated 3&Prime; nails, 2 rows @ ${BEAM_PLY_SPACING_IN}&Prime; o.c.`, `${OPEN.nails} nails`) : ''}
+    ${HANG.list.length ? subline(`Joist hangers (${H.hangerKind.out.name}, ${hangAt})`, H.hangers) + (H.insetHangers ? subline(`Inset joist hangers (${H.hangerKind.inset.name}, ${insetWhere(insetOnes)})`, H.insetHangers) : '') + subline('Joist-hanger screws (SD #9)', `${H.hangerScrews} × 1½&Prime; + ${H.hangerLong} × 2½&Prime;`)
       : `<div class="subline"><span style="color:var(--muted);font-size:11px">No joist hangers — joists bear on beams</span></div>`}
     ${H.rimScrews ? subline(`Rim-to-joist screws (#10 × 3&Prime; — ${RIM_SCREWS_PER_JOIST_END}/joist end × ${H.rimJoistEnds} ${freestanding ? 'ends, both' : 'outer'} ends)`, `${H.rimScrews} pcs &nbsp;·&nbsp; pooled into the 3&Prime; screw purchase`) : ''}
     ${H.bases ? subline('Post bases (ABA66Z)', H.bases)
@@ -11876,7 +11954,7 @@ function buildEngineeringPlanSVG() {
   }
   // The headers at openings: two boards each, with their length.
   if (useBp) (bp.headers || []).forEach(h => {
-    [[h.z0, -1], [h.z1, 1]].forEach(([z, s]) => [0.0625, 0.1875].forEach(t => L(ox + h.x0*sc, oy + (z + s*t)*sc, ox + h.x1*sc, oy + (z + s*t)*sc, 'head')));
+    headerSides(h).forEach(([z, s]) => [0.0625, 0.1875].forEach(t => L(ox + h.x0*sc, oy + (z + s*t)*sc, ox + h.x1*sc, oy + (z + s*t)*sc, 'head')));
     // a label wider than its opening goes just past the header at the back
     T(ox + (h.x0 + h.x1)/2*sc, (h.x1 - h.x0)*sc > 80 && (h.z1 - h.z0)*sc > 12 ? oy + (h.z0 + h.z1)/2*sc + 3 : oy + (h.z1 + 0.25)*sc + 10, `2-ply header ${ftin(h.x1 - h.x0)}`, 'dts bk');
   });
@@ -11893,10 +11971,11 @@ function buildEngineeringPlanSVG() {
     L(ox + s.x0*sc, oy + s.z*sc, ox + s.x1*sc, oy + s.z*sc, 'beam');
     T(ox + s.x0*sc + 8, oy + s.z*sc - 3, `B${++beamNo}`, 'dts');
   });
-  if (!d.freestanding) {                             // ledger along the painted top row
-    let j0 = -1, j1 = -1;
-    for (let j = 0; j < nCols; j++) if (on(0, j)) { if (j0 < 0) j0 = j; j1 = j; }
-    if (j0 >= 0) L(ox + j0*cz*sc, oy, ox + (j1 + 1)*cz*sc, oy, 'ledger');
+  if (!d.freestanding) {                             // ledger along the painted top row, open at a notch
+    for (let j = 0, j0 = -1; j <= nCols; j++) {
+      if (j < nCols && on(0, j)) { if (j0 < 0) j0 = j; }
+      else if (j0 >= 0) { L(ox + j0*cz*sc, oy, ox + j*cz*sc, oy, 'ledger'); j0 = -1; }
+    }
   }
 
   // Posts + footings — the 3D's actual per-row post positions when available,
@@ -12967,14 +13046,14 @@ function init3D() {
     const solid = (polys, depth) => new THREE.ExtrudeGeometry(polys.map(p => new THREE.Shape(p.map(([x, y]) => new THREE.Vector2(x, y)))), { depth, bevelEnabled: false });
     const put = (g, x, z, turn, part) => { const m = new THREE.Mesh(g, hwMat); m.position.set(x, yb, z); m.rotation.y = turn; m.userData.part = part; scene.add(m); };
     HG.list.forEach(({ x, z, n: plies, dx, dz, inset }) => {
-      const k = HG.kind[inset ? 'inset' : ['out', 'two', 'three'][plies - 1]], w = plies * jT / 2, turn = Math.atan2(dx, dz), h = Math.min(k.h * i, jH), g = geo[k.name] = geo[k.name] || {
+      const k = hangerOf(HG.kind, { n: plies, inset }), w = plies * jT / 2, turn = Math.atan2(dx, dz), h = Math.min(k.h * i, jH), g = geo[k.name] = geo[k.name] || {
         cup: solid([[[-w - t, h], [-w - t, -t], [w + t, -t], [w + t, h], [w, h], [w, 0], [-w, 0], [-w, h]]], 1.75 * i),
         flanges: inset ? null : solid([-1, 1].map(s => [[s * w, 0], [s * (w + 1.06 * i), 0], [s * (w + 1.06 * i), h], [s * w, h]]), t) };
       put(g.cup, x, z, turn, 'hanger');
       if (g.flanges) put(g.flanges, x, z, turn, 'hangerFlange');
       const head = (a, y, b, ax) => heads.push([x + a * dz + b * dx, y, z + b * dz - a * dx, dx ? (ax === 'z' ? 'x' : 'z') : ax]);     // a = across, b = along the joist
       [-1, 1].forEach(s => {                                     // half of its screws on each side; an inset one's in the ledger are behind the joist
-        for (let n = 0, m = k.led / 2; n < m; n++) head(s * (inset ? 0.4 * i : w + 0.6 * i), yb + h * (n + 0.6) / (m + 0.2), inset ? 0 : t + 0.004, 'z');
+        for (let n = 0, m = k.led / 2; n < m; n++) head(s * (inset ? w - 0.35 * i : w + 0.6 * i), yb + h * (n + 0.6) / (m + 0.2), inset ? 0 : t + 0.004, 'z');
         for (let n = 0, m = k.jst / 2; n < m; n++) head(s * (w + t + 0.003), yb + h * (n + 0.75) / (m + 0.5), (n % 2 ? 1.25 : 0.75) * i, 'x');
       });
     });
@@ -13108,7 +13187,7 @@ function init3D() {
       drawJoist(cj);
       // Labels mirror the field joists: total length on top, clear span (between
       // its bearing beams) below — plus a board-end tag so it's identifiable.
-      addLabel(`${cj.trim ? 'opening' : cj.seam ? 'border-support' : 'board-end'} joist ${ftInTxt(cb - ca)}`, cj.x, jY + jH / 2 + 0.08,
+      addLabel(`${cj.trim ? (openingHeaders()[cj.trim.hole]?.house ? 'notch' : 'opening') : cj.seam ? 'border-support' : 'board-end'} joist ${ftInTxt(cb - ca)}`, cj.x, jY + jH / 2 + 0.08,
                (cj.z0w + cj.z1w) / 2, '#d8b878');
       const sup = cj.bearings.slice().sort((a, b) => a - b);
       for (let i = 0; i < sup.length - 1; i++) {
