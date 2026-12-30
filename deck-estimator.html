@@ -180,6 +180,15 @@
   .tool[aria-pressed="true"] .ti { background:var(--tc); color:var(--tool-ink); }
 
   .studio-main { min-width:0; display:flex; flex-direction:column; gap:.65rem; }
+  /* live 3D view: beside the drawing where there is room, else under it */
+  .live3d { grid-column:2; min-width:0; display:flex; flex-direction:column; gap:.65rem; }
+  .live-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.4rem 1rem; min-height:34px; }
+  .live-title { font-size:.9rem; font-weight:600; }
+  .live-view { position:relative; flex:1 1 auto; height:380px; min-height:0; display:flex; flex-direction:column; border:1px solid var(--border); border-radius:9px; overflow:hidden; background:var(--scene-bg); }
+  .live-msg { display:none; margin:auto; padding:1rem; color:var(--muted); font-size:.88rem; text-align:center; }
+  .live-view.off #canvas3d { visibility:hidden; position:absolute; } .live-view.off .live-msg { display:block; }
+  @media (min-width:1100px) { .studio { grid-template-columns:172px minmax(0, 1.3fr) minmax(320px, 1fr); } .live3d { grid-column:3; } .live-view { height:auto; } }
+  @media (pointer:coarse) { .live-view #canvas3d { pointer-events:none; } }   /* a finger scrolls the page; a tap opens the big view */
   .draw-bar { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem 1.1rem; }
   .bar-item { display:flex; align-items:center; gap:.45rem; }
   .bar-item input[type=number] { width:58px; min-height:32px; padding:.2rem .4rem; font-size:.82rem; text-align:center; }
@@ -585,6 +594,7 @@
     .proj { order:2; margin-top:1rem; padding-top:.9rem; border-top:1px solid var(--border); }
     #layoutStatus { order:3; text-align:left; }
     .studio { grid-template-columns:minmax(0, 1fr); gap:.8rem; }
+    .live3d { grid-column:1; } .live-view { height:min(44vh, 320px); }
     .draw-bar { gap:.6rem 1rem; } .draw-bar .spacer { display:none; }
     .draw-bar > .btn-group:first-child { order:-2; } #clearBtn { order:-1; margin-left:auto; }
     .draw-foot { gap:.7rem; }
@@ -741,7 +751,7 @@
       try { localStorage.setItem('deckEstimatorTheme', t); } catch(e){}
       sync();
       var m = document.getElementById('modal3d');
-      if (m && m.classList.contains('open') && typeof init3D === 'function') { try { init3D(); } catch(e){} }
+      if (m && m.classList.contains('open') && typeof init3D === 'function') { try { init3D(); } catch(e){} } else if (window.liveSoon) liveSoon();
     }); });
     sync();
   } catch(e){}
@@ -843,6 +853,18 @@
               <button class="tbtn" id="zoomFit" title="Fit the deck in view"><svg class="ic" aria-hidden="true"><use href="#i-fit"/></svg>Fit</button>
             </div>
           </div>
+        </div>
+
+        <div class="live3d" id="live3d">
+          <div class="live-head"><span class="live-title">Live 3D view</span>
+            <div class="btn-group">
+              <button class="tbtn" data-live="top" title="Look from above">Top</button>
+              <button class="tbtn" data-live="side" title="Look at the whole deck from the side">Side</button>
+              <button class="tbtn" data-live="under" title="Look from below">Under</button>
+              <button class="tbtn" data-live="full" title="Open the big 3D view (R)">Full view</button>
+            </div>
+          </div>
+          <div class="live-view off" id="liveView" title="Drag to pan, right-drag to rotate, scroll to move in and out, hold Shift for finer moves"><div class="live-msg" id="liveMsg">Draw a deck to see it here.</div></div>
         </div>
       </div>
     </div>
@@ -9103,6 +9125,7 @@ function quoteDeck(swap) {
   }
 }
 function render() {
+  if (!_quoteOnly) window.liveSoon?.();
   const { sqFt, spanW, spanH } = getGridStats();
   const report = document.getElementById('report');
 
@@ -11199,6 +11222,7 @@ function captureLayout() {
     controls };
 }
 function applyLayout(st) {
+  window._moved3d = false;   // another deck: the 3D view frames it afresh
   if (!st || !Array.isArray(st.cells)) return false;
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) grid[r][c] = false;
   st.cells.forEach(([r, c]) => { if (grid[r] && c >= 0 && c < COLS) grid[r][c] = true; });
@@ -12205,6 +12229,7 @@ function _applyLabelCat(cat, on) {
   _labelCatVis[cat] = on;
   const g = window._labelGroup3d;
   if (g) g.children.forEach(s => { if (s.userData && s.userData.cat === cat) s.visible = on; });
+  _draw3d = true;
   const cb = document.querySelector('#labelPanel3d input[data-cat="' + cat + '"]');
   if (cb) cb.checked = on;
 }
@@ -12232,7 +12257,41 @@ function _bindLabelPanel() {
   if (title) title.addEventListener('click', () => panel.classList.toggle('lp-collapsed'));
 }
 
+// ── Live 3D view ──
+// The deck is drawn on ONE canvas: in the box beside the drawing, or in the big window while that is open. Every
+// render() asks for a new scene; it is built a moment after the last change, never while a button is held down
+// (someone is drawing), and only once the box is on screen. window._moved3d: the user has moved the camera, so it
+// stays where it is; otherwise each new scene frames the whole deck.
+const big3d = () => document.getElementById('modal3d').classList.contains('open');
+let _end3d = null;        // stops the scene on the canvas and frees what it holds
+let _draw3d = true;       // something changed: the live view, idle otherwise, needs a new picture
+let _liveStale = true, _liveTimer = 0, _liveSeen = false, _liveHeld = false;
+function liveSoon() { _liveStale = true; clearTimeout(_liveTimer); _liveTimer = setTimeout(() => liveNow(), 200); }
+function liveNow() {
+  const box = document.getElementById('liveView');
+  if (!_liveStale || !_liveSeen || big3d()) return;
+  if (_liveHeld) return liveSoon();
+  const say = t => { document.getElementById('liveMsg').textContent = t; box.classList.toggle('off', !!t); };
+  _liveStale = false;
+  if (!paintedCellCount()) { _end3d?.(); window._moved3d = false; return say('Draw a deck to see it here.'); }
+  if (window._moved3d && window._getCam3d) _cam3dRestore = window._getCam3d();
+  try { say(''); init3D(); }
+  catch (e) { console.error(e); _end3d?.(); say('The 3D view could not be drawn.'); }
+}
+(() => {
+  const box = document.getElementById('liveView');
+  box.prepend(document.getElementById('canvas3d'));
+  if (typeof IntersectionObserver === 'function') new IntersectionObserver(es => { _liveSeen = es[es.length - 1].isIntersecting; liveNow(); }, { rootMargin: '150px' }).observe(box);
+  ['pointerdown', 'pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, e => { _liveHeld = t === 'pointerdown' && e.pointerType === 'mouse'; }, true));
+  document.querySelectorAll('[data-live]').forEach(b => b.addEventListener('click', () => b.dataset.live === 'full' ? open3DPreview() : _setCamView3d?.(b.dataset.live)));
+  box.addEventListener('click', () => { if (matchMedia('(pointer:coarse)').matches && !box.classList.contains('off')) open3DPreview(); });
+})();
+
 function open3DPreview() {
+  if (!big3d()) {
+    if (window._moved3d && !_cam3dRestore && _end3d) _cam3dRestore = window._getCam3d();   // carry the live view's camera over
+    document.getElementById('legend3d').before(document.getElementById('canvas3d'));
+  }
   document.getElementById('modal3d').classList.add('open');
   _bindLabelPanel();     // wire the label-category checkboxes (once)
   // Phones (either orientation): start with the label panel folded so the render
@@ -12721,9 +12780,11 @@ function printDeck() {
 }
 
 function close3DPreview() {
+  if (!big3d()) return;
   document.getElementById('modal3d').classList.remove('open');
-  if (_animFrame3d) { cancelAnimationFrame(_animFrame3d); _animFrame3d = null; }
-  if (_renderer3d)  { _renderer3d.dispose(); _renderer3d = null; }
+  document.getElementById('liveView').prepend(document.getElementById('canvas3d'));   // its new size redraws it
+  _draw3d = true;
+  if (_liveStale) liveSoon();
 }
 
 // ── Procedural material textures (canvas-generated, cached across rebuilds) ──
@@ -12865,10 +12926,10 @@ function init3D() {
   const W = canvas.clientWidth, H = canvas.clientHeight;
 
   // Modal layout not ready yet — wait one more frame and retry
-  if (W === 0 || H === 0) { setTimeout(init3D, 16); return; }
+  if (W === 0 || H === 0) { if (big3d()) setTimeout(init3D, 16); else _liveStale = true; return; }
 
-  if (_renderer3d) _renderer3d.dispose();
-  _renderer3d = new THREE.WebGLRenderer({ canvas, antialias: true });
+  _end3d?.();
+  if (!_renderer3d) _renderer3d = new THREE.WebGLRenderer({ canvas, antialias: true });
   window._renderer3d = _renderer3d;   // exposed for debugging/print capture
   // updateStyle=false: keep the canvas sized by CSS (flex/width:100%). setSize's
   // default writes INLINE width/height styles that pin the old size — on a phone
@@ -12878,6 +12939,15 @@ function init3D() {
 
   const scene  = new THREE.Scene();
   window._scene3d = scene;   // exposed for debugging/inspection
+  const ends = new AbortController(), till = { signal: ends.signal }, tillFirm = { signal: ends.signal, passive: false };   // listeners last as long as the scene
+  _end3d = () => {
+    _end3d = null; ends.abort(); cancelAnimationFrame(_animFrame3d); _animFrame3d = null;
+    const kept = new Set(Object.values(_texCache));
+    scene.traverse(m => {
+      m.geometry?.dispose(); if (m.isInstancedMesh) m.dispose();
+      [].concat(m.material || []).forEach(q => { if (q.map && !kept.has(q.map)) q.map.dispose(); q.dispose(); });
+    });
+  };
   const _sky = (getComputedStyle(document.documentElement).getPropertyValue('--scene-bg').trim()) || '#8BBBD8';
   const _skyCol = new THREE.Color(_sky);
   scene.background = _skyCol;
@@ -14689,9 +14759,12 @@ function init3D() {
   let theta = 0.6, phi = 1.05;
   let radius = Math.max(spanW, spanD) * 1.6 + heightFt + 5;
   const homeRadius = radius;
+  const atHome = () => homeRadius * (big3d() ? 1 : Math.max(1, 1.02 / camera.aspect));   // a narrow live box needs more distance to show the whole deck
+  radius = atHome();
   const pan = new THREE.Vector3(0, 0, 0);   // camera pan offset (left-drag)
   // A live re-init (e.g. a grade tweak) restores the current view instead of
   // snapping back to the default; a fresh open leaves _cam3dRestore null.
+  window._moved3d = !!_cam3dRestore;
   if (_cam3dRestore) {
     theta = _cam3dRestore.theta; phi = _cam3dRestore.phi; radius = _cam3dRestore.radius;
     pan.set(_cam3dRestore.px, _cam3dRestore.py, _cam3dRestore.pz);
@@ -14724,6 +14797,7 @@ function init3D() {
   };
 
   function updateCam() {
+    _draw3d = true;
     const tgt = getTarget();
     camera.position.set(
       tgt.x + radius * Math.sin(phi) * Math.sin(theta),
@@ -14741,9 +14815,9 @@ function init3D() {
     if (mode === 'top')   { phi = 0.25; theta = 0.6; }
     if (mode === 'side')  { phi = 1.1;  theta = 0.6; }
     if (mode === 'under') { phi = Math.PI - 0.28; theta = 0.6; }
-    glide = 0;
+    glide = 0; window._moved3d = mode !== 'side';                       // side = the view a new scene opens with
     pan.set(0, mode === 'under' ? -heightFt * 0.6 - footDepthFt * 0.4 : 0, 0);   // presets re-center on the deck (under: on its footings)
-    if (radius < homeRadius * 0.35 || radius > homeRadius * 2.5) radius = homeRadius;   // and bring it back into view
+    if (radius < homeRadius * 0.35 || radius > homeRadius * 2.5) radius = atHome();   // and bring it back into view
     updateCam();
   };
 
@@ -14756,9 +14830,9 @@ function init3D() {
     dragging = e.button === 2;
     lx=e.clientX; ly=e.clientY;
     e.preventDefault();
-  });
-  canvas.addEventListener('contextmenu', e => e.preventDefault());
-  window.addEventListener('mouseup', () => { dragging=false; panning=false; });
+  }, till);
+  canvas.addEventListener('contextmenu', e => e.preventDefault(), till);
+  window.addEventListener('mouseup', () => { dragging=false; panning=false; }, till);
   canvas.addEventListener('mousemove', e => {
     if (!dragging && !panning) return;
     const dx = (e.clientX-lx) * fine(e), dy = (e.clientY-ly) * fine(e);
@@ -14774,15 +14848,17 @@ function init3D() {
       phi = Math.max(0.08, Math.min(Math.PI - 0.08, phi+dy*0.005));
     }
     lx=e.clientX; ly=e.clientY;
+    window._moved3d = true;
     updateCam();
-  });
+  }, till);
   canvas.addEventListener('wheel', e => {
     // One notch = 100; deltaMode 1 and 2 count lines and pages instead of pixels. With Shift held the browser
     // turns the wheel sideways (deltaX). A trackpad pinch comes as ctrl + wheel in small steps.
     const d = (e.deltaY || (e.shiftKey ? e.deltaX : 0)) * [1, 33, 300][e.deltaMode || 0], lim = (v, m) => Math.max(-m, Math.min(m, v));
     glide -= (e.ctrlKey ? lim(d, 30) * 8 : lim(d, 300)) / 100 * MOVE_FT * moveScale() * fine(e);
+    window._moved3d = true;
     e.preventDefault();
-  }, { passive:false });
+  }, tillFirm);
 
   // Touch (iPhone/iPad): 1 finger orbits, 2 fingers pinch to move in and out + pan.
   canvas.style.touchAction = 'none';
@@ -14790,7 +14866,7 @@ function init3D() {
   const tPts = e => [...e.touches].map(t => ({ x: t.clientX, y: t.clientY }));
   const tDist = p => Math.max(10, Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y));     // two fingers on one spot count as 10 px apart
   const tMid  = p => ({ x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 });
-  canvas.addEventListener('touchstart', e => { tPrev = tPts(e); e.preventDefault(); }, { passive: false });
+  canvas.addEventListener('touchstart', e => { tPrev = tPts(e); e.preventDefault(); }, tillFirm);
   canvas.addEventListener('touchmove', e => {
     const now = tPts(e);
     if (!tPrev || tPrev.length !== now.length) { tPrev = now; return; }
@@ -14808,11 +14884,12 @@ function init3D() {
       pan.addScaledVector(right, -(m1.x - m0.x) * k).addScaledVector(up, (m1.y - m0.y) * k);
     }
     tPrev = now;
+    window._moved3d = true;
     updateCam();
     e.preventDefault();
-  }, { passive: false });
-  canvas.addEventListener('touchend',    e => { tPrev = e.touches.length ? tPts(e) : null; });
-  canvas.addEventListener('touchcancel', () => { tPrev = null; });
+  }, tillFirm);
+  canvas.addEventListener('touchend',    e => { tPrev = e.touches.length ? tPts(e) : null; }, till);
+  canvas.addEventListener('touchcancel', () => { tPrev = null; }, till);
 
   // W/S move the camera up/down; A/D move it left/right relative to the
   // current view heading. In and out is on the scroll wheel. Handler is
@@ -14835,6 +14912,7 @@ function init3D() {
     if (k === 's') pan.y -= step;
     if (k === 'a') pan.addScaledVector(right, -step);
     if (k === 'd') pan.addScaledVector(right,  step);
+    window._moved3d = true;
     updateCam();
     e.preventDefault();
   };
@@ -14849,8 +14927,11 @@ function init3D() {
     // density after a phone rotation; updateStyle=false leaves sizing to CSS.
     _renderer3d.setPixelRatio(Math.min(devicePixelRatio, 2));
     _renderer3d.setSize(W2, H2, false);
+    if (!window._moved3d) { radius = atHome(); updateCam(); }
+    _draw3d = true;
   });
   ro.observe(canvas);
+  ends.signal.addEventListener('abort', () => ro.disconnect());
 
   // Size labels that would cover each other from where the camera stands slide down until both can be read.
   const chips = labelGroup.children.filter(s => s.userData.cat === 'size'), chipAt = new THREE.Vector3();
@@ -14870,6 +14951,8 @@ function init3D() {
   function animate() {
     _animFrame3d = requestAnimationFrame(animate);
     glideOn(performance.now());
+    if (!_draw3d && !big3d()) return;                       // the live view rests between changes
+    _draw3d = false;
     // Fade ground out when the camera looks up from below or is under the grass, so footings/underside are visible
     const underGrade = phi > Math.PI / 2 || camera.position.y < groundYNear(camera.position.x, camera.position.z);
     groundMat.transparent = underGrade;
