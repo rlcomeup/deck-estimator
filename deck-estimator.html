@@ -1425,6 +1425,7 @@ const PRICE_CATALOG = [
   { cat:'Structural hardware', id:'hw.lateralAnchor', item:'Lateral-load hold-down (DTT2Z)', unit:'$/ea', price:14.48, packs:[{n:1,price:14.48},{n:10,price:129.00}] },
   { cat:'Structural hardware', id:'hw.nail20d',       item:'20d × 4" HDG common nail (knee braces)', unit:'$/ea', price:0.31, packs:[{n:27,price:8.27},{n:135,price:23.98},{n:810,price:78.98}] },
   { cat:'Structural hardware', id:'hw.braceScrew',    item:'¼" × 3⅝" structural screw (LedgerLOK — knee braces, ledger)', unit:'$/ea', price:1.45, packs:[{n:1,price:1.45},{n:50,price:51.67}] },
+  { cat:'Structural hardware', id:'hw.nail16d',       item:'16d × 3½" HDG common nail (post caps)', unit:'$/ea', price:0.18, packs:[{n:42,price:7.37},{n:222,price:26.85}] },
   { cat:'Structural hardware', id:'hw.nail10dLb',     item:'10d HDG common nails',         unit:'$/lb', price:4.98 },
   { cat:'Structural hardware', id:'hw.collatedNail3in', item:'Collated 3" HDG framing nail', unit:'$/ea', price:0.030, packs:[{n:2000,price:59.97}] },
   { cat:'Structural hardware', id:'hw.postCap',       item:'Post cap (BCS2-3/6Z)',         unit:'$/ea', price:16.00, packs:[{n:1,price:16.00}] },
@@ -3117,7 +3118,7 @@ let _footExtra = null, _footPass = 0;
 function postsCost(n, spans, joistSize, plies) {
   const specs = spans.map(s => codeFootingSpec(s.w, s.span || 6)), none = specs.some(s => !s);
   const rate = +document.getElementById('hourlyRate')?.value || 30, bolts = plies >= 3 ? 0 : 2;
-  const tie = plies >= 3 ? POST_CAP_EA + POST_CAP_SCREWS * SD_SCREW_EA : bolts * thruBoltSpec(5.5, plies * 1.5).ea;
+  const tie = plies >= 3 ? POST_CAP_EA + POST_CAP_NAILS * pb('hw.nail16d') : bolts * thruBoltSpec(5.5, plies * 1.5).ea;
   const dig = document.getElementById('digMethod')?.value === 'auger' ? 0.5 : 2.5;
   return (none ? 1e6 : 0) + footingsFor(none ? null : specs.reduce((a, b) => b.type > a.type ? b : a), new Array(n).fill(postTopFt(joistSize))).cost
     + n * (tie + rate * (dig * laborCalFactor('footings') + MARK_HR_PER_POST * laborCalFactor('sitework') + bolts * BOLT_HR_EACH * laborCalFactor('framing')));
@@ -3308,12 +3309,12 @@ function braceJoint(n, lok = 0, want = document.getElementById('braceFastener')?
 // The ways whose fastener is on the shelf at this store, or all of them if none is.
 const inStock = ways => { const on = ways.filter(w => availStatus(w.id) !== 'out'); return on.length ? on : ways; };
 // Spares in one spare set, by the item's key in HWPACK.
-const SPARE_PER = { hangers: 2, insetHangers: 2, hangers2: 2, hangers3: 2, hurricane: 2, toeNail: 6, braceFast: 4, lok: 2, nut: 2, washer: 4, blockScrew: 10, deckFast: 10 };
+const SPARE_PER = { hangers: 2, insetHangers: 2, hangers2: 2, hangers3: 2, hurricane: 2, toeNail: 6, capNail: 4, braceFast: 4, lok: 2, nut: 2, washer: 4, blockScrew: 10, deckFast: 10 };
 // The connectors whose number depends on the framing sizes, by that key: [catalog id, how many, price each].
 // H = calcHardware(); x = the stairs' share and what else the framing adds, bought together with them.
 const framingHw = (H, x) => ({
   nails: ['hw.collatedNail3in', (H.lapNails || 0) + (x.nails || 0), HW.collatedNail3in],
-  sdScrew: ['stair.sdScrew', H.hangerScrews + (H.postCapScrews || 0) + (x.sdScrew || 0), SD_SCREW_EA],
+  sdScrew: ['stair.sdScrew', H.hangerScrews + (x.sdScrew || 0), SD_SCREW_EA],
   hurricane: ['hw.hurricaneTie', H.hurricaneTies + (x.ties || 0), HW.hurricaneTie],
   toeNail: ['hw.toeNail', H.toeNails + (x.toeNail || 0), HW.toeNail],
   connNail: ['hw.connectorNail', H.tieNails + (x.connNail || 0), pb('hw.connectorNail')],
@@ -3326,6 +3327,7 @@ const framingHw = (H, x) => ({
   sdScrew25: ['hw.sdScrew25', H.hangerLong, pb('hw.sdScrew25')],
   postBase: ['hw.postBase', H.bases, HW.postBase],
   postCap: ['hw.postCap', H.postCaps, POST_CAP_EA],
+  capNail: ['hw.nail16d', H.postCapNails || 0, pb('hw.nail16d')],
   nut: ['hw.nut', H.throughBolts, H.boltSpec ? H.boltSpec.nutEa : pb('hw.nut')],
   washer: ['hw.washer', H.throughBolts * 2, H.boltSpec ? H.boltSpec.washerEa : pb('hw.washer')],
   blockScrew: ['hw.blockScrew', H.rimScrews + (x.blockScrew || 0), BLOCK_SCREW_EA],
@@ -3428,6 +3430,87 @@ function flashingFor(F, plies) {
       : `Joist/beam waterproof flashing — liquid coating (${areaSf.toFixed(0)} sq ft)`,
     alt:  tape ? `liquid-coat alt: ${usd(paintCost)} (${gal} gal)` : `butyl-tape alt: ${usd(tapeCost)} (${rolls}×50′ roll)`,
   };
+}
+// ─── The stringers' metal, as the maker shapes it (3D) ──────────────
+// Origin: the lower corner of the stringer's plumb cut, on the board's face. x runs out along the stair, y up, z across.
+//   LSU26Z  an eight-sided plate flat on the board (4⁹⁄₁₆" × 4⅞", 6 nails), two tabs cut out of it and folded onto
+//           the stringer's sides (1 nail each), and a trough, 2⅞" long, bent to the stringer's slope under it (3 nails)
+//   LSCZ    a strip 1½" × 11¹⁄₁₆": 6¾" of it behind the stringer's end (8 screws in the board), the rest bent along its
+//           underside (1 screw); two tabs folded onto one side of the stringer (4 screws each)
+const stringerConnMesh = (low, slope, tab) => sheetMetal(['conn', low, slope.toFixed(4), low ? 0 : tab].join(), 'stairConn', kit => drawStringerConn(kit, low, Math.atan(slope), tab));
+// The cap a 3-ply beam bears on (Simpson BCS2-3/6Z). Origin: the middle of the post's top; x runs along the beam.
+// Two pointed flanges, 4⅜" wide, up the beam's sides (6 nails each), two, 2⅞" wide, down the post's other sides (3 each).
+const postCapMesh = (beamIn, postIn) => sheetMetal(['cap', beamIn.toFixed(3), postIn].join(), 'postCap', ({ T, STEEL, at, across, add, plate, box, head }) => {
+  add(box(postIn + 2 * T, T, beamIn + 2 * T), STEEL, at(0, -T / 2, 0));
+  [1, -1].forEach(s => {
+    add(plate([[-2.19, 0], [2.19, 0], [2.19, 1.9], [0.35, 3.31], [-0.35, 3.31], [-2.19, 1.9]]), STEEL, at(0, 0, s > 0 ? beamIn / 2 : -beamIn / 2 - T));
+    [[0, 2.85], [-0.95, 2.15], [0.95, 2.15], [-1.85, 1.1], [1.85, 1.1], [0, 1]].forEach(([x, y]) => head(x, y, s * (beamIn / 2 + T + 0.02), 'z'));
+    add(plate([[-1.44, 0], [1.44, 0], [1.44, -1.9], [0.3, -2.94], [-0.3, -2.94], [-1.44, -1.9]]), STEEL, across, at(s > 0 ? postIn / 2 : -postIn / 2 - T, 0, 0));
+    [[0, -2.5], [-0.95, -1.2], [0.95, -1.2]].forEach(([z, y]) => head(s * (postIn / 2 + T + 0.02), y, z, 'x'));
+  });
+});
+// One mesh of plates and nail heads, all in inches, its shape kept for the next one like it: draw(kit).
+const _metalGeo = new Map();
+function sheetMetal(key, part, draw) {
+  if (!_metalGeo.has(key)) _metalGeo.set(key, metalGeo(draw));
+  const { geo, heads } = _metalGeo.get(key), m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  m.userData.part = part; m.userData.heads = heads;
+  return m;
+}
+function metalGeo(draw) {
+  const T = 0.07, STEEL = [0.74, 0.77, 0.81], RIB = [0.88, 0.9, 0.93], HEAD = [0.5, 0.52, 0.56];      // T a little over 18 gauge, to be seen
+  const pos = [], col = []; let heads = 0;
+  const M = () => new THREE.Matrix4(), at = (x, y, z) => M().makeTranslation(x, y, z), across = M().makeRotationY(Math.PI / 2);
+  const add = (g, color, ...ms) => {
+    ms.forEach(m => g.applyMatrix4(m));
+    const p = (g.index ? g.toNonIndexed() : g).attributes.position.array;
+    for (let i = 0; i < p.length; i += 3) { pos.push(p[i] / 12, p[i + 1] / 12, p[i + 2] / 12); col.push(...color); }
+  };
+  const plate = (pts, holes = []) => {
+    const path = (P, o) => { P.forEach(([x, y], i) => i ? o.lineTo(x, y) : o.moveTo(x, y)); o.closePath(); return o; }, S = path(pts, new THREE.Shape());
+    S.holes = holes.map(h => path(h, new THREE.Path()));
+    return new THREE.ExtrudeGeometry(S, { depth: T, bevelEnabled: false });
+  };
+  const box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
+  // a nail or screw head at x, y, z, looking along 'x', 'y' or 'z'
+  const head = (x, y, z, look, ...ms) => {
+    const g = new THREE.CylinderGeometry(0.15, 0.15, 0.06, 8); heads++;
+    add(g, HEAD, ...(look === 'x' ? [M().makeRotationZ(Math.PI / 2)] : look === 'z' ? [M().makeRotationX(Math.PI / 2)] : []), at(x, y, z), ...ms);
+  };
+  draw({ T, STEEL, RIB, M, at, across, add, plate, box, head });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.computeVertexNormals(); geo.computeBoundingSphere();
+  return { geo, heads };
+}
+function drawStringerConn({ T, STEEL, RIB, M, at, across, add, plate, box, head }, low, tilt, tab) {
+  const SIDE = 0.76, slope = M().makeRotationZ(-tilt);
+  if (low) {
+    const H = LOW_HANGER_FT * 12, W = 2.28, tabPts = q => [[0, H - 2.75], [q, H - 2.1], [q, H - 1.55], [0, H - 1.1]];
+    const win = s => tabPts(0.98).map(([x, y]) => [s * (SIDE + 0.02 + x), y]);
+    add(plate([[-0.8, 0], [0.8, 0], [W, 0.8], [W, H - 1], [0.8, H], [-0.8, H], [-W, H - 1], [-W, 0.8]], [win(1), win(-1)]), STEEL, across);
+    [1, -1].forEach(s => {
+      add(plate(tabPts(0.98)), STEEL, at(0, 0, s > 0 ? SIDE : -SIDE - T));
+      head(0.6, H - 1.85, s * (SIDE + T + 0.02), 'z');
+      [H - 0.95, H - 2.45, H - 3.75].forEach(y => head(T + 0.02, y, s * 1.98, 'x'));
+      [[2.12, 2.95, 0], [2.12, 1.75, 0], [1.4, 4.08, 60], [1.32, 1.8, -55], [1.28, 0.85, -55]].forEach(([z, y, deg]) =>       // the ribs pressed into it
+        add(box(0.05, 0.55, 0.11), RIB, M().makeRotationX(s * deg * Math.PI / 180), at(T, y, s * z)));
+      add(plate([[0.05, 0], [0.62, 1], [2.72, 1], [2.875, 0.84], [2.875, 0]]), STEEL, at(0, 0, s > 0 ? SIDE : -SIDE - T), slope);
+      head(2.45, 0.5, s * (SIDE + T + 0.02), 'z', slope);
+    });
+    add(box(2.875, T, 2 * SIDE + 2 * T), STEEL, at(1.4375, -T / 2, 0), slope);
+    head(2.4, -T - 0.02, 0.25, 'y', slope);
+  } else {
+    const UP = CONN_LEG_FT * 12, DOWN = 11.0625 - UP, side = tab > 0 ? SIDE : -SIDE - T, face = tab * (SIDE + T + 0.02);
+    add(box(T, UP, 1.46), STEEL, at(T / 2, UP / 2, 0));
+    [0.6, 1.4, 2.2, 3, 3.8, 4.6, 5.4, 6.2].forEach((y, i) => head(T + 0.02, y, i % 2 ? 0.4 : -0.4, 'x'));
+    add(plate([[0, 2.55], [1.4, 2.95], [1.5, 3.05], [1.5, 5.1], [1.4, 5.2], [0, 5.25]]), STEEL, at(0, 0, side));
+    [3.25, 3.8, 4.35, 4.9].forEach(y => head(1.2, y, face, 'z'));
+    add(box(DOWN, T, 1.46), STEEL, at(DOWN / 2, -T / 2, 0), slope);
+    add(plate([[0.11, 0], [0.16, 1.4], [0.26, 1.5], [2.31, 1.5], [2.41, 1.4], [2.81, 0]]), STEEL, at(0, 0, side), slope);
+    [0.46, 1.01, 1.56, 2.11].forEach(x => head(x, 1.2, face, 'z', slope));
+    head(3.4, -T - 0.02, 0, 'y', slope);
+  }
 }
 // What the stringers of all flights hang on with joists of this size: connectors (rim), sloped hangers (low), and their price.
 function stairConnOf(hang, size) {
@@ -7704,7 +7787,7 @@ function updateFootingPreview(C, diamIn, depthIn, blockWarn) {
 // instead — Simpson BCS2-3/6Z (3-ply beam on a 6× post), double-shear nailed. No
 // through-bolts at the post in that case.
 let POST_CAP_EA     = 16.00;   // Simpson BCS2-3/6Z ZMAX post cap (Home Depot ~2026)
-const POST_CAP_SCREWS = 14;      // SD/10d structural fasteners per cap
+const POST_CAP_NAILS = 18;       // 16d × 3½" HDG per cap: 12 in the beam (double shear, so never short ones), 6 in the post (Simpson's BC/BCS table)
 const CONNECTOR_NAILS_PER_TIE = 10;  // 10d×1½" N10 nails to fully nail a hurricane tie (5 per member, H2.5A)
 const FLASH_TAPE_ROLL_FT   = 50;     // butyl joist/beam flashing-tape roll length
 const FLASH_TAPE_WIDTH_IN  = 1.625;  // 1⅝" tape — a beam top needs ⌈beamWidth/this⌉ passes to cover
@@ -7755,8 +7838,8 @@ function calcHardware(sqFt, joists, posts, ledgerLf, freestanding = false, beamS
   const boltSpec      = thruBoltSpec(postWidthIn, beamThickIn);
   const boltCost      = +(throughBolts * boltSpec.ea).toFixed(2);
   const postCaps      = useCaps ? posts : 0;
-  const postCapScrews = postCaps * POST_CAP_SCREWS;
-  const capCost       = +(postCaps * POST_CAP_EA + postCapScrews * SD_SCREW_EA).toFixed(2);
+  const postCapNails  = postCaps * POST_CAP_NAILS;
+  const capCost       = +(postCaps * POST_CAP_EA + postCapNails * pb('hw.nail16d')).toFixed(2);
   // Joist lap splices: segments overlap the full beam width over the beam,
   // gun-nailed to one another with (3) collated 3" framing nails per lap.
   const joistLaps   = Math.max(0, joistBoards - joists);
@@ -7786,7 +7869,7 @@ function calcHardware(sqFt, joists, posts, ledgerLf, freestanding = false, beamS
                boltCost + capCost + hurricaneTies * HW.hurricaneTie +
                lapNailCost + lateralCost + flashingCost + tieNailCost + toeNails * HW.toeNail;
   return { beamJoints, toeNails, joint: { way: JW.way, hours: beamJoints * JW.hr, label: JW.way === 'tie' ? `${beamJoints} hurricane ties` : `toe-nailing ${beamJoints} joist bearings` }, hangers, insetHangers, hangers2, hangers3, insetHangers2, insetHangers3, hangerScrews, hangerLong, hangerKind: HG && HG.kind, bases, ledgerBolts, ledgerEa, ledgerLabel, throughBolts, spliceBolts, boltSpec, boltCost,
-           postCaps, postCapScrews, capCost, useCaps,
+           postCaps, postCapNails, capCost, useCaps,
            rimJoistEnds, rimScrews, rimScrewCost,
            hurricaneTies, tieNails, tieNailCost, joistLaps, lapNails, lapNailCost,
            lateralAnchors, lateralEa, lateralLabel, lateralCost, flashingLf, flashingCost, cost };
@@ -8297,7 +8380,8 @@ function stairPlan(riseIn, widthIn, side = 'back', noRail = {}, railType = RAILI
 //   landing      the same two ways: its far rim, or its side doubled.
 const CONN_LEG_FT = 6.75 / 12, CONN_HANG_FT = 2.625 / 12;
 const LOW_HANGER_FT = 4.875 / 12, LOW_HANGER_NAILS = 11;                  // 6 into the board, 5 into the stringer
-const UPRIGHT_FT = 5.5 / 12, UPRIGHT_SCREWS = 8, UPRIGHT_SLIDE = [2.5, 2.75, 3, 3.25, 3.5].map(v => v / 12);   // beside the stringer: its hanger covers 2" each way
+const UPRIGHT_FT = 5.5 / 12, UPRIGHT_SCREWS = 8, UPRIGHT_SLIDE = [2.5, 2.75, 3, 3.25, 3.5].map(v => v / 12);   // beside the stringer
+const UPRIGHT_BOLT_FT = 0.75 / 12;        // its bolts, off its middle: the hanger's plate reaches 2¼" to each side, a washer needs ¾"
 const CONN_PAST_FT = 2 / 12;            // board past the outer stringers: 3½" from the connector's tabs
 const FACE_SCREW_FT = 16 / 12;          // screws between the two edge boards: a pair this far apart
 // How far a stringer's plumb cut reaches below the framing's top.
@@ -8350,7 +8434,7 @@ function stairFaceBoards(faces, stairs, joistSize) {
     return { ...f, joints, screws: faceScrews(f.a, f.b, here.flatMap(s => stringersAt(s.wFt).map(u => s.c + u)), joints, LUMBER_DEPTH_FT[joistSize]) };
   });
 }
-// The board under the outside one on a low deck: { a, b (its ends, from the stair's middle), ups (its uprights' middles), plies, len (of an upright) }.
+// The board under the outside one on a low deck: { a, b (its ends, from the stair's middle), ups (its uprights' middles), bolts (theirs), plies, len (of an upright) }.
 // The uprights miss what stands behind the outside board (wood) and each other, and start 1½" down, under the flat blocks of the railing posts.
 function lowBoard(h, low, D, wood, plies) {
   const half = h.wFt / 2, ups = [];
@@ -8358,7 +8442,8 @@ function lowBoard(h, low, D, wood, plies) {
     const s = UPRIGHT_SLIDE.flatMap(v => u > 0 ? [-v, v] : [v, -v]).find(s => wood.every(x => Math.abs(u + s - x) > UPRIGHT_FT / 2 + 0.75 / 12 - 1e-6) && ups.every(p => Math.abs(u + s - p) > UPRIGHT_FT + 0.01));
     if (s != null) ups.push(u + s);
   });
-  return { ...low, plies, ups, len: D + low.depth - 1.5 / 12, a: Math.min(-half - CONN_PAST_FT, ...ups.map(p => p - UPRIGHT_FT / 2)), b: Math.max(half + CONN_PAST_FT, ...ups.map(p => p + UPRIGHT_FT / 2)) };
+  const bolts = ups.map(p => { const by = stringersAt(h.wFt).reduce((a, u) => Math.abs(u - p) < Math.abs(a - p) ? u : a); return p + Math.sign(p - by) * UPRIGHT_BOLT_FT; });
+  return { ...low, plies, ups, bolts, len: D + low.depth - 1.5 / 12, a: Math.min(-half - CONN_PAST_FT, ...ups.map(p => p - UPRIGHT_FT / 2)), b: Math.max(half + CONN_PAST_FT, ...ups.map(p => p + UPRIGHT_FT / 2)) };
 }
 // Everything behind the stairs' tops, for the bill and the 3D.
 //   list: per flight what stairHold says, or why 'beam' (one stands in the way of the lower board) or 'rim' (no outside board); near (a connector closer than 3½" to the board's end)
@@ -9540,10 +9625,10 @@ function render() {
   // `packs`), choosing the cheapest combination that covers the need (cheapestPackBuy).
   // Identical fasteners used in several places are POOLED so ONE box covers them all:
   // collated 3" nails (joist laps + beam plies) and SD #9×1½" screws (stair connectors +
-  // post caps + knee braces). The whole-pack ROUND-UP premium over the loose per-each
+  // framing angles). The whole-pack ROUND-UP premium over the loose per-each
   // price (`hwPackPremium`) is added to the hardware total; the BOM lines below re-price
   // at their pack cost from the shared `HWPACK`. Leftovers are real stock, not waste.
-  const _sdScrews = H.hangerScrews + (H.postCapScrews || 0) + (ST ? ST.connScrews : 0) + stairAngles * ANGLE_SCREWS;
+  const _sdScrews = H.hangerScrews + (ST ? ST.connScrews : 0) + stairAngles * ANGLE_SCREWS;
   const toeNails = H.toeNails + stairToes;   // joists and stringers to the beams they stand on
   const _nails    = (H.lapNails || 0) + (BPF.nails || 0) + OPEN.nails;
   const HWPACK = {};                                  // key → cheapestPackBuy result (shared with the BOM)
@@ -9568,7 +9653,7 @@ function render() {
   // Spare connectors: two of each for one set (ten screws). What the packs above leave over counts first.
   SPARE.hw = !SPARE.n ? [] : [
     ['joist hangers', SPARE_PER.hangers, H.hangers, HW.joistHanger, 'hangers'], ['inset joist hangers', SPARE_PER.insetHangers, H.insetHangers, H.insetHangers ? pb(H.hangerKind.inset.id) : 0, 'insetHangers'], ['double joist hangers', SPARE_PER.hangers2, H.hangers2, HW.joistHanger2, 'hangers2'], ['triple joist hangers', SPARE_PER.hangers3, H.hangers3, HW.joistHanger3, 'hangers3'], ['hurricane ties', SPARE_PER.hurricane, H.hurricaneTies + stairTies, HW.hurricaneTie, 'hurricane'],
-    ['8d threaded nails', SPARE_PER.toeNail, toeNails, HW.toeNail, 'toeNail'], [BRACEJ.name, SPARE_PER.braceFast, HWPACK.braceFast ? braceFastN : 0, BRACEJ.ea, 'braceFast'],
+    ['8d threaded nails', SPARE_PER.toeNail, toeNails, HW.toeNail, 'toeNail'], ['16d post-cap nails', SPARE_PER.capNail, H.postCapNails || 0, pb('hw.nail16d'), 'capNail'], [BRACEJ.name, SPARE_PER.braceFast, HWPACK.braceFast ? braceFastN : 0, BRACEJ.ea, 'braceFast'],
     [lokN > ledgerLok ? BRACEJ.name : 'ledger ' + LEDGER.name, SPARE_PER.lok, lokN, pb('hw.braceScrew'), 'lok'], [LEDGER.count && !ledgerLok ? 'ledger ' + LEDGER.name : '', 2, H.ledgerBolts, H.ledgerEa], ['½″ through bolts', 2, H.throughBolts, H.boltSpec && H.boltSpec.boltEa],
     ['½″ nuts', SPARE_PER.nut, H.throughBolts, H.boltSpec && H.boltSpec.nutEa, 'nut'], ['½″ washers', SPARE_PER.washer, H.throughBolts * 2, H.boltSpec && H.boltSpec.washerEa, 'washer'],
     ['framing angles', 2, stairAngles, HW.framingAngle], ['sloped hangers', 2, ST ? ST.lowHangers : 0, HW.slopedHanger], ['#10 × 3″ exterior screws', SPARE_PER.blockScrew, HWPACK.blockScrew ? 1 : 0, BLOCK_SCREW_EA, 'blockScrew'], ['deck-board fasteners', SPARE_PER.deckFast, HWPACK.deckFast ? 1 : 0, deckFastener.price, 'deckFast'],
@@ -9754,7 +9839,7 @@ function render() {
   }
   if (H.postCaps) {
     addBom('Beam post caps (Simpson BCS2-3/6Z — 3-ply beam on 6× post)', H.postCaps, 'pcs', POST_CAP_EA, HWPACK.postCap);
-    addBom(`Post-cap structural screws (${POST_CAP_SCREWS}/cap)`, H.postCapScrews, 'pcs', SD_SCREW_EA, _sdBuy());
+    addBom(`Post-cap nails (16d × 3½&Prime; HDG — ${POST_CAP_NAILS} per cap, 12 in the beam and 6 in the post)`, H.postCapNails, 'pcs', pb('hw.nail16d'), HWPACK.capNail);
   }
   if (toeNails) addBom(`Joist-to-beam toe-nails (8d × 2½&Prime; HDG threaded — ${TOE_NAILS} at each of ${toeNails / TOE_NAILS} bearings${stairToes ? ', stairs included' : ''})`, toeNails, 'nails', HW.toeNail, HWPACK.toeNail);
   if (H.hurricaneTies + stairTies) addBom(`Hurricane ties (H2.5AZ — ${H.hurricaneTies ? '1 per joist-to-beam bearing' + (stairTies ? ' incl. stairs' : '') : 'stringers on their mid supports'})`, H.hurricaneTies + stairTies, 'pcs', HW.hurricaneTie, HWPACK.hurricane);
@@ -9824,7 +9909,7 @@ function render() {
     if (stairAngles) addBom(`Framing-angle screws (SD #9 × 1½", ${ANGLE_SCREWS} each)`, stairAngles * ANGLE_SCREWS, 'pcs', SD_SCREW_EA, _sdBuy());
   }
   // Combined whole-pack purchase for the pooled SD #9 screws (the use-lines above show $0).
-  if (HWPACK.sdScrew) addBom('SD #9 × 1½&Prime; structural screws — combined purchase (' + [H.hangerScrews && 'joist hangers', ST && ST.connScrews && 'stair connectors', stairAngles && 'framing angles', H.postCapScrews && 'post caps'].filter(Boolean).join(' + ') + ')', _sdScrews, 'pcs', SD_SCREW_EA, HWPACK.sdScrew);
+  if (HWPACK.sdScrew) addBom('SD #9 × 1½&Prime; structural screws — combined purchase (' + [H.hangerScrews && 'joist hangers', ST && ST.connScrews && 'stair connectors', stairAngles && 'framing angles'].filter(Boolean).join(' + ') + ')', _sdScrews, 'pcs', SD_SCREW_EA, HWPACK.sdScrew);
   // Stringer-bearing footings (concrete is pooled into the optimized purchase above)
   if (LAND) {
     LAND.kickerBuy.lines.forEach(l => addBom(`Kicker plates (2×4 PT) — ${l.stock}′ stock${l.perBoard > 1 ? `, ${l.perBoard}/board` : ''}`, l.count, 'pcs', l.stock * RAILING_RAIL_PRICE));
@@ -10299,7 +10384,7 @@ function render() {
       : `<div class="subline"><span style="color:var(--muted);font-size:11px">No post bases — ${footingType === 'pad' ? 'buried posts bear on pad' : footingType === 'block' ? 'posts sit in block socket' : 'post anchored at pier'}</span></div>`}
     ${freestanding ? '' : subline('Ledger bolts', H.ledgerBolts)}
     ${H.useCaps
-      ? subline(`Beam-to-post caps (Simpson BCS2-3/6Z + ${POST_CAP_SCREWS} SD screws ea — 3-ply bears on cap, no notch/bolts)`, `${H.postCaps} caps`)
+      ? subline(`Beam-to-post caps (Simpson BCS2-3/6Z + ${POST_CAP_NAILS} 16d nails ea — 3-ply bears on cap, no notch/bolts)`, `${H.postCaps} caps`)
       : subline(`Beam-to-post thru-bolts (&frac12;&Prime; × ${H.boltSpec.lenIn}&Prime; HDG + nut &amp; 2 washers, 2/post${H.spliceBolts ? ` + ${H.spliceBolts} at beam splices` : ''})`, H.throughBolts)}
     ${H.toeNails ? subline(`Joists to beams: ${TOE_NAILS} toe-nails at each of ${H.beamJoints} bearings (8d threaded, HDG)`, `${H.toeNails} nails`) : subline('Hurricane ties (H2.5AZ — 1 per joist-to-beam bearing)', H.hurricaneTies)}
     ${H.lateralAnchors ? subline('Lateral-load hold-downs (Simpson DTT2Z — IRC R507.9.2)', `${H.lateralAnchors} pcs`) : ''}
@@ -11430,7 +11515,8 @@ document.getElementById('gridWrap').addEventListener('wheel', e => {
       <div><kbd>L-drag</kbd>pan &nbsp;·&nbsp; <kbd>R-drag</kbd>rotate</div>
       <div><kbd>W</kbd><kbd>S</kbd>up / down</div>
       <div><kbd>A</kbd><kbd>D</kbd>left / right</div>
-      <div><kbd>scroll</kbd>zoom</div>
+      <div><kbd>scroll</kbd>move in / out</div>
+      <div><kbd>Shift</kbd>hold for finer moves</div>
       <div><kbd>L</kbd>show / hide labels</div>
     </div>
     <div id="labelPanel3d">
@@ -11448,7 +11534,7 @@ document.getElementById('gridWrap').addEventListener('wheel', e => {
       <label><input type="checkbox" data-cat="deckHeight" checked>Deck height</label>
     </div>
     <div class="modal3d-bar" style="background:none;border-top:1px solid var(--border-strong);padding:.35rem .6rem;justify-content:space-between">
-      <span class="help-mouse" style="font-size:11px;color:var(--hint-text)">Left-drag to pan&nbsp;·&nbsp;Right-drag to rotate&nbsp;·&nbsp;W/S up-down&nbsp;·&nbsp;A/D left-right&nbsp;·&nbsp;Scroll to zoom&nbsp;·&nbsp;L hides labels</span><span class="help-touch" style="font-size:11px;color:var(--hint-text)">Drag to rotate&nbsp;·&nbsp;Pinch to zoom&nbsp;·&nbsp;Two fingers to pan</span>
+      <span class="help-mouse" style="font-size:11px;color:var(--hint-text)">Left-drag to pan&nbsp;·&nbsp;Right-drag to rotate&nbsp;·&nbsp;W/S up-down&nbsp;·&nbsp;A/D left-right&nbsp;·&nbsp;Scroll to move in and out&nbsp;·&nbsp;Hold Shift for finer moves&nbsp;·&nbsp;L hides labels</span><span class="help-touch" style="font-size:11px;color:var(--hint-text)">Drag to rotate&nbsp;·&nbsp;Pinch to move in and out&nbsp;·&nbsp;Two fingers to pan</span>
       <div style="display:flex;gap:.4rem">
         <button class="tbtn" style="font-size:11px;padding:3px 9px" onclick="_toggleLabels3d && _toggleLabels3d()">Labels</button>
         <button class="tbtn" style="font-size:11px;padding:3px 9px" onclick="_setCamView3d && _setCamView3d('top')">Top</button>
@@ -13099,12 +13185,14 @@ function init3D() {
       m.position.set(side ? p : h.c + a, y, side ? h.c + a : p); m.userData.part = part; scene.add(m);
     };
     for (let i = 0; i < L.plies; i++) put(jT * (i + 0.5), (L.a + L.b) / 2, yL, jT, L.depth, L.b - L.a, 'stairLow');
-    L.ups.forEach(u => {
+    L.ups.forEach((u, n) => {
+      const v = L.bolts[n];
       put(jT * (L.plies + 0.5), u, topTop - jT - L.len / 2, jT, L.len, UPRIGHT_FT, 'stairUp');
       [[jY - jT / 2, jH - jT], [yL, L.depth]].forEach(([y, high]) => {
-        [[h.edge + h.sign * 0.013, 0.026], [h.edge - h.sign * (jT * (L.plies + 1) + 0.03), 0.06]].forEach(([p, long]) => {      // the bolt's head outside, its nut and washer inside
-          const m = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.031, long, 6), hwMat3); m.rotation.set(side ? 0 : Math.PI / 2, 0, side ? Math.PI / 2 : 0);
-          m.position.set(side ? p : h.c + u, y, side ? h.c + u : p); m.userData.part = 'stairBolt'; scene.add(m);
+        const inside = jT * (L.plies + 1), W = 0.12 / 12;           // d = out from the outside face: head and washer there, washer, nut and the bolt's end inside
+        [[W + 0.013, 0.031, 0.026, 6, 'stairBolt'], [W / 2, 0.057, W, 16, 'stairWasher'], [-inside - W / 2, 0.057, W, 16, 'stairWasher'], [-inside - W - 0.018, 0.036, 0.036, 6, 'stairBolt'], [-inside - W - 0.045, 0.021, 0.03, 8, 'stairBoltEnd']].forEach(([d, r, long, n, part]) => {
+          const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, long, n), hwMat3), p = h.edge + h.sign * d; m.rotation.set(side ? 0 : Math.PI / 2, 0, side ? Math.PI / 2 : 0);
+          m.position.set(side ? p : h.c + v, y, side ? h.c + v : p); m.userData.part = part; scene.add(m);
         });
         [-1, 1].forEach(i => [-1, 1].forEach(k => { const a = h.c + u + i * 1.75 / 12, yy = y + k * high * 0.32, p = h.edge + h.sign * 0.004; rimHeads.push(side ? [p, yy, a, ax] : [a, yy, p, ax]); }));
       });
@@ -13242,19 +13330,10 @@ function init3D() {
       nut.position.set(bx, y, zFarMat + washerT + nutT / 2); scene.add(nut);
     });
   }
-  // Metal POST CAP (Simpson BCS2-3/6Z) for a 3-ply beam: a galvanized saddle — a
-  // seat the beam bears on, two straps up the beam's faces and two down the post —
-  // in place of a notch + thru-bolts. Centered on the post under the beam (bx, bz).
+  // The metal post cap of a 3-ply beam, in place of a notch and through bolts, centred on the post under it (bx, bz).
   function addPostCap(bx, bz) {
-    const capT = 0.025, seatY = beamY - beamH / 2;         // ~5/16" steel; post-top / beam-bottom
-    const seat = new THREE.Mesh(new THREE.BoxGeometry(pW + 0.04, capT, pW + 0.04), hwMat);
-    seat.position.set(bx, seatY - capT / 2, bz); scene.add(seat);
-    [-1, 1].forEach(s => {
-      const up = new THREE.Mesh(new THREE.BoxGeometry(pW, beamH * 0.7, capT), hwMat);   // strap up the beam face
-      up.position.set(bx, seatY + beamH * 0.35, bz + s * (beamD / 2 + capT / 2)); scene.add(up);
-      const dn = new THREE.Mesh(new THREE.BoxGeometry(pW, beamH * 0.5, capT), hwMat);   // strap down the post face
-      dn.position.set(bx, seatY - beamH * 0.25, bz + s * (pW / 2 + capT / 2)); scene.add(dn);
-    });
+    const m = postCapMesh(beamD * 12, pW * 12);
+    m.position.set(bx, beamY - beamH / 2, bz); scene.add(m);
   }
 
   // A hurricane tie: a strap bent round the corner (p, q) between the side of a joist and the face of
@@ -14264,12 +14343,11 @@ function init3D() {
           scene.add(sm);
           // Its connector, the lower end at the stringer's underside: an LSCZ, or a sloped hanger on a low deck.
           if (SEGQ.way !== 'foot') {
-            const low = SEGQ.way === 'low', bh = low ? LOW_HANGER_FT : CONN_LEG_FT, by = undersideY(xBack) - treadH + bh / 2, vert = SEGQ.side === 'left' || SEGQ.side === 'right';
-            const out = SEGQ.side === 'back' || SEGQ.side === 'right' ? 1 : -1, bOff = off + (low ? 0 : k === 0 ? 0.028 : k === nStr - 1 ? -0.028 : 0);   // (the LSCZ of an outer stringer stands to the inside, out of sight)
-            (low ? [[0.012, sThk + 2.5 / 12], [1.5 / 12, sThk + 0.02]] : [[0.08, sThk + 0.05]]).forEach(([deep, wide]) => {     // the hanger: its flanges, and the seat round the stringer
-              const m = new THREE.Mesh(vert ? new THREE.BoxGeometry(deep, bh, wide) : new THREE.BoxGeometry(wide, bh, deep), hwMat), d = SEGQ.edge + out * (xBack + deep / 2);
-              m.position.set(vert ? d : SEGQ.cx + bOff, by, vert ? SEGQ.cz + bOff : d); m.userData.part = 'stairConn'; scene.add(m);
-            });
+            const vert = SEGQ.side === 'left' || SEGQ.side === 'right', out = SEGQ.side === 'back' || SEGQ.side === 'right' ? 1 : -1, d = SEGQ.edge + out * xBack;
+            const zUp = SEGQ.side === 'front' || SEGQ.side === 'right' ? 1 : -1;       // which way the part's own +Z runs across the stair
+            const m = stringerConnMesh(SEGQ.way === 'low', underSlope, off <= 0 ? zUp : -zUp);          // (the LSCZ's tabs face the middle of the stair)
+            m.rotation.y = sm.rotation.y;
+            m.position.set(vert ? d : SEGQ.cx + off, undersideY(xBack) - treadH, vert ? SEGQ.cz + off : d); scene.add(m);
           }
         }
         });   // strSegs.forEach — one stringer set per flight segment
@@ -14621,15 +14699,28 @@ function init3D() {
   }
   window._getCam3d = () => ({ theta, phi, radius, px: pan.x, py: pan.y, pz: pan.z });
   const getTarget = () => new THREE.Vector3(cx + pan.x, heightFt * 0.6 + pan.y, cz + pan.z);
-  // No limit either way. Closer than ORBIT_MIN the point looked at moves on ahead of the camera, so
-  // zooming in keeps flying forward, through the deck if need be. Zooming out takes the haze and the
-  // drawing range along, so the deck stays in sight and its boards don't flicker.
+  // The camera moves through space: forward and back along its line of sight, as many feet a notch beside a
+  // board as across the yard (further only from beyond where the view opens). No limit either way. Closer than
+  // ORBIT_MIN the point looked at moves on ahead of the camera, so it flies on, through the deck if need be.
+  // Moving back takes the haze and the drawing range along, so the deck stays in sight and its boards don't flicker.
   const ORBIT_MIN = 2;                                         // ft
-  const zoomBy = f => {
-    if (!(f > 0 && f < Infinity)) return;
-    const want = radius * f;
+  const MOVE_FT = Math.max(1, Math.min(3, homeRadius * 0.04)); // one notch of the wheel
+  const FINE = 0.15;                                           // with Shift held
+  const fine = e => e.shiftKey ? FINE : 1;
+  const moveScale = () => Math.max(1, radius / homeRadius);
+  const moveIn = ft => {
+    if (!Number.isFinite(ft)) return;
+    const want = radius - ft;
     if (want < ORBIT_MIN) { const dir = new THREE.Vector3(); camera.getWorldDirection(dir); pan.addScaledVector(dir, ORBIT_MIN - want); }
     radius = Math.max(ORBIT_MIN, want);
+  };
+  // What the wheel asked for and the camera has still to travel (ft); animate() covers it over the next moments.
+  let glide = 0, glideAt = 0;
+  const glideOn = now => {
+    const dt = Math.min(0.1, (now - glideAt) / 1000); glideAt = now;
+    if (!glide) return;
+    const go = Math.abs(glide) < 0.002 ? glide : glide * (1 - Math.exp(-dt / 0.08));
+    glide -= go; moveIn(go); updateCam();
   };
 
   function updateCam() {
@@ -14650,6 +14741,7 @@ function init3D() {
     if (mode === 'top')   { phi = 0.25; theta = 0.6; }
     if (mode === 'side')  { phi = 1.1;  theta = 0.6; }
     if (mode === 'under') { phi = Math.PI - 0.28; theta = 0.6; }
+    glide = 0;
     pan.set(0, mode === 'under' ? -heightFt * 0.6 - footDepthFt * 0.4 : 0, 0);   // presets re-center on the deck (under: on its footings)
     if (radius < homeRadius * 0.35 || radius > homeRadius * 2.5) radius = homeRadius;   // and bring it back into view
     updateCam();
@@ -14669,7 +14761,7 @@ function init3D() {
   window.addEventListener('mouseup', () => { dragging=false; panning=false; });
   canvas.addEventListener('mousemove', e => {
     if (!dragging && !panning) return;
-    const dx = e.clientX-lx, dy = e.clientY-ly;
+    const dx = (e.clientX-lx) * fine(e), dy = (e.clientY-ly) * fine(e);
     if (panning) {
       // Move the look-at target in screen space, scaled by distance
       const k = radius * 0.0016;
@@ -14685,15 +14777,14 @@ function init3D() {
     updateCam();
   });
   canvas.addEventListener('wheel', e => {
-    // One notch = about 1/8 of the distance; deltaMode 1 and 2 count lines and pages instead of pixels.
-    // A trackpad pinch comes as ctrl + wheel in small steps, 1 = 1%.
-    const d = e.deltaY * [1, 33, 300][e.deltaMode || 0], lim = (v, m) => Math.max(-m, Math.min(m, v));
-    zoomBy(Math.exp(e.ctrlKey ? lim(d, 30) * 0.01 : lim(d, 300) * 0.0013));
-    updateCam();
+    // One notch = 100; deltaMode 1 and 2 count lines and pages instead of pixels. With Shift held the browser
+    // turns the wheel sideways (deltaX). A trackpad pinch comes as ctrl + wheel in small steps.
+    const d = (e.deltaY || (e.shiftKey ? e.deltaX : 0)) * [1, 33, 300][e.deltaMode || 0], lim = (v, m) => Math.max(-m, Math.min(m, v));
+    glide -= (e.ctrlKey ? lim(d, 30) * 8 : lim(d, 300)) / 100 * MOVE_FT * moveScale() * fine(e);
     e.preventDefault();
   }, { passive:false });
 
-  // Touch (iPhone/iPad): 1 finger orbits, 2 fingers pinch-zoom + pan.
+  // Touch (iPhone/iPad): 1 finger orbits, 2 fingers pinch to move in and out + pan.
   canvas.style.touchAction = 'none';
   let tPrev = null;   // [{x,y}] of the previous frame's touches
   const tPts = e => [...e.touches].map(t => ({ x: t.clientX, y: t.clientY }));
@@ -14707,9 +14798,8 @@ function init3D() {
       const dx = now[0].x - tPrev[0].x, dy = now[0].y - tPrev[0].y;
       theta -= dx * 0.008;
       phi = Math.max(0.08, Math.min(Math.PI - 0.08, phi + dy * 0.005));
-    } else if (now.length >= 2) {                 // pinch = zoom, midpoint drift = pan
-      const scale = tDist(tPrev) / tDist(now);
-      zoomBy(scale);
+    } else if (now.length >= 2) {                 // spreading the fingers = forward, midpoint drift = pan
+      moveIn((tDist(now) - tDist(tPrev)) / 25 * MOVE_FT * moveScale());
       const m0 = tMid(tPrev), m1 = tMid(now);
       const k = radius * 0.0016;
       const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
@@ -14725,7 +14815,7 @@ function init3D() {
   canvas.addEventListener('touchcancel', () => { tPrev = null; });
 
   // W/S move the camera up/down; A/D move it left/right relative to the
-  // current view heading. Zooming is on the scroll wheel. Handler is
+  // current view heading. In and out is on the scroll wheel. Handler is
   // replaced on each init so re-opening the modal never stacks listeners.
   if (_keyHandler3d) window.removeEventListener('keydown', _keyHandler3d);
   // Toggle ALL dimension labels on/off (clean presentation view). Drives the same
@@ -14737,7 +14827,7 @@ function init3D() {
     const k = e.key.toLowerCase();
     if (k === 'l') { _toggleLabels3d(); e.preventDefault(); return; }
     if (!['w','a','s','d'].includes(k)) return;
-    const step = radius * 0.05;
+    const step = radius * 0.05 * fine(e);
     const fwd = new THREE.Vector3(); camera.getWorldDirection(fwd);
     fwd.y = 0; fwd.normalize();
     const right = new THREE.Vector3().crossVectors(fwd, camera.up).normalize();
@@ -14779,6 +14869,7 @@ function init3D() {
 
   function animate() {
     _animFrame3d = requestAnimationFrame(animate);
+    glideOn(performance.now());
     // Fade ground out when the camera looks up from below or is under the grass, so footings/underside are visible
     const underGrade = phi > Math.PI / 2 || camera.position.y < groundYNear(camera.position.x, camera.position.z);
     groundMat.transparent = underGrade;
