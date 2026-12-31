@@ -2325,13 +2325,16 @@ function beamSide(rows, r) {
 // goes against the left or right face of the post; the joist nearest that plane takes its head, packed
 // out with 24" blocks where they do not line up. zA…zB = where the head is.
 // → [{ sx, jx: that joist, gap, fill: [x from, x to], cost (in) }], best first.
+// The guide draws the packing as one board nailed to the joist: a gap that takes a stack of them costs as much as it takes
+// to have the brace go the other way or the post stand elsewhere.
+const packCost = gap => gap * 12 + (gap > 1.6 / 12 ? 40 : 0);
 function braceSeats(px, zA, zB, boards) {
   const inch = 1 / 12, t = 0.75 * inch, xs = boards.filter(j => j.a < zB - 0.05 && j.b > zA + 0.05 && Math.abs(j.x - px) < 2.2).map(j => j.x), out = [];
   [-1, 1].forEach(sx => {
     const lo = px + (sx > 0 ? 2.75 : -4.25) * inch, hi = lo + 1.5 * inch;
     if (xs.some(x => x + t > lo + 0.1 * inch && x - t < hi - 0.1 * inch)) return;      // a joist stands there
     const mid = (zA + zB) / 2, near = boards.filter(j => j.a < mid - 0.3 && j.b > mid + 0.3 && xs.includes(j.x)).map(j => j.x).map(x => ({ x, gap: Math.max(0, x < lo ? lo - x - t : x - t - hi) })).sort((p, q) => p.gap - q.gap)[0];
-    if (near && near.gap < 7 * inch) out.push({ sx, jx: near.x, gap: near.gap, cost: near.gap * 12, fill: near.gap > 0.3 * inch ? (near.x < lo ? [near.x + t, lo] : [hi, near.x - t]) : null });
+    if (near && near.gap < 7 * inch) out.push({ sx, jx: near.x, gap: near.gap, cost: packCost(near.gap), fill: near.gap > 0.3 * inch ? (near.x < lo ? [near.x + t, lo] : [hi, near.x - t]) : null });
   });
   return out.sort((p, q) => p.cost - q.cost);
 }
@@ -2339,13 +2342,41 @@ function braceSeats(px, zA, zB, boards) {
 // braces up to 4½" along their beam, so the braces land on a joist's face with as little packing as
 // can be. A post in line with an opening that leaves its braces no room steps aside up to 4 ft.
 // Rows with the same posts move together, no span grows past `cap`, and nobody digs in a
-// marked spot. rows: { z, x0, x1, xs, cap, put(xs) }, ok(x, z) = a post may stand there.
+// marked spot. Where the next row is so near that the braces of both would meet on one side of a joist, the two rows
+// move apart: a few inches put one brace on each face of it. rows: { z, x0, x1, xs, cap, put(xs) }, ok(x, z) = a post may stand there.
 function alignPostsToJoists(FP, rows, ok) {
   const plies = +document.getElementById('beamPlies')?.value || 2, half = 2.75 / 12, beamD = (plies * 1.5 + 0.25) / 12;
   const beamH = LUMBER_DEPTH_FT[document.getElementById('beamDepth')?.value || '2x10'], jH = LUMBER_DEPTH_FT[document.getElementById('joistSize')?.value || '2x8'];
-  const boards = joistBoards(FP).all, groups = new Map(), done = [];
-  rows.filter(r => r.xs.length > 1).forEach(r => { const k = r.xs.map(x => x.toFixed(2)).join() + '|' + r.cap; groups.set(k, [...(groups.get(k) || []), r]); });
-  groups.forEach(g => {
+  const boards = joistBoards(FP).all, groups = new Map(), done = [], laid = [], two = document.getElementById('kneeBraceSize')?.value !== '6x6', reach = 2 + beamH + 5.5 / 12 * Math.SQRT2;
+  const pzOf = r => plies >= 3 ? r.z : r.z + r.side * (half - beamD / 2);
+  [...rows].sort((p, q) => p.z - q.z).filter(r => r.xs.length > 1).forEach(r => {
+    const k = r.xs.map(x => x.toFixed(2)).join() + '|' + r.cap, g = groups.get(k) || groups.get(k + '|') || [], last = [...g, ...(groups.get(k + '|') || [])].sort((p, q) => q.z - p.z)[0];
+    const other = two && last && r.z - last.z < 2 * (half + reach + jH) && !groups.get(k + '|')?.includes(last) ? k + '|' : k;
+    groups.set(other, [...(groups.get(other) || []), r]);
+  });
+  // What a brace costs from a post at v in row r, and the cheapest one: which way, on which side, how far it reaches.
+  const best = (r, v, inner) => {
+    const pz = pzOf(r);
+    let b = { c: 80 }, tight = false;
+    joistBraceDirs(rows, r.z, v, pz).forEach(({ d, room, cut }) => {
+      if (cut && room < 1.8 + beamH) { tight = true; return; }                   // less than the shortest brace needs
+      const leg = cut ? Math.min(2, room - 0.9 - beamH) : 2, a = pz + d * (half + leg + beamH), e = cut ? pz + d * Math.min(room, half + leg + 0.65 + beamH + jH) : a + d * (jH + 0.65);
+      const way = !two || d === r.side ? 0 : inner ? 8 : 30;                     // as bracePlan() weighs them
+      const seats = two ? braceSeats(v, Math.min(a, e), Math.max(a, e), boards) : boards.filter(j => j.a < Math.max(a, e) && j.b > Math.min(a, e)).map(j => ({ sx: 0, cost: packCost(Math.max(0, Math.abs(j.x - v) - half - 0.75 / 12)) }));
+      seats.forEach(s => {
+        const x0 = v + (s.sx > 0 ? half : s.sx < 0 ? -half - 0.125 : -half), x1 = v + (s.sx > 0 ? half + 0.125 : s.sx < 0 ? -half : half);
+        const free = Math.min(Infinity, ...laid.filter(q => q.d === -d && (q.pz - pz) * d > 0 && q.x0 < x1 && q.x1 > x0).map(q => Math.abs(q.pz - pz) - half - q.tip)), l = Math.min(leg, free - reach + 2 - half);
+        // its packing may not stand where the head of a brace from the next row is, nor the other way round
+        const za = Math.min(a, e), zb = Math.max(a, e), hits = (f, q, o) => f && f[0] < o.x1 - 0.005 && f[1] > o.x0 + 0.005 && (q.za + q.zb) / 2 - 1 < o.zb && (q.za + q.zb) / 2 + 1 > o.za, me = { x0, x1, za, zb };
+        const c = l < 0.9 ? 80 : s.cost + way + (leg - l) * 24 + (laid.some(q => hits(s.fill, me, q) || hits(q.fill, q, me)) ? 60 : 0);
+        if (c < b.c) b = { c, d, pz, ...me, fill: s.fill, tip: half + Math.min(free - half, l + reach - 2 + jH) };
+      });
+    });
+    return { ...b, tight };
+  };
+  // the rows whose braces can only go one way choose first, as in bracePlan()
+  const oneWay = g => g.some(r => r.xs.some(x => joistBraceDirs(rows, r.z, x, pzOf(r)).length === 1)) ? 0 : 1;
+  [...groups.values()].sort((p, q) => oneWay(p) - oneWay(q)).forEach(g => {
     const { xs, x0, x1, cap } = g[0], n = xs.length;
     const opts = xs.map((x, i) => {
       const inner = i === 0 ? 1 : i === n - 1 ? -1 : 0, list = [];
@@ -2356,19 +2387,12 @@ function alignPostsToJoists(FP, rows, ok) {
         const over = i === 0 ? v - x0 : i === n - 1 ? x1 - v : 0, side = i === 0 ? xs[1] - v : v - xs[i - 1];
         if (k && inner && (over < half + 0.02 || over > side / 4 - 0.05)) return;
         let c = Math.abs(k) * 0.05 + (done.some(x => Math.abs(x - v) < 0.4 && Math.abs(x - v) > 0.01) ? 3 : 0);
-        g.forEach(r => {
-          const pz = plies >= 3 ? r.z : r.z + r.side * (half - beamD / 2);
-          c += Math.min(30, ...joistBraceDirs(rows, r.z, v, pz).map(({ d, room, cut }) => {
-            if (cut && room < 1.8 + beamH) { tight = true; return 30; }          // less than the shortest brace needs
-            const leg = cut ? Math.min(2, room - 0.9 - beamH) : 2, a = pz + d * (half + leg + beamH), b = cut ? pz + d * Math.min(room, half + leg + 0.65 + beamH + jH) : a + d * (jH + 0.65), seat = braceSeats(v, Math.min(a, b), Math.max(a, b), boards)[0];
-            return (seat ? seat.cost : 30) + (d !== r.side ? 1 : 0);
-          }));
-        });
+        g.forEach(r => { const b = best(r, v, inner); c += b.c; if (b.tight && b.c >= 80) tight = true; });
         list.push({ v, c, sum: Infinity, prev: null });
       };
       let tight = false;
       for (let k = -18; k <= 18; k++) at(k);
-      if (tight && list.every(o => o.c >= 30)) for (let k = 24; k <= 192; k += 6) { at(-k); at(k); }
+      if (tight && list.every(o => o.c >= 80)) for (let k = 24; k <= 192; k += 6) { at(-k); at(k); }
       return list;
     });
     opts[0].forEach(o => { o.sum = o.c; });
@@ -2383,6 +2407,7 @@ function alignPostsToJoists(FP, rows, ok) {
     if (e.sum === Infinity) return;
     const out = []; for (; e; e = e.prev) out.unshift(e.v);
     g.forEach(r => { r.xs = out.slice(); r.put(out.slice()); });
+    g.forEach(r => out.forEach((v, i) => { const b = best(r, v, i === 0 || i === n - 1); if (b.d) laid.push(b); }));
     done.push(...out);
   });
 }
@@ -2476,7 +2501,7 @@ function bracePlan(FP) {
         const j = near.find(j => j.a < mid - 0.3 && j.b > mid + 0.3 && Math.abs(j.x - p.x) < Math.abs(near[0].x - p.x) + 0.3) || near[0];      // not one that ends there
         if (!j) return null;
         const gap = Math.max(0, Math.abs(j.x - p.x) - half - 0.75 / 12), s = Math.sign(j.x - p.x) || 1;
-        return { sx: 0, gap, cost: gap * 12, jx: j.x, lap: tongue(j.x - p.x, boards.filter(o => o !== j && o.a < zB && o.b > zA && Math.abs(o.x - p.x) < 0.5 && Math.abs(o.x - j.x) > 0.02).map(o => o.x - p.x)), x0: p.x - half, x1: p.x + half,
+        return { sx: 0, gap, cost: packCost(gap), jx: j.x, lap: tongue(j.x - p.x, boards.filter(o => o !== j && o.a < zB && o.b > zA && Math.abs(o.x - p.x) < 0.5 && Math.abs(o.x - j.x) > 0.02).map(o => o.x - p.x)), x0: p.x - half, x1: p.x + half,
           fill: gap > 0.3 / 12 ? [p.x + s * half, j.x - s * 0.75 / 12].sort((q, r) => q - r) : null };
       };
       let seats;
@@ -2549,11 +2574,11 @@ function bracePlan(FP) {
   return out;
 }
 
-// Underside bracing for hidden (side-mounted) deck fasteners, posts over 2.5 ft (p. 5, Figs. 2–3):
-// 2×6s flat under the joists at 45–60° to the beams, in one unspliced piece from support to
-// support, tiled so every joist is crossed. One list for the bill and the 3D.
-// Given the knee braces, each piece takes the way round (and the pieces the spacing) that crosses none of them;
-// the boards and screws stay the same.
+// Underside bracing for hidden (side-mounted) deck fasteners, posts over 2.5 ft (p. 5, Figs. 2–3): 2×6s flat under
+// the joists at 45–60° to the beams, each in one piece from support to support, every joist crossed by one. They lie side
+// by side (Fig. 2) or, where a knee brace (knees) is in the way, turn into a chevron whose two boards end on different
+// joists (Fig. 3); they never cross or touch. One list for the bill and the 3D: { x0, z0, x1, z1, len }, the middle line
+// from support to support and the length from long point to long point, the ends cut along the beams.
 // Joists cut off at a header are braced to the doubled or tripled joists on both sides of the opening, which carry on past
 // it: those pieces end under the middle of their first two boards, and go in last, where no other piece lies.
 function underBracePlan(FP, knees = []) {
@@ -2576,45 +2601,52 @@ function underBracePlan(FP, knees = []) {
       spans.push({ za, D, cut: !!(l && r), g: l && r ? [l.x0 - 1.5 / 12, ...g, r.x1 + 1.5 / 12] : g });
     });
   });
+  // how far (ft) a knee brace runs into a piece where it passes the 1½" under the joists
+  const passing = knees.filter(b => b.plane === 'joist').map(b => ({ x: (b.x0 + b.x1) / 2, w: (b.x1 - b.x0) / 2, z: b.pz + b.dir * (5.5 / 24 + b.leg + b.base - 0.75 / 12 + 5.5 / 24 * Math.SQRT2) }));
+  const onKnees = m => {
+    const L = Math.hypot(m.x1 - m.x0, m.z1 - m.z0), ux = (m.x1 - m.x0) / L, uz = (m.z1 - m.z0) / L;
+    let c = 0;
+    for (const { x, w, z } of passing) {
+      const deep = 2.75 / 12 + w * Math.abs(uz) + 0.4 * Math.abs(ux) - Math.abs((x - m.x0) * uz - (z - m.z0) * ux), t = (x - m.x0) * ux + (z - m.z0) * uz;
+      if (deep > 0 && t > -0.4 && t < L + 0.4) c += deep;
+    }
+    return c;
+  };
+  const onOthers = (m, list) => list.reduce((c, q) => c + flatOverlap(m, q), 0), sum = (l, f) => l.reduce((c, m) => c + f(m), 0);
+  const maxStock = STOCK_LENGTHS[STOCK_LENGTHS.length - 1] - 0.5;
   spans.sort((p, q) => p.cut - q.cut).forEach(({ za, D, cut, g }) => {
-    const x0 = g[0], x1 = g[g.length - 1], W = x1 - x0, maxStock = STOCK_LENGTHS[STOCK_LENGTHS.length - 1] - 0.5;
+    const x0 = g[0], x1 = g[g.length - 1], W = x1 - x0;
     if (W < 0.5) return;
-    // 45° crosses the most joists per piece; steeper (to 60°) only when one board can't reach.
+    // 45° crosses the most joists per piece; steeper (to 60°) where one board can't reach or fewer joists are left to cross.
     const deg = D * Math.SQRT2 <= maxStock ? 45 : Math.min(60, Math.asin(Math.min(1, D / maxStock)) * 180 / Math.PI + 0.01);
-    const dx = D / Math.tan(deg * Math.PI / 180), n = Math.max(1, Math.ceil((W - (cut ? 1.5 / 12 : 0.02)) / dx));
-    // where a knee brace passes the 1½" under the joists
-    const inWay = m => {
-      const L = Math.hypot(m.x1 - m.x0, m.z1 - m.z0), ux = (m.x1 - m.x0) / L, uz = (m.z1 - m.z0) / L;
-      return knees.filter(b => b.plane === 'joist').reduce((c, b) => {
-        const v = b.base - 0.75 / 12, z = b.pz + b.dir * (5.5 / 24 + b.leg + v + 5.5 / 24 * Math.SQRT2), x = (b.x0 + b.x1) / 2, t = (x - m.x0) * ux + (z - m.z0) * uz;
-        const deep = 2.75 / 12 + (b.x1 - b.x0) / 2 * Math.abs(uz) + 0.4 * Math.abs(ux) - Math.abs((x - m.x0) * uz - (z - m.z0) * ux);
-        return c + (t > -0.4 && t < L + 0.4 ? Math.max(0, deep) : 0);
-      }, 0);
-    };
-    // At an opening the next piece starts at least a board's width on; where that leaves too little room it is shorter.
-    const step = Math.max((W - dx) / (n - 1), 6 / 12 / Math.sin(deg * Math.PI / 180));
-    const lay = (even, ways = [0, 1]) => Array.from({ length: n }).reduce((done, _, i) => {
-      const s = Math.max(0, !cut ? Math.min(i * (even && n > 1 ? (W - dx) / (n - 1) : dx), W - dx) : n > 1 ? i * step : (W - dx) / 2);
-      const e = Math.min(W, s + dx), run = D * (e - s) / dx;
-      const onOthers = m => !cut ? 0 : [...out.list, ...done].reduce((c, q) => c + Math.max(0, 5.75 / 12 - segGap(m, q)), 0);
-      let best = null;                                      // up to 2" to the side it still crosses the same joists
-      for (const k of [0, 1, -1, 2, -2]) {
-        const a = x0 + s + k / 12, b = x0 + e + k / 12;
-        if (k && (cut || a < x0 || b > x1)) continue;
-        for (const z0 of cut && run < D - 0.01 ? [0.5, 0.25, 0.75, 0, 1].map(f => za + f * (D - run)) : [za]) for (const [p, q] of ways.map(w => w ? [b, a] : [a, b])) {      // one that needs less than the whole depth: in its middle, clear of the hangers, if it can
-          const m = { x0: p, x1: q, z0, z1: z0 + run }, h = inWay(m) + onOthers(m);
-          if (!best || h < best.hits - 1e-3) best = { ...m, hits: h };
-        }
-        if (best.hits < 1e-3) break;
+    const wide = D / Math.tan(deg * Math.PI / 180), steep = Math.min(wide, D / Math.tan(Math.PI / 3)), n0 = Math.max(1, Math.ceil((W - (cut ? 1.5 / 12 : 0.02)) / wide));
+    let way = null;
+    if (!cut && W > steep + 0.01) {
+      // a coarse look first; every inch only where something is still in the way
+      for (const fine of [false, true]) for (let n = n0; n < n0 + 3 && !(way && way.hits < 0.01); n++) for (let k = 0; k < (n > 1 ? 5 : 1) && !(way && way.hits < 0.01); k++) {      // the shortest pieces first
+        const least = Math.max(steep, Math.min(wide, W / n)), dx = n > 1 ? least + (wide - least) * k / 4 : W, w = braceRow(g, za, D, dx, n, m => onKnees(m) + onOthers(m, out.list), fine);
+        if (w && (!way || w.hits < way.hits - 0.01 || (w.hits < way.hits + 0.01 && w.lf < way.lf - 0.05))) way = w;
       }
-      return [...done, best];
-    }, []);
-    const hits = l => l.reduce((c, m) => c + m.hits, 0), way = lay(false);
-    const other = !hits(way) ? way : cut ? [[1, 0], [0], [1]].map(w => lay(false, w)).reduce((p, q) => hits(q) < hits(p) - 1e-3 ? q : p) : lay(true);
-    for (const m of hits(other) < hits(way) ? other : way) {
-      // Long point to long point, the ends cut along the beams. Where only those points pass a 16' board they are
-      // clipped: the board still reaches from beam to beam on its middle.
-      const mid = Math.hypot(m.x1 - m.x0, m.z1 - m.z0), long = mid + 5.5 / 12 / Math.tan(deg * Math.PI / 180);
+    }
+    if (!way) {
+      // At an opening the next piece starts at least a board's width on; where that leaves too little room it is shorter.
+      const step = Math.max((W - wide) / (n0 - 1), 6 / 12 / Math.sin(deg * Math.PI / 180));
+      const lay = ways => Array.from({ length: n0 }).reduce((done, _, i) => {
+        const s = Math.max(0, n0 > 1 ? i * step : (W - wide) / 2), e = Math.min(W, s + wide), run = D * (e - s) / wide;
+        let best = null;                                     // one that needs less than the whole depth: from a support, or at an opening in the middle, clear of the hangers, if it can
+        for (const z0 of run < D - 0.01 ? (cut ? [0.5, 0.25, 0.75, 0, 1] : [0, 1]).map(f => za + f * (D - run)) : [za]) for (const d of ways) {
+          const m = { x0: x0 + (d ? e : s), x1: x0 + (d ? s : e), z0, z1: z0 + run };
+          m.hits = onKnees(m) + onOthers(m, [...out.list, ...done]);
+          if (!best || m.hits < best.hits - 1e-3) best = m;
+        }
+        return [...done, best];
+      }, []);
+      way = [[0, 1], [1, 0], [0], [1]].map(w => ({ list: lay(w) })).reduce((p, q) => sum(q.list, m => m.hits) < sum(p.list, m => m.hits) - 1e-3 ? q : p);
+    }
+    for (const m of way.list) {
+      // Long point to long point. Where only those points pass a 16' board they are clipped: the board still reaches
+      // from beam to beam on its middle.
+      const mid = Math.hypot(m.x1 - m.x0, m.z1 - m.z0), long = mid + 5.5 / 12 * Math.abs((m.x1 - m.x0) / (m.z1 - m.z0));
       m.len = mid <= 16 ? Math.min(16, long) : long;
       if (mid > 16) out.tooLong++;
       out.screws += 2 * g.filter(x => x > Math.min(m.x0, m.x1) - 0.05 && x < Math.max(m.x0, m.x1) + 0.05).length;
@@ -2623,15 +2655,47 @@ function underBracePlan(FP, knees = []) {
   });
   return out;
 }
-// The distance between the middle lines of two flat boards { x0, z0, x1, z1 }: 0 where they cross.
-function segGap(p, q) {
-  const side = (m, x, z) => (m.x1 - m.x0) * (z - m.z0) - (m.z1 - m.z0) * (x - m.x0);
-  if (side(p, q.x0, q.z0) * side(p, q.x1, q.z1) < 0 && side(q, p.x0, p.z0) * side(q, p.x1, p.z1) < 0) return 0;
-  const to = (x, z, m) => {
-    const ux = m.x1 - m.x0, uz = m.z1 - m.z0, t = Math.max(0, Math.min(1, ((x - m.x0) * ux + (z - m.z0) * uz) / (ux * ux + uz * uz)));
-    return Math.hypot(x - m.x0 - t * ux, z - m.z0 - t * uz);
-  };
-  return Math.min(to(p.x0, p.z0, q), to(p.x1, p.z1, q), to(q.x0, q.z0, p), to(q.x1, q.z1, p));
+// n flat braces, each dx along the beams, for the joists g between two supports: spread evenly, each up to 6" to the side
+// (fine: 14", inch by inch) and either way round, so that every joist is crossed, no two overlap and as few as can be are in the way of something
+// (bad(m) = how far, ft). → { list, hits, lf }, or null where they do not fit.
+function braceRow(g, za, D, dx, n, bad, fine = false) {
+  const x0 = g[0], x1 = g[g.length - 1], step = n > 1 ? (x1 - x0 - dx) / (n - 1) : 0, len = Math.hypot(dx, D) + 5.5 / 12 * dx / D;
+  const shifts = fine ? Array.from({ length: 29 }, (_, k) => k - 14) : [0, 1, -1, 2, -2, 4, -4, 6, -6];
+  let row = [{ sum: 0, hi: null, prev: null }];
+  const apart = 5.5 / 12 * Math.hypot(dx, D) / D + 0.25 / 12;                // a board's width along the beams and ¼": what flatOverlap() asks for
+  for (let i = 0; i < n; i++) {
+    const next = [];
+    for (const k of shifts) {
+      const lo = x0 + i * step + k / 12, hi = lo + dx;
+      if (lo < x0 - 1e-6 || hi > x1 + 1e-6 || (i === n - 1 && hi < x1 - 0.05)) continue;
+      let left = -Infinity;                                                  // the last joist before this piece: the one before has to cross it
+      for (const x of g) if (x < lo - 0.05) left = x;
+      for (const d of [0, 1]) {
+        let from = null, sum = Infinity;
+        for (const p of row) {                                               // side by side, or in a chevron from the end of the other
+          if (p.hi == null ? left > -Infinity : left > p.hi + 0.05 || lo < (p.d === d ? p.hi - dx : p.hi) + apart) continue;
+          const c = p.sum + (p.m && p.d !== d ? 1e-2 : 0);
+          if (c < sum) { sum = c; from = p; }
+        }
+        if (!from) continue;
+        const m = { x0: d ? hi : lo, x1: d ? lo : hi, z0: za, z1: za + D }; m.hits = bad(m);
+        next.push({ sum: sum + (m.hits > 0.01 ? 1 + m.hits : 0) + Math.abs(k) * 1e-4, hi, d, m, prev: from });
+      }
+    }
+    row = next;
+  }
+  if (!row.length) return null;
+  const list = [];
+  for (let e = row.reduce((p, q) => q.sum < p.sum - 1e-9 ? q : p); e.m; e = e.prev) list.unshift(e.m);
+  return { list, hits: list.reduce((c, m) => c + m.hits, 0), lf: n * len };
+}
+// How far (ft, along the beams) two flat 2×6s { x0, z0, x1, z1 } with their ends cut along the beams overlap, ¼" of room counted in.
+function flatOverlap(p, q) {
+  const za = Math.max(Math.min(p.z0, p.z1), Math.min(q.z0, q.z1)), zb = Math.min(Math.max(p.z0, p.z1), Math.max(q.z0, q.z1));
+  if (zb - za < 0.01) return 0;
+  const at = (m, z) => m.x0 + (m.x1 - m.x0) * (z - m.z0) / (m.z1 - m.z0), wide = m => 5.5 / 24 * Math.hypot(m.x1 - m.x0, m.z1 - m.z0) / Math.abs(m.z1 - m.z0);
+  const need = wide(p) + wide(q) + 0.25 / 12, d = [za, zb].map(z => at(q, z) - at(p, z));
+  return Math.max(0, Math.min(need - Math.min(...d), need + Math.max(...d)));
 }
 // Whole boards for a list of cut lengths: { lf, byLen }
 function boardsFor(lens, stock = STOCK_LENGTHS) {
@@ -3410,7 +3474,7 @@ function lateralBill(FP) {
   return {
     methods, deckClass: B.deckClass, postHtFt: B.postHt, kneeSize,   // postHtFt = the tallest post, slope included
     braceSizeLabel: def.size, braceCount, braceBuy, boardPrice, braceLumberLf: braceBuy.lf, braceLumberCost,
-    toJoist: B.list.filter(b => b.plane === 'joist').length, short: B.short, none: B.none, noLap: B.noLap, noLapJ: B.noLapJ, skipped3: B.skipped3,
+    knees: B.list, toJoist: B.list.filter(b => b.plane === 'joist').length, short: B.short, none: B.none, noLap: B.noLap, noLapJ: B.noLapJ, skipped3: B.skipped3,
     braceFast: B.list.reduce((s, b) => s + b.fast.length, 0), braceBolts, braceBolt, braceBoltCost: +(braceBolts * braceBolt.ea).toFixed(2),
     tieCount: lateralTieCount(FP), tieEa: m1 ? TENSION_TIE_EA : HW.lateralAnchor,
     tieLabel: m1 ? 'Tension ties (Method 1 — DTT1Z/LTS ≥750 lb · 4 per section)' : 'Lateral-load hold-downs (Simpson DTT2Z — IRC R507.9.2)',
@@ -3419,8 +3483,8 @@ function lateralBill(FP) {
   };
 }
 // The 2×6 braces under the joists that hidden clips need once a post is over 2.5 ft (= the 3D).
-function hiddenBraceBill(FP, sideClip, postHtFt) {
-  const req = !!sideClip && postHtFt > 2.5, plan = req ? underBracePlan(FP) : null;
+function hiddenBraceBill(FP, sideClip, lat) {
+  const req = !!sideClip && lat.postHtFt > 2.5, plan = req ? underBracePlan(FP, lat.knees) : null;
   const buy = plan ? boardsFor(plan.list.map(m => m.len)) : { lf: 0, byLen: {} }, screws = plan ? plan.screws : 0;
   return { req, buy, lf: buy.lf, tooLong: plan ? plan.tooLong : 0, screws, screwCost: +(screws * BLOCK_SCREW_EA).toFixed(2),
     cost: +Object.entries(buy.byLen).reduce((s, [L, n]) => s + n * stockBoardPrice(FRAMING_PRICE_LF['2x6'], +L), 0).toFixed(2) };
@@ -3577,7 +3641,7 @@ function priceFraming(FP, js, bd, bp, S) {
     joistSize: js, beamDepth: bd, beamPlies: bp, beamThicknessFt: thick, spacingFt: S.spacingIn / 12, framingPlan: FP, noDeck: true, noBlocking: true });
   const comp = boardEndSupportJoists(S.spacingIn / 12, 1.5 / 12, FP.beamOffsets, thick), RIM = computeRimLength(FP), past = FP.joistData.filter(j => j.part).length, open = openingBill(comp);
   const lf = (list, a, b) => list.reduce((s, j) => s + j[b] - j[a] - j.t0 - j.t1, 0);
-  const [joists, beams] = LUM, hidden = hiddenBraceBill(FP, S.sideClip, lat.postHtFt), led = ledgerBill(FP, js), JB = joistBoards(FP), head = stairTopBill(S.stairs.hang, FP, js, JB, RIM);
+  const [joists, beams] = LUM, hidden = hiddenBraceBill(FP, S.sideClip, lat), led = ledgerBill(FP, js), JB = joistBoards(FP), head = stairTopBill(S.stairs.hang, FP, js, JB, RIM);
   const frame = bury => calcFraming(FP.spanW, FP.spanD, S.spacingIn, posts, S.heightIn, FP.freestanding, js, bd, bp, js, FP.beamZs.length,
     bury, lf(computeJoistExtents(S.spacingIn / 12), 'z0', 'z1'), comp.length, lf(comp, 'z0w', 'z1w'), RIM.lf, planPosts(FP).map(p => groundDropFt(p.x, p.z)), past);
   const foot = footingPick(FP, js, footExtras(frame(0), joists, S.deckLf, [...frameUses(js, bd, joists, beams, null, null, lat, hidden.buy), ...S.stairs.uses, ...head.uses], S.stairs.cf)), F = frame(foot.buryFt || -postFootFt(foot.type));
@@ -3610,7 +3674,7 @@ function priceFraming(FP, js, bd, bp, S) {
     spareCost: spare.cost * m.lumber, laborCost: labor };
   return { ...part, total: Object.values(part).reduce((s, v) => s + v, 0), posts, footing: foot.type, footLetter: foot.dims ? foot.dims.letter : '?', offcuts: LUM.offcuts, uses, seamUses: frameUses(js, bd, joists, beams, rimBill(RIM, js), null, lat, hidden.buy), seamScrews: H.rimScrews + hidden.screws, hwExtra,
     // what the report checks and the sizes decide: posts within TABLE 4, braces that fit, overhangs, splices, room under the beam
-    ok: !head.list.some(q => q.short > 1e-4 && (q.why === 'size' || q.why === 'beam')) && lat.postHtFt <= FP.footSpec.maxPostHt && !lat.none && !lat.noLap && !hidden.tooLong && !FP.overhangBad && !FP.beamOverhangBad
+    ok: !head.list.some(q => q.short > 1e-4 && (q.why === 'size' || q.why === 'beam')) && !!FP.footSpec && lat.postHtFt <= FP.footSpec.maxPostHt && !lat.none && !lat.noLap && !hidden.tooLong && !FP.overhangBad && !FP.beamOverhangBad
       && !joistsOffBeam(FP) && beamRoomIn(S.heightIn, js, bd) >= beamRoomNeedIn(foot.type) - 0.01 };
 }
 
@@ -4209,7 +4273,7 @@ function seamPlan() {
           _gradeFrame = gradeFrameFromFP(FP);                // of this deck: the one kept can be the last deck's
           const L = compileLumberList({ spanW: FP.spanW, spanH: FP.spanD, freestanding: FP.freestanding, joistSize: jS, beamDepth: beam, beamPlies: plies,
             beamThicknessFt: beamT, spacingFt: FP.spacingFt, framingPlan: FP, noDeck: true, noBlocking: true });
-          const lat = lateralBill(FP), hidden = hiddenBraceBill(FP, clip, lat.postHtFt), RIM = computeRimLength(FP), JB = joistBoards(FP);
+          const lat = lateralBill(FP), hidden = hiddenBraceBill(FP, clip, lat), RIM = computeRimLength(FP), JB = joistBoards(FP);
           const n = boardEndSupportJoists(FP.spacingFt, 1.5 / 12, FP.beamOffsets, beamT).filter(c => c.seam).length;
           F = { mode: w.mode, n, offcuts: L.offcuts, uses: frameUses(jS, beam, L[0], L[1], rimBill(RIM, jS), null, lat, hidden.buy), screws: rimEnds(FP, JB, RIM) * RIM_SCREWS_PER_JOIST_END + hidden.screws,
             cost: L[0].cost + joistTies(FP, JB).length * joistJoint().ea + hangerPlan(FP, jS).cost + deckFastCost(FP) + n * JOIST_HR * (+v('hourlyRate') || 30) * laborCalFactor('framing') };
@@ -4718,12 +4782,13 @@ function framingPlanAt(overhangIn, keepLines = false, draft = false, jointBeams 
       && ((+document.getElementById('deckHeight')?.value || 36) + Math.max(...drops) - Math.min(...drops)) / 12
          - DECK_BOARD_THK_FT - LUMBER_DEPTH_FT[joistSize] - LUMBER_DEPTH_FT[beamDepth] > 2.5;
   if (lineUp && !draft) {
+    const footCap = (z, cap) => Math.min(cap, Math.max(0, ...CODE_BEAM_SPANS.filter(s => codeFootingSpec(influenceAt(z), s))));      // the widest span TABLE 4 has a footing for
     const all = [...postRows.map(r => ({ r, z: r.z, x0: r.bx0, x1: r.bx1, xs: r.xs })), ...suppRuns.map(c => ({ r: c, z: c.zNeed, x0: c.beamX0, x1: c.beamX1, xs: c.postXs }))].filter(q => q.xs.length);
     all.forEach(q => { q.r.side = beamSide(all, q); });
     alignPostsToJoists({ x0, z0, minR, maxR, minC, maxC, joistData, beamZs, suppRuns, freestanding, overhangFt, spacingFt }, [
-      ...postRows.map(r => ({ z: r.z, x0: r.bx0, x1: r.bx1, xs: r.xs, side: r.side || 1, cap: maxPostSpan, put: v => { r.xs = v; } })),
+      ...postRows.map(r => ({ z: r.z, x0: r.bx0, x1: r.bx1, xs: r.xs, side: r.side || 1, cap: footCap(r.z, maxPostSpan), put: v => { r.xs = v; } })),
       ...suppRuns.map(c => ({ z: c.zNeed, x0: c.beamX0, x1: c.beamX1, xs: c.postXs, side: c.side || 1, put: v => { c.postXs = v; },
-                              cap: codeMaxBeamSpan(beamPlies, beamSelDepth, influenceAt(c.zNeed)) || maxPostSp })),
+                              cap: footCap(c.zNeed, codeMaxBeamSpan(beamPlies, beamSelDepth, influenceAt(c.zNeed)) || maxPostSp) })),
     ], (x, z) => isOnDeck(x, z) && !noFootAt(x, z));
   }
 
@@ -9367,7 +9432,7 @@ function render() {
   // ledger↔beam and beam↔beam bay (NOT cantilevers). Parallel-pattern run length
   // members come from the shared plan (= the 3D), cut from whole boards with no splices.
   const { req: hiddenBraceReq, buy: hiddenBraceBuy, lf: hiddenBraceLf, tooLong: hiddenBraceTooLong, cost: hiddenBraceCost,
-          screws: hiddenBraceScrews, screwCost: hiddenBraceScrewCost } = hiddenBraceBill(FPLAN, DF.sideClip, maxPostHtFt);
+          screws: hiddenBraceScrews, screwCost: hiddenBraceScrewCost } = hiddenBraceBill(FPLAN, DF.sideClip, LATERAL);
 
   const H = calcHardware(sqFt, F.joists, posts, FPLAN ? ledgerFt(FPLAN) : spanW, freestanding, beamSplices, fieldJoistBoards, needsPostBase, joistTies(FPLAN, joistBoards(FPLAN)).length, postWidthIn, beamThickIn, beamPlies,
     freestanding ? null : { count: LEDGER.count, priceEa: LEDGER.priceEa, label: 'Ledger fasteners — ' + LEDGER.label },
@@ -13891,10 +13956,10 @@ function init3D() {
       });
     });
     if ((DECK_FASTENERS[+document.getElementById('deckFastener')?.value] || {}).sideClip && BRACES3D.postHt > 2.5) underBracePlan(FP, BRACES3D.list).list.forEach(m => {
-      const len = Math.hypot(m.x1 - m.x0, m.z1 - m.z0);
-      const b = new THREE.Mesh(new THREE.BoxGeometry(len, 1.5 / 12, 5.5 / 12), kneeMat);
-      b.position.set((m.x0 + m.x1) / 2, beamY + beamH / 2 - 0.75 / 12, (m.z0 + m.z1) / 2);
-      b.rotation.y = -Math.atan2(m.z1 - m.z0, m.x1 - m.x0);
+      const w = 5.5 / 24 * Math.hypot(m.x1 - m.x0, m.z1 - m.z0) / Math.abs(m.z1 - m.z0), sh = new THREE.Shape();      // ends cut along the beams
+      [[m.x0 - w, m.z0], [m.x0 + w, m.z0], [m.x1 + w, m.z1], [m.x1 - w, m.z1]].forEach(([x, z], i) => i ? sh.lineTo(x, z) : sh.moveTo(x, z));
+      const b = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 1.5 / 12, bevelEnabled: false }), kneeMat);
+      b.geometry.translate(0, 0, -0.75 / 12); b.rotation.x = Math.PI / 2; b.position.y = beamY + beamH / 2 - 0.75 / 12;
       b.userData.brace = 'under';
       scene.add(b);
     });
