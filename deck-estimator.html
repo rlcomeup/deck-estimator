@@ -1287,15 +1287,12 @@
 
     <!-- ── Stairs ── -->
     <div class="panel" style="margin-top:1rem">
-      <div class="panel-title" style="display:flex;align-items:center;gap:.6rem">
-        <input type="checkbox" id="stairEnabled" style="width:14px;height:14px;cursor:pointer;accent-color:var(--accent)">
-        <label for="stairEnabled" style="cursor:pointer;margin:0;font:inherit;color:inherit">Stairs</label>
-      </div>
-      <div id="stairOptions" style="display:none;margin-top:.6rem">
-        <p style="font-size:11px;color:var(--muted);margin:0 0 .6rem">
-          Mark where stairs leave the deck with the <b>Stairs</b> tool on the drawing. Each mark is one flight,
-          as wide as the squares it covers (36&Prime; minimum).
-        </p>
+      <div class="panel-title">Stairs</div>
+      <p style="font-size:11px;color:var(--muted);margin:.6rem 0">
+        <span id="stairNone"><b>No stairs on this deck.</b> </span>Mark where stairs leave the deck with the <b>Stairs</b> tool on the drawing.
+        Each mark is one flight, as wide as the squares it covers (36&Prime; minimum).
+      </p>
+      <div id="stairOptions" style="display:none">
         <div class="row2">
           <div class="field">
             <label>Rise per step (in) <span style="font-size:10px;color:var(--muted)">max 8¼"</span></label>
@@ -4050,7 +4047,7 @@ function openingBill(comp) {
 // sloped ground falls is known after the framing).
 // → [{ edge, sign (±1: the way out), z0, z1 (the edge), x (the board's middle), a, b (its ends), rims (how many of them butt a rim) }]
 function stairFaces(runs = rimRuns()) {
-  if (!document.getElementById('stairEnabled')?.checked) return [];
+  if (!stairCells.length) return [];
   const bb = { minR: ROWS, maxR: -1, minC: COLS, maxC: -1 }, jT = 1.5 / 12, out = [];
   grid.forEach((row, r) => row.forEach((on, c) => { if (on) { bb.minR = Math.min(bb.minR, r); bb.maxR = Math.max(bb.maxR, r); bb.minC = Math.min(bb.minC, c); bb.maxC = Math.max(bb.maxC, c); } }));
   if (bb.maxR < 0) return out;
@@ -5185,7 +5182,7 @@ function _deckGeomKey() {
   let g = '';
   for (let r = 0; r < ROWS; r++) { let row = 0, any = false; let s = ''; for (let c = 0; c < COLS; c++) { row = row * 2 + (grid[r][c] ? 1 : 0); if (grid[r][c]) any = true; if (c % 30 === 29) { s += row.toString(36) + '.'; row = 0; } } if (any) g += r + ':' + s + row.toString(36) + ';'; }
   const v = id => { const e = document.getElementById(id); return e ? (e.type === 'checkbox' ? !!e.checked : e.value) : ''; };
-  return [g, cellSize, ...['joistSpacing', 'species', 'deckMaxBoard', 'deckType', 'deckHeight', 'gradeTL', 'gradeTR', 'gradeBL', 'gradeBR', 'stairEnabled', 'stairRunIn', 'stairRisers', 'deckLayAngle', 'deckAngleDir'].map(v),
+  return [g, cellSize, ...['joistSpacing', 'species', 'deckMaxBoard', 'deckType', 'deckHeight', 'gradeTL', 'gradeTR', 'gradeBL', 'gradeBR', 'stairRunIn', 'stairRisers', 'deckLayAngle', 'deckAngleDir'].map(v),
           JSON.stringify([stairCells, noRailCells, doorCells, zoneCells])].join('~');
 }
 // ── Picture-frame border ─────────────────────────────────────────
@@ -7004,12 +7001,20 @@ function setStairEntry(r, c, value) {
   const idx = stairCells.findIndex(sc => sc.r === r && sc.c === c);
   if (value && idx === -1) {
     stairCells.push({ r, c });
-    document.getElementById('stairEnabled').checked = true;
-    document.getElementById('stairOptions').style.display = 'block';
     return true;
   }
   if (!value && idx !== -1) { stairCells.splice(idx, 1); return true; }
   return false;
+}
+// A mark the deck has since been drawn around has no edge left for a stair to leave from.
+function dropBuriedStairs() {
+  const open = ({ r, c }) => grid[r]?.[c] && !(grid[r - 1]?.[c] && grid[r + 1]?.[c] && grid[r]?.[c - 1] && grid[r]?.[c + 1]);
+  stairCells.splice(0, stairCells.length, ...stairCells.filter(open));
+}
+// The marks are the only switch for stairs: their settings show while there is one.
+function showStairOptions() {
+  document.getElementById('stairOptions').style.display = stairCells.length ? 'block' : 'none';
+  document.getElementById('stairNone').hidden = stairCells.length > 0;
 }
 
 // Group adjacent stair cells into runs: each run is ONE flight whose width
@@ -7117,21 +7122,8 @@ function flightRiseInOf(f) {
   const n = (id, d) => +document.getElementById(id)?.value || d, h = n('deckHeight', 36);
   return h + stairFootMaxDropIn(f.x, f.z, f.side, f.wFt, h, n('stairRiseIn', 7), n('stairRunIn', 11));
 }
-// Every flight on the deck: one per run of stair cells, else a 36" one at the back.
-function stairFlightList(bb, ohAt) {
-  if (!document.getElementById('stairEnabled')?.checked) return [];
-  return stairCells.length > 0
-    ? stairClusters().map(run => stairFlightFromRun(run, sc => stairSideForCellBox(sc, bb), ohAt))
-    : [{ x: stairMidX(bb, 3), z: (bb.minR + bb.maxR + 1) / 2 * cellSize, side: 'back', wFt: 3 }];
-}
-// With no stair marked it goes in the middle of the yard edge, or of that edge's longest stretch where a notch is in the way.
-function stairMidX(bb, wFt) {
-  const mid = (bb.minC + bb.maxC + 1) / 2 * cellSize, row = grid[bb.maxR] || [], runs = [];
-  for (let c = bb.minC; c <= bb.maxC; c++) if (row[c]) { if (row[c - 1] && runs.length) runs[runs.length - 1][1] = c + 1; else runs.push([c, c + 1]); }
-  if (!runs.length || runs.some(([a, b]) => a * cellSize <= mid - wFt / 2 && b * cellSize >= mid + wFt / 2)) return mid;
-  const [a, b] = runs.reduce((p, q) => q[1] - q[0] > p[1] - p[0] ? q : p);
-  return (a + b) / 2 * cellSize;
-}
+// Every flight on the deck: one per run of stair cells.
+function stairFlightList(bb, ohAt) { return stairClusters().map(run => stairFlightFromRun(run, sc => stairSideForCellBox(sc, bb), ohAt)); }
 // The deck edge a flight leaves from and the stretch of it the flight covers. It is the stair's
 // OWN painted edge, so a stair on a step of the deck starts there and not at the bounding box.
 function stairEdgeOf(f, bb) {
@@ -7224,7 +7216,7 @@ function gridUp(cancel) {
   if (changed) gridChanged();
 }
 // Everything that follows an edit to the drawing.
-function gridChanged() { drawGridOverlay(); updateStats(); histPush(); scheduleRender(); }
+function gridChanged() { dropBuriedStairs(); drawGridOverlay(); updateStats(); histPush(); scheduleRender(); }
 function showSelBox() {
   const el = document.getElementById('selBox'), px = ZOOM_STEPS[zoomIdx], d = _drag;
   const r = Math.min(d.r0, d.r), c = Math.min(d.c0, d.c), h = Math.abs(d.r - d.r0) + 1, w = Math.abs(d.c - d.c0) + 1;
@@ -9225,7 +9217,7 @@ function quoteDeck(swap) {
   }
 }
 function render() {
-  if (!_quoteOnly) window.liveSoon?.();
+  if (!_quoteOnly) { window.liveSoon?.(); showStairOptions(); }
   const { sqFt, spanW, spanH } = getGridStats();
   const report = document.getElementById('report');
 
@@ -9483,7 +9475,6 @@ function render() {
   // Posts and spans along the exposed deck edge, minus "no railing" cells, the house side of an
   // attached deck and the stair openings — the same list the 3D draws.
   const R = calcRailing(railingLayout(), rate, railType, railLenChoice);
-  const stairOn   = document.getElementById('stairEnabled').checked;
   // Stair width per flight = adjacent marked cells (1 cell = 1', min 36")
   const stairRis  = document.getElementById('stairRisers').checked;
   const stairRise = +document.getElementById('stairRiseIn').value  || 7;
@@ -9493,12 +9484,8 @@ function render() {
     if (r < _sMnR) _sMnR = r; if (r > _sMxR) _sMxR = r; if (c < _sMnC) _sMnC = c; if (c > _sMxC) _sMxC = c;
   }
   const _sBB = { minR: _sMnR, maxR: _sMxR, minC: _sMnC, maxC: _sMxC };
-  // The flights the 3D draws: one per run of stair cells, else a 36" flight at the back. An
-  // attached deck's house side can't have one.
-  const stairs = !stairOn || _sMxR < 0 ? []
-    : (stairCells.length ? stairClusters().map(run => stairFlightFromRun(run, sc => stairSideForCellBox(sc, _sBB)))
-        : [{ x: stairMidX(_sBB, 3), z: (_sMnR + _sMxR + 1) / 2 * cellSize, side: 'back', wFt: 3, sideNoRail: {} }])
-      .filter(s => freestanding || s.side !== 'front');
+  // The flights the 3D draws: one per run of stair cells. An attached deck's house side can't have one.
+  const stairs = stairFlightList(_sBB).filter(s => freestanding || s.side !== 'front');
   const stairWidthsIn = stairs.map(s => Math.round(s.wFt * 96) / 8);   // to 1/8", as drawn
   const stairFlights = stairWidthsIn.length;
   // ST holds TOTALS across all flights (widths can differ per flight).
@@ -10691,7 +10678,7 @@ const DEFAULT_LAYOUT = (() => {
       footingType:'auto', footingDepth:'36', codeFootSize:'auto', footShape:'auto',
       anchorMethod:'standoff', digMethod:'hand', storeSelect:'homedepot', railingType:'2',
       hourlyRate:'30', crewSize:'3', demoEnabled:false, demoSqft:'200', demoDumpster:'auto',
-      stairEnabled:true, stairRiseIn:'7', stairRunIn:'11', stairRisers:true },
+      stairRiseIn:'7', stairRunIn:'11', stairRisers:true },
   };
 })();
 
@@ -10735,7 +10722,7 @@ function _labPresetWeights(p) {
 
 // ── Measuring a deck without showing it ──
 const LAB_CONTROLS = { joistSpacing: '16', species: '4', deckMaxBoard: 'auto', deckType: 'freestanding', deckHeight: '36',
-  stairEnabled: false, deckLayAngle: 'perp', deckAngleDir: 'left', beamPlies: '2', deckSpares: '0' };
+  deckLayAngle: 'perp', deckAngleDir: 'left', beamPlies: '2', deckSpares: '0' };
 // Swap a saved layout's footprint, marks and decking controls in, run fn, put everything back.
 function _withDeck(st, fn) {
   const marks = [stairCells, noRailCells, noFootingCells, doorCells, zoneCells];
@@ -10746,7 +10733,7 @@ function _withDeck(st, fn) {
     grid.forEach(r => r.fill(false));
     st.cells.forEach(([r, c]) => { if (grid[r] && c >= 0 && c < COLS) grid[r][c] = true; });
     cellSize = st.cellSize || 1;
-    fill(stairCells, st.stairCells); fill(noRailCells, st.noRailCells); fill(noFootingCells, st.noFootingCells);
+    fill(stairCells, stairMarksOf(st)); fill(noRailCells, st.noRailCells); fill(noFootingCells, st.noFootingCells);
     fill(doorCells, st.doorCells); fill(zoneCells, st.zoneCells, true);
     Object.entries(LAB_CONTROLS).forEach(([id, def]) => {
       const e = document.getElementById(id); if (!e) return;
@@ -10794,7 +10781,7 @@ const LAB_EXAMPLES = (() => {
   const zone = (z, ...b) => box(...b).map(([r, c]) => [r, c, z]);
   const mk = (name, cells, o = {}) => ({ key: 'ex:' + name, name, layout: { v: 1, cellSize: 1, cells,
     stairCells: o.stairs || [], noRailCells: o.stairs || [], noFootingCells: [], doorCells: o.doors || [], zoneCells: o.zones || [],
-    controls: { ...LAB_CONTROLS, stairEnabled: !!o.stairs, ...(o.controls || {}) } } });
+    controls: { ...LAB_CONTROLS, ...(o.controls || {}) } } });
   return [
     mk('Bump-out 36×14', [...box(0, 0, 36, 14), ...box(14, 5, 12, 5)]),
     mk('Bump-out + stairs 40×14', [...box(0, 0, 40, 14), ...box(14, 22, 12, 5)], { stairs: [[13, 8], [13, 9], [13, 10], [13, 11]] }),
@@ -10816,12 +10803,12 @@ const LAB_EXAMPLES = (() => {
 // The first set of examples, no longer offered: kept so picks made on them stay usable.
 const LAB_OLD_EXAMPLES = (() => {
   const rect = (cells, r0, c0, w, h) => { for (let r = r0; r < r0 + h; r++) for (let c = c0; c < c0 + w; c++) cells.push([r, c]); };
-  const ctl = (stairs, extra) => Object.assign({}, DEFAULT_LAYOUT.controls,
-    { stairEnabled: !!stairs, demoEnabled: false, deckHeight: '36', gradeBR: '0', deckLayAngle: 'perp' }, extra || {});
+  const ctl = extra => Object.assign({}, DEFAULT_LAYOUT.controls,
+    { demoEnabled: false, deckHeight: '36', gradeBR: '0', deckLayAngle: 'perp' }, extra || {});
   const zoneRect = (z, r0, c0, w, h) => { const out = []; for (let r = r0; r < r0 + h; r++) for (let c = c0; c < c0 + w; c++) out.push([r, c, z]); return out; };
   const mk = (name, build, stairCells = [], o = {}) => { const cells = []; build(cells); return { name,
     layout: { v: 1, cellSize: 2, cells, stairCells, noRailCells: stairCells.slice(), noFootingCells: [],
-              doorCells: o.doors || [], zoneCells: o.zones || [], controls: ctl(stairCells.length, o.controls) } }; };
+              doorCells: o.doors || [], zoneCells: o.zones || [], controls: ctl(o.controls) } }; };
   return [
     mk('Long porch 36×12',   c => rect(c, 0, 0, 18, 6)),
     mk('L-shape 32×24',      c => { rect(c, 0, 0, 8, 12); rect(c, 6, 8, 8, 6); }),
@@ -10979,7 +10966,7 @@ function labShowExample(i) {
   _labCurrent = _withDeck(ex ? ex.layout : _labUnpack(packed), () => {
     const cands = _labCandidates(model);
     const has = { posts: railingPostPositions().some(p => p.a === 'x'),
-                  stairs: !!document.getElementById('stairEnabled')?.checked && stairCells.length > 0,
+                  stairs: stairCells.length > 0,
                   doors: doorCells.length > 0, zones: zoneCells.length > 0 };
     cands.forEach(c => { c.tags = _labTermChips(c, has); });
     let guess = -1, gs = Infinity;
@@ -11187,11 +11174,6 @@ document.querySelectorAll('input, select').forEach(el => {
     }
   }));
 
-document.getElementById('stairEnabled').addEventListener('change', function() {
-  document.getElementById('stairOptions').style.display = this.checked ? 'block' : 'none';
-  render();
-});
-
 document.getElementById('demoEnabled').addEventListener('change', function() {
   document.getElementById('demoOptions').style.display = this.checked ? 'block' : 'none';
   render();
@@ -11325,6 +11307,8 @@ function captureLayout() {
     zoneCells: zoneCells.map(z => [z.r, z.c, z.z]),
     controls };
 }
+// Layouts saved when stairs had a tick box: marks that were switched off stay off.
+function stairMarksOf(st) { return st.controls?.stairEnabled === false ? [] : st.stairCells || []; }
 function applyLayout(st) {
   window._moved3d = false;   // another deck: the 3D view frames it afresh
   if (!st || !Array.isArray(st.cells)) return false;
@@ -11333,7 +11317,8 @@ function applyLayout(st) {
   if (st.cellSize) {
     setCellSize(st.cellSize);
   }
-  stairCells.length = 0;  (st.stairCells  || []).forEach(([r, c]) => stairCells.push({ r, c }));
+  stairCells.length = 0;  stairMarksOf(st).forEach(([r, c]) => stairCells.push({ r, c }));
+  dropBuriedStairs();
   noRailCells.length = 0; (st.noRailCells || []).forEach(([r, c]) => noRailCells.push({ r, c }));
   noFootingCells.length = 0; (st.noFootingCells || []).forEach(([r, c]) => noFootingCells.push({ r, c }));
   doorCells.length = 0; (st.doorCells || []).forEach(([r, c]) => doorCells.push({ r, c }));
@@ -11344,8 +11329,7 @@ function applyLayout(st) {
     if (el.type === 'checkbox' || el.type === 'radio') el.checked = !!val; else el.value = val;
   });
   // dependent UI that change-handlers normally toggle
-  const so = document.getElementById('stairOptions');
-  if (so) so.style.display = document.getElementById('stairEnabled').checked ? 'block' : 'none';
+  showStairOptions();
   const dop = document.getElementById('demoOptions');
   if (dop) dop.style.display = document.getElementById('demoEnabled').checked ? 'block' : 'none';
   if (typeof syncFootingUI === 'function') syncFootingUI();   // depth/frost + anchor-not-needed state
@@ -14230,7 +14214,7 @@ function init3D() {
   }
 
   // ── Stairs ───────────────────────────────────────────────────
-  if (document.getElementById('stairEnabled').checked) {
+  if (stairCells.length) {
     const riseIn3d     = +document.getElementById('stairRiseIn').value || 7;
     const runIn3d      = +document.getElementById('stairRunIn').value  || 11;
     const stepRun      = runIn3d / 12;
@@ -14270,10 +14254,8 @@ function init3D() {
     };
 
     // One flight per cluster of adjacent marked cells — the exit side and
-    // width both come from the selected cells. Fallback: back, center, 36".
-    const entries = stairCells.length > 0
-      ? stairClusters().map(run => stairFlightFromRun(run, stairSideForCell))
-      : [{ x: stairMidX({ minR, maxR, minC, maxC }, 3), z: cz, side: 'back', wFt: 3 }];
+    // width both come from the selected cells.
+    const entries = stairClusters().map(run => stairFlightFromRun(run, stairSideForCell));
 
     for (const entry of entries) {
       const { x: sCX, z: sCZ, side: sSide, wFt: stairWFt } = entry;
