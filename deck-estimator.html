@@ -2612,6 +2612,19 @@ function underBracePlan(FP, knees = []) {
     }
     return c;
   };
+  // the tongue of a notched post, beside its beam up to the joists: how far a piece runs into one
+  const tongues = plies >= 3 ? [] : FP.lines.flatMap(l => { const e = [half, 5.5 / 12 - half].map(v => l.z + l.side * v).sort((p, q) => p - q); return l.xs.map(x => ({ x, a: e[0], b: e[1] })); });
+  const onPosts = m => {
+    const wide = 5.5 / 24 * Math.hypot(m.x1 - m.x0, m.z1 - m.z0) / Math.abs(m.z1 - m.z0), at = z => m.x0 + (m.x1 - m.x0) * (z - m.z0) / (m.z1 - m.z0);
+    let c = 0;
+    for (const { x, a, b } of tongues) {
+      const p = Math.max(a, m.z0), q = Math.min(b, m.z1);
+      if (q - p < 0.005) continue;
+      const u = at(p), v = at(q);
+      c += Math.max(0, Math.min(Math.max(u, v) + wide, x + 2.75 / 12) - Math.max(Math.min(u, v) - wide, x - 2.75 / 12));
+    }
+    return c;
+  };
   const onOthers = (m, list) => list.reduce((c, q) => c + flatOverlap(m, q), 0), sum = (l, f) => l.reduce((c, m) => c + f(m), 0);
   const maxStock = STOCK_LENGTHS[STOCK_LENGTHS.length - 1] - 0.5;
   spans.sort((p, q) => p.cut - q.cut).forEach(({ za, D, cut, g }) => {
@@ -2624,7 +2637,7 @@ function underBracePlan(FP, knees = []) {
     if (!cut && W > steep + 0.01) {
       // a coarse look first; every inch only where something is still in the way
       for (const fine of [false, true]) for (let n = n0; n < n0 + 3 && !(way && way.hits < 0.01); n++) for (let k = 0; k < (n > 1 ? 5 : 1) && !(way && way.hits < 0.01); k++) {      // the shortest pieces first
-        const least = Math.max(steep, Math.min(wide, W / n)), dx = n > 1 ? least + (wide - least) * k / 4 : W, w = braceRow(g, za, D, dx, n, m => onKnees(m) + onOthers(m, out.list), fine);
+        const least = Math.max(steep, Math.min(wide, W / n)), dx = n > 1 ? least + (wide - least) * k / 4 : W, w = braceRow(g, za, D, dx, n, m => onKnees(m) + onPosts(m) + onOthers(m, out.list), fine);
         if (w && (!way || w.hits < way.hits - 0.01 || (w.hits < way.hits + 0.01 && w.lf < way.lf - 0.05))) way = w;
       }
     }
@@ -2636,7 +2649,7 @@ function underBracePlan(FP, knees = []) {
         let best = null;                                     // one that needs less than the whole depth: from a support, or at an opening in the middle, clear of the hangers, if it can
         for (const z0 of run < D - 0.01 ? (cut ? [0.5, 0.25, 0.75, 0, 1] : [0, 1]).map(f => za + f * (D - run)) : [za]) for (const d of ways) {
           const m = { x0: x0 + (d ? e : s), x1: x0 + (d ? s : e), z0, z1: z0 + run };
-          m.hits = onKnees(m) + onOthers(m, [...out.list, ...done]);
+          m.hits = onKnees(m) + onPosts(m) + onOthers(m, [...out.list, ...done]);
           if (!best || m.hits < best.hits - 1e-3) best = m;
         }
         return [...done, best];
@@ -3044,36 +3057,42 @@ function joistRunWith(breaks, jointOverlap, priceLf, last) {
 // Choose the post spacing (and therefore the post-to-post beam segment lengths) that minimises TOTAL
 // cost: beam lumber purchased in stock lengths (splices land on posts) + the posts with their footings
 // (postsCost(n, spans)). Wider spacing means fewer posts, but bigger footings and maybe more beam waste.
-// beams = every beam's length L and the strip of deck it carries w. Returns { spacing, postsPerSide } for the cheapest compliant
-// choice in [6 ft, maxSpanFt].
+// beams = every beam's { key, length L, strip of deck it carries w, widest span cap TABLE 3 allows it there }. The lines share one
+// footing size (the largest any of them needs), so for each size of TABLE 5 every line takes the number of posts that is cheapest
+// with it, down to 6 ft apart; the cheapest of those layouts wins. Returns { spacing, postsPerSide, spansOf: key → spans }.
 // End posts sit 14" in from the beam ends (clear of the corner), but a beam may overhang its
 // end post by no more than ¼ of the span beside it (Fig. 13), so short beams get a smaller
 // setback. `extraFt` = how far the beam runs past the length given. Returns { n spans, setback }.
+const postSetback = (lenFt, n, extraFt = 0) => Math.max(0.23, Math.min(14 / 12, (lenFt / (4 * n) - extraFt) / (1 + 1 / (2 * n))));
 function cornerPosts(lenFt, maxSpanFt, extraFt = 0) {
   for (let n = 1; ; n++) {
-    const setback = Math.max(0.23, Math.min(14 / 12, (lenFt / (4 * n) - extraFt) / (1 + 1 / (2 * n))));
+    const setback = postSetback(lenFt, n, extraFt);
     if ((lenFt - 2 * setback) / n <= maxSpanFt + 1e-6 || n > 200) return { n, setback };
   }
 }
-function bestPostSpacing(beams, maxSpanFt, beamPlies, beamPriceLf, postsCost) {
-  const hi = Math.max(6, Math.floor(maxSpanFt + 1e-6)), lens = beams.filter(b => b.L > 0), seen = new Set();
-  if (!lens.length) return { spacing: hi, postsPerSide: 2 };
-  let best = null;
-  for (let sp = hi; sp >= 6; sp--) {
-    const rows = lens.map(b => ({ ...b, ...cornerPosts(b.L, sp) })), key = rows.map(r => r.n).join();
-    if (seen.has(key)) continue;                       // the same posts as a wider spacing
-    seen.add(key);
-    let lumber = 0, posts = 0;
-    const spans = rows.map(({ L, w, n, setback }) => {
-      const step = Math.max(0, L - 2 * setback) / n, xs = Array.from({ length: n + 1 }, (_, i) => setback + step * i);
-      const run = optimizeRun([...new Set([0, ...xs.filter(x => x > 0.05 && x < L - 0.05), L])].sort((a, b) => a - b));
-      lumber += run.purchasedLf * beamPlies * beamPriceLf; posts += n + 1;
-      return { w, span: step };
+function bestPostSpacing(beams, beamPlies, beamPriceLf, postsCost) {
+  const lens = beams.filter(b => b.L > 0), spansOf = new Map();
+  if (!lens.length) return { spacing: 6, postsPerSide: 2, spansOf };
+  const ways = lens.map(b => {
+    const from = cornerPosts(b.L, b.cap).n, to = Math.max(from, cornerPosts(b.L, Math.min(6, b.cap)).n);
+    return Array.from({ length: to - from + 1 }, (_, k) => {
+      const n = from + k, setback = postSetback(b.L, n), step = Math.max(0, b.L - 2 * setback) / n;
+      const xs = Array.from({ length: n + 1 }, (_, i) => setback + step * i);
+      const run = optimizeRun([...new Set([0, ...xs.filter(x => x > 0.05 && x < b.L - 0.05), b.L])].sort((p, q) => p - q));
+      const at = { w: b.w, span: step };
+      return { n, at, lumber: run.purchasedLf * beamPlies * beamPriceLf, type: codeFootingSpec(b.w, step || 6)?.type || 'Z' };
     });
-    const total = lumber + postsCost(posts, spans);
-    if (!best || total < best.total - 1e-6) best = { spacing: sp, postsPerSide: Math.max(...rows.map(r => r.n)) + 1, total };
+  });
+  let best = null;
+  for (const type of [...new Set(ways.flat().map(q => q.type))].sort()) {
+    const same = ways.flat().find(q => q.type === type), each = postsCost(20, [same.at]) / 20;      // one post with a footing of this size
+    const row = ways.map(list => list.filter(q => q.type <= type).reduce((p, q) => !p || q.lumber + (q.n + 1) * each < p.lumber + (p.n + 1) * each - 1e-6 ? q : p, null));
+    if (row.some(q => !q)) continue;                    // a line that needs a larger footing whatever its posts
+    const total = row.reduce((c, q) => c + q.lumber, 0) + postsCost(row.reduce((c, q) => c + q.n + 1, 0), row.map(q => q.at));
+    if (!best || total < best.total - 1e-6) best = { total, row, type: row.reduce((t, q) => q.type > t ? q.type : t, 'A') };
   }
-  return best;
+  lens.forEach((b, i) => spansOf.set(b.key, best.row[i].n));
+  return { spacing: Math.max(6, ...best.row.map(q => q.at.span)), postsPerSide: Math.max(...best.row.map(q => q.n)) + 1, spansOf, type: best.type };
 }
 
 // Actual structural post count from a framing plan: beam-row posts + supplemental-
@@ -4656,8 +4675,8 @@ function framingPlanAt(overhangIn, keepLines = false, draft = false, jointBeams 
   });
   const influenceAt = z => influence.get(z.toFixed(3)) || 0;
   const beamInfluenceWidth = Math.max(0, ...beamZs.map(influenceAt)) || layout.beamInfluenceWidth;
-  // Post spacing: the widest span TABLE 3 allows the chosen beam at that influence width.
-  const maxPostSpan  = codeMaxBeamSpan(beamPlies, beamSelDepth, beamInfluenceWidth) || 6;
+  // Post spacing: the widest span TABLE 3 allows the chosen beam at the strip of deck THAT line carries.
+  const spanCap = z => codeMaxBeamSpan(beamPlies, beamSelDepth, influenceAt(z) || beamInfluenceWidth) || 6;
 
   // ── No-footing relocation ──────────────────────────────────────────
   // A cell flagged "no footing" (Alt+click) is ground we can't dig — a buried
@@ -4689,12 +4708,12 @@ function framingPlanAt(overhangIn, keepLines = false, draft = false, jointBeams 
   // ── Code span guard (after relocation) ─────────────────────────────
   // Shifting a post off a no-dig cell — or merging a too-close neighbour away — can
   // open a gap to the adjacent post that exceeds the CODE-allowable beam span
-  // (maxPostSpan = codeMaxBeamSpan for the chosen beam size/ply). Where it does,
+  // (spanCap = codeMaxBeamSpan for the chosen beam size/ply on that line). Where it does,
   // insert evenly-spaced intermediate footings so every span is brought back within
   // code; each inserted footing is itself run through relocatePostX so it also dodges
   // no-dig cells. If a required footing can't be dug anywhere in the gap, the
   // over-span is counted (postsBlocked) and surfaced as a warning, never left silent.
-  const enforceSpan = (xs, bz, lo, hi, capSpan = maxPostSpan) => {
+  const enforceSpan = (xs, bz, lo, hi, capSpan = spanCap(bz)) => {
     if (xs.length < 2) return xs;
     const out = [xs[0]];
     for (let i = 1; i < xs.length; i++) {
@@ -4717,35 +4736,7 @@ function framingPlanAt(overhangIn, keepLines = false, draft = false, jointBeams 
 
   // ── Post positions: per main beam row (corners-first, 14" setback) ──
   const jTft = 1.5 / 12, faces = stairFaces();
-  const beamLens = beamZs.flatMap(bz => beamRunsAt(bz).map(q => ({ L: (q[1] - q[0] + 1) * cellSize, w: influenceAt(bz) || beamInfluenceWidth })));
-  const bestSp = bestPostSpacing(beamLens, maxPostSpan, beamPlies, beamPriceLf,
-    (n, spans) => postsCost(n, spans, joistSize, beamPlies)), maxPostSp = bestSp.spacing;
-  const postRows = beamZs.flatMap(bz => {
-    const runs = beamRunsAt(bz);
-    return runs.length ? runs.map(q => ({ bz, cMin: q[0], cMax: q[1] })) : [{ bz, cMin: maxC + 1, cMax: minC - 1 }];
-  }).map(({ bz, cMin, cMax }) => {
-    if (cMax < cMin) return { z: bz, xs: [], bx0: null, bx1: null };  // row unpainted — no beam here
-    const bx0 = cMin * cellSize, bx1 = (cMax + 1) * cellSize, bLen = bx1 - bx0;
-    const { n: numSpans, setback: cornerSetback } = cornerPosts(bLen, maxPostSp);
-    const pxLeft = bx0 + cornerSetback, pxRight = bx1 - cornerSetback;
-    const postStep = Math.max(0, pxRight - pxLeft) / numSpans;
-    const xs = [];
-    for (let i = 0; i <= numSpans; i++) {
-      const px = pxLeft + postStep * i;
-      const isCorner = (i === 0 || i === numSpans);
-      if (!isCorner && !isOnDeck(px, bz)) continue;  // skip gaps in irregular shapes
-      const adj = relocatePostX(px, bz, bx0, bx1);   // shift off any no-dig cell
-      if (adj === null) continue;                    // fully blocked → no post here
-      xs.push(adj);
-    }
-    // a relocated post can land on top of its neighbour — keep posts ≥ 6" apart
-    xs.sort((a, b) => a - b);
-    const xsKept = xs.filter((x, i) => i === 0 || x - xs[i - 1] > 0.5);
-    // re-densify any code-violating span that the shift/merge opened up.
-    // The beam ends flush with the outline, under the outer face of the edge joists.
-    return { z: bz, xs: enforceSpan(xsKept, bz, bx0, bx1), bx0, bx1 };
-  });
-  // Supplemental beams: extent + their posts (same setback/spacing + no-dig rules).
+  // Supplemental beams: their ends (their posts follow below, with the same setback and no-dig rules).
   // A supplemental beam spans between two MAIN beam lines and carries a LOCAL tributary — ½ the gap
   // to each — so its influence width (and thus its allowable post spacing) is its OWN, smaller than
   // the deck's. With the smaller influence the SAME beam size spans FURTHER (Fig. 14), so this line
@@ -4764,10 +4755,41 @@ function framingPlanAt(overhangIn, keepLines = false, draft = false, jointBeams 
       if (on(xB + 0.25)) { xB += 0.25; grew = true; }
       if (xB - xA < 3 && on(xA - 0.25)) { xA -= 0.25; grew = true; }
     }
-    const suppSpan = codeMaxBeamSpan(beamPlies, beamSelDepth, influenceAt(cl.zNeed)) || maxPostSp;
-    const { n: nSpans, setback } = cornerPosts(xB - xA, suppSpan);
-    const pA = xA + setback, pB = xB - setback, step = Math.max(0, pB - pA) / nSpans;
     cl.beamX0 = xA; cl.beamX1 = xB;
+  });
+  const beamLens = beamZs.flatMap(bz => beamRunsAt(bz).map(q => ({ key: bz + '|' + q[0], L: (q[1] - q[0] + 1) * cellSize, w: influenceAt(bz) || beamInfluenceWidth, cap: spanCap(bz) })))
+    .concat(suppRuns.map(cl => ({ key: cl, L: cl.beamX1 - cl.beamX0, w: influenceAt(cl.zNeed) || beamInfluenceWidth, cap: spanCap(cl.zNeed) })));
+  const bestSp = bestPostSpacing(beamLens, beamPlies, beamPriceLf,
+    (n, spans) => postsCost(n, spans, joistSize, beamPlies)), maxPostSp = bestSp.spacing;
+  const postRows = beamZs.flatMap(bz => {
+    const runs = beamRunsAt(bz);
+    return runs.length ? runs.map(q => ({ bz, cMin: q[0], cMax: q[1] })) : [{ bz, cMin: maxC + 1, cMax: minC - 1 }];
+  }).map(({ bz, cMin, cMax }) => {
+    if (cMax < cMin) return { z: bz, xs: [], bx0: null, bx1: null };  // row unpainted — no beam here
+    const bx0 = cMin * cellSize, bx1 = (cMax + 1) * cellSize, bLen = bx1 - bx0;
+    const numSpans = bestSp.spansOf.get(bz + '|' + cMin) || 1, cornerSetback = postSetback(bLen, numSpans);
+    const pxLeft = bx0 + cornerSetback, pxRight = bx1 - cornerSetback;
+    const postStep = Math.max(0, pxRight - pxLeft) / numSpans;
+    const xs = [];
+    for (let i = 0; i <= numSpans; i++) {
+      const px = pxLeft + postStep * i;
+      const isCorner = (i === 0 || i === numSpans);
+      if (!isCorner && !isOnDeck(px, bz)) continue;  // skip gaps in irregular shapes
+      const adj = relocatePostX(px, bz, bx0, bx1);   // shift off any no-dig cell
+      if (adj === null) continue;                    // fully blocked → no post here
+      xs.push(adj);
+    }
+    // a relocated post can land on top of its neighbour — keep posts ≥ 6" apart
+    xs.sort((a, b) => a - b);
+    const xsKept = xs.filter((x, i) => i === 0 || x - xs[i - 1] > 0.5);
+    // re-densify any code-violating span that the shift/merge opened up.
+    // The beam ends flush with the outline, under the outer face of the edge joists.
+    return { z: bz, xs: enforceSpan(xsKept, bz, bx0, bx1), bx0, bx1 };
+  });
+  suppRuns.forEach(cl => {
+    const xA = cl.beamX0, xB = cl.beamX1, suppSpan = spanCap(cl.zNeed);
+    const nSpans = bestSp.spansOf.get(cl) || 1, setback = postSetback(xB - xA, nSpans);
+    const pA = xA + setback, pB = xB - setback, step = Math.max(0, pB - pA) / nSpans;
     const sxs = Array.from({ length: nSpans + 1 }, (_, i) => pA + step * i)
       .map(px => relocatePostX(px, cl.zNeed, xA, xB))
       .filter(px => px !== null)
@@ -4782,13 +4804,13 @@ function framingPlanAt(overhangIn, keepLines = false, draft = false, jointBeams 
       && ((+document.getElementById('deckHeight')?.value || 36) + Math.max(...drops) - Math.min(...drops)) / 12
          - DECK_BOARD_THK_FT - LUMBER_DEPTH_FT[joistSize] - LUMBER_DEPTH_FT[beamDepth] > 2.5;
   if (lineUp && !draft) {
-    const footCap = (z, cap) => Math.min(cap, Math.max(0, ...CODE_BEAM_SPANS.filter(s => codeFootingSpec(influenceAt(z), s))));      // the widest span TABLE 4 has a footing for
+    const footCap = (z, cap) => Math.min(cap, Math.max(0, ...CODE_BEAM_SPANS.filter(s => (codeFootingSpec(influenceAt(z), s)?.type || 'Z') <= bestSp.type)));      // the widest span the chosen footing size is good for (TABLE 4)
     const all = [...postRows.map(r => ({ r, z: r.z, x0: r.bx0, x1: r.bx1, xs: r.xs })), ...suppRuns.map(c => ({ r: c, z: c.zNeed, x0: c.beamX0, x1: c.beamX1, xs: c.postXs }))].filter(q => q.xs.length);
     all.forEach(q => { q.r.side = beamSide(all, q); });
     alignPostsToJoists({ x0, z0, minR, maxR, minC, maxC, joistData, beamZs, suppRuns, freestanding, overhangFt, spacingFt }, [
-      ...postRows.map(r => ({ z: r.z, x0: r.bx0, x1: r.bx1, xs: r.xs, side: r.side || 1, cap: footCap(r.z, maxPostSpan), put: v => { r.xs = v; } })),
+      ...postRows.map(r => ({ z: r.z, x0: r.bx0, x1: r.bx1, xs: r.xs, side: r.side || 1, cap: footCap(r.z, spanCap(r.z)), put: v => { r.xs = v; } })),
       ...suppRuns.map(c => ({ z: c.zNeed, x0: c.beamX0, x1: c.beamX1, xs: c.postXs, side: c.side || 1, put: v => { c.postXs = v; },
-                              cap: footCap(c.zNeed, codeMaxBeamSpan(beamPlies, beamSelDepth, influenceAt(c.zNeed)) || maxPostSp) })),
+                              cap: footCap(c.zNeed, spanCap(c.zNeed)) })),
     ], (x, z) => isOnDeck(x, z) && !noFootAt(x, z));
   }
 
@@ -4799,7 +4821,7 @@ function framingPlanAt(overhangIn, keepLines = false, draft = false, jointBeams 
     ...postRows.filter(r => r.xs.length).map(r => ({ z: r.z, x0: r.bx0, x1: r.bx1, xs: r.xs, side: r.side || 1, w: influenceAt(r.z) })),
     ...suppRuns.map(c => ({ z: c.zNeed, x0: c.beamX0, x1: c.beamX1, xs: c.postXs, side: c.side || 1, w: influenceAt(c.zNeed), supp: true })),
   ];
-  let maxBeamSpanFt = 0, beamOverhangBad = 0, beamBad = 0, footSpec, governing = null;
+  let maxBeamSpanFt = 0, beamOverhangBad = 0, beamBad = 0, footSpec, governing = null, hardest = -1;
   lines.forEach(l => {
     const xs = l.xs, n = xs.length;
     l.span = 0;
@@ -4807,7 +4829,9 @@ function framingPlanAt(overhangIn, keepLines = false, draft = false, jointBeams 
     if (!l.supp) maxBeamSpanFt = Math.max(maxBeamSpanFt, l.span);
     if (n < 2 || xs[0] - l.x0 > (xs[1] - xs[0]) / 4 + 0.03 || l.x1 - xs[n - 1] > (xs[n - 1] - xs[n - 2]) / 4 + 0.03) beamOverhangBad++;
     const need = codeBeamSize(l.w, l.span || 6);
-    if (!need || !need.meets(beamPlies, beamSelDepth)) { beamBad++; governing = governing || l; }
+    if (!need || !need.meets(beamPlies, beamSelDepth)) beamBad++;
+    const work = need ? need.plies * need.depth ** 2 + l.w * (l.span || 6) ** 2 / 1e4 : Infinity;      // the line that asks for the biggest beam
+    if (work > hardest) { hardest = work; governing = l; }
     const f = codeFootingSpec(l.w, l.span || 6);              // the deck uses one footing size: its largest
     if (footSpec === undefined) footSpec = f;
     else if (!f || !footSpec) footSpec = null;
@@ -10129,7 +10153,9 @@ function render() {
   const postSizeReq  = '6×6';
 
   // Beam check (TABLE 3): influence width (Fig. 14) × actual beam span (Fig. 13, C-to-C)
-  const beamReq      = codeBeamSize(influenceW, beamSpanFt);
+  // The row shows the line that asks for the biggest beam, at its own two numbers.
+  const hardLine     = FPLAN.governing || { w: influenceW, span: beamSpanFt };
+  const beamReq      = codeBeamSize(hardLine.w, hardLine.span || 6);
   const beamLabel    = beamReq ? beamReq.label : '⚠ exceeds table limits';
   // Every beam line is checked at its own span and influence width (added short beams too).
   const beamSelOk   = !!beamReq && !FPLAN.beamBad;
@@ -10348,7 +10374,7 @@ function render() {
       ${cRow('Joist span', joistWarn, joistSpanOk)}
       ${cRow('Joist splice', spliceMsg, !offBeam)}
       ${cRow('Min. joist size', minJoist ? `${minJoist} (for ${fmtFtIn(maxJoistSpan)} span @ ${spacing}&Prime; OC)` : '> 2×12 — redesign required', !!minJoist)}
-      ${cRow('Required beam', `${beamLabel} (${fmtFtIn(beamSpanFt)} span, ${fmtFtIn(influenceW)} influence)${beamSelNote}`, !!beamReq && beamSelOk)}
+      ${cRow('Required beam', `${beamLabel} (hardest-working beam: ${fmtFtIn(hardLine.span)} span, ${fmtFtIn(hardLine.w)} influence)${beamSelNote}`, !!beamReq && beamSelOk)}
       ${cRow('Required footing', `${footLabel}${footDiamNote}`, !!footReq && footDiamOk)}
       ${cRow(`Stock @ ${_storeLabel}`, availMsg, availOk)}
       ${cRow(`Post size (${fmtFtIn(maxPostHtFt)} tallest)`, `${postSizeReq} required${postHtNote}`, postHtOk)}
@@ -10663,7 +10689,7 @@ const DEFAULT_LAYOUT = (() => {
       [14,23],[13,23],[12,23],[11,23],[10,23],[10,24],[10,25],[9,26],[8,26],[7,26],
       [6,26],[5,26],[5,27],[5,28],[5,29]],
     controls: { fillW:'30', fillH:'30', deckType:'freestanding', joistSize:'2x12',
-      joistSpacing:'16', beamDepth:'2x10', beamPlies:'3', beamExtra:'1', deckHeight:'84',
+      joistSpacing:'16', beamDepth:'2x10', beamPlies:'2', beamExtra:'1', deckHeight:'84',
       gradeTL:'0', gradeTR:'0', gradeBL:'0', gradeBR:'24',   // default = the test layout: tall (knee braces + guard) + a BR-corner slope (sloped stringers/posts/kicker)
       joistOverhang:'12', kneeBraceSize:'2x6', braceFastener:'auto', joistTie:'auto', ledgerFastener:'lag', bandBoard:'2x',
       deckLayAngle:'perp', deckAngleDir:'left', species:'4', deckFastener:'5', stainType:'0',
