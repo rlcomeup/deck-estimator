@@ -673,6 +673,7 @@
   .pb-unit { color:var(--muted); white-space:nowrap; }
   .pb-note { color:var(--muted); font-size:10.5px; display:block; }
   .pb-price-in { width:84px; background:var(--input-bg); color:var(--text); border:1px solid var(--input-border); border-radius:4px; padding:3px 6px; font-size:12.5px; text-align:right; }
+  table.pb-table input.pb-price-in { width:74px; min-width:0; padding:3px 6px; }
   .pb-price-in:focus { border-color:var(--accent); outline:none; }
   .pb-price-in.changed { border-color:var(--accent2); background:var(--input-changed-bg); }
   .pb-status { font-size:10.5px; white-space:nowrap; }
@@ -918,6 +919,15 @@
         </thead>
         <tbody>
           <tr>
+            <td>Choose</td>
+            <td colspan="2">
+              <select id="framingSizes" title="Auto works out every joist and beam size that meets code for this deck and uses the one with the lowest total. Changing a size below switches to your own sizes.">
+                <option value="auto" selected>Auto — cheapest that meets code</option>
+                <option value="manual">My own sizes</option>
+              </select>
+            </td>
+          </tr>
+          <tr>
             <td>Joists</td>
             <td>
               <select id="joistSize">
@@ -1034,13 +1044,13 @@
       <div class="field">
         <label>Species / Board Type</label>
         <select id="species">
-          <option value="0">Pressure-Treated Pine — $1.45/lf</option>
-          <option value="1">Cedar — $3.75/lf</option>
-          <option value="2">Redwood — $5.50/lf</option>
-          <option value="3">Composite (Trex-style) — $4.99/lf</option>
-          <option value="4">TimberTech EDGE (composite) — $4.25/lf</option>
-          <option value="5">TimberTech PRO (composite) — $6.25/lf</option>
-          <option value="6">TimberTech AZEK (PVC) — $8.50/lf</option>
+          <option value="0">Pressure-Treated Pine</option>
+          <option value="1">Cedar</option>
+          <option value="2">Redwood</option>
+          <option value="3">Composite (Trex-style)</option>
+          <option value="4">TimberTech EDGE (composite)</option>
+          <option value="5">TimberTech PRO (composite)</option>
+          <option value="6">TimberTech AZEK (PVC)</option>
         </select>
       </div>
       <div class="row2" style="margin-top:.6rem">
@@ -1092,14 +1102,14 @@
       <div class="field" style="margin-top:.6rem">
         <label>Board Fastener <span style="font-size:10px;color:var(--muted)">(2/joist, hidden clips 1/joist)</span></label>
         <select id="deckFastener">
-          <option value="0" selected>Coated deck screws (#9 × 2½") — $0.10 ea</option>
-          <option value="1">Star-drive composite screws — $0.13 ea</option>
-          <option value="2">Stainless-steel screws (#8 × 2½") — $0.28 ea</option>
-          <option value="3">Hidden fasteners — clips (CAMO/Trex) — $0.42 ea</option>
-          <option value="4">CAMO edge screws (hidden, edge-driven) — $0.14 ea</option>
-          <option value="5">TimberTech CONCEALoc hidden clips — $0.50 ea</option>
-          <option value="6">TimberTech CORTEX screws + plugs — $0.32 ea</option>
-          <option value="7">TimberTech TOPLoc color face screws — $0.21 ea</option>
+          <option value="0" selected>Coated deck screws (#9 × 2½")</option>
+          <option value="1">Star-drive composite screws</option>
+          <option value="2">Stainless-steel screws (#8 × 2½")</option>
+          <option value="3">Hidden fasteners — clips (CAMO/Trex)</option>
+          <option value="4">CAMO edge screws (hidden, edge-driven)</option>
+          <option value="5">TimberTech CONCEALoc hidden clips</option>
+          <option value="6">TimberTech CORTEX screws + plugs</option>
+          <option value="7">TimberTech TOPLoc color face screws</option>
         </select>
       </div>
       <div class="row2">
@@ -1107,9 +1117,9 @@
           <label>Stain / Finish</label>
           <select id="stainType">
             <option value="0" selected>None (unfinished)</option>
-            <option value="1">Clear water sealer — $0.20/sqft</option>
-            <option value="2">Semi-transparent stain — $0.30/sqft</option>
-            <option value="3">Solid color stain — $0.42/sqft</option>
+            <option value="1">Clear water sealer</option>
+            <option value="2">Semi-transparent stain</option>
+            <option value="3">Solid color stain</option>
           </select>
         </div>
       </div>
@@ -1217,18 +1227,18 @@
       <div class="field" style="margin-bottom:.2rem">
         <label>Railing Type <span style="font-size:10px;color:var(--muted)">(deck + matching stair railing / guard)</span></label>
         <select id="railingType">
-          <option value="0" selected>Pressure-Treated Wood — ~$19/lf</option>
-          <option value="1">Wood + Aluminum Balusters — ~$26/lf</option>
-          <option value="2">Aluminum — ~$32/lf</option>
-          <option value="3">Vinyl — ~$18/lf</option>
-          <option value="4">Composite (Trex-style) — ~$58/lf</option>
-          <option value="5">Cable (stainless) — ~$16/lf</option>
+          <option value="0" selected>Pressure-Treated Wood</option>
+          <option value="1">Wood + Aluminum Balusters</option>
+          <option value="2">Aluminum</option>
+          <option value="3">Vinyl</option>
+          <option value="4">Composite (Trex-style)</option>
+          <option value="5">Cable (stainless)</option>
         </select>
       </div>
       <div class="field" style="margin-bottom:.2rem">
         <label>Railing Length <span style="font-size:10px;color:var(--muted)">(Home Depot stock section)</span></label>
         <select id="railingLength">
-          <option value="auto" selected>Auto — optimal length</option>
+          <option value="auto" selected>Auto — cheapest lengths</option>
         </select>
       </div>
     </div>
@@ -1302,9 +1312,9 @@
         </div>
         <div class="field" style="margin-top:.4rem">
           <label for="stairTop">Stringers hang on</label>
-          <select id="stairTop" title="The first step is one riser below the deck, so the outside joist must be a 2×12, and all joists with it. A second board bolted under the outside joist at the stair lets the joists be 2×8. The Fairfax guide has no drawing of that: the county must approve it.">
-            <option value="rim" selected>The outside joist (needs 2×12 joists)</option>
-            <option value="board">A second board under it (allows 2×8, county must approve)</option>
+          <select id="stairTop" title="The first step is one riser below the deck, so the outside joist must be a 2×12, and all joists with it. A second board bolted under the outside joist at the stair lets the joists be smaller. The Fairfax guide has no drawing of that: the county must approve it.">
+            <option value="board" selected>Auto: second board where joists are under 2×12 (county must approve)</option>
+            <option value="rim">The outside joist only (needs 2×12 joists)</option>
           </select>
         </div>
         <div class="field" style="margin-top:.4rem">
@@ -1358,66 +1368,67 @@
 // (you can price them, but no formula consumes them yet).
 //   cat = display category · id = stable key · item = label · unit · price
 const PRICE_BOOK_KEY = 'deckEstimatorPriceBook_v1';
+// Boards and railing sections are priced PER PIECE, one price for each length it is sold in (never per foot):
+// one catalog row per length, `group` = the material (its stock status is kept once for the group).
+const perLength = (cat, group, item, prices, unit = '$/board') => Object.entries(prices).map(([L, price]) => ({ cat, id: group + '.' + L, group, len: +L, item, unit, price }));
 const PRICE_CATALOG = [
   // ── Framing lumber ────────────────────────────────────────────────
-  { cat:'Framing lumber', id:'lumber.2x6',       item:'2×6 PT framing (SP #2)',        unit:'$/lf',  price:0.95 },
-  { cat:'Framing lumber', id:'lumber.2x8',       item:'2×8 PT framing (SP #2)',        unit:'$/lf',  price:1.55 },
-  { cat:'Framing lumber', id:'lumber.2x10',      item:'2×10 PT framing (SP #2)',       unit:'$/lf',  price:2.15 },
-  { cat:'Framing lumber', id:'lumber.2x12',      item:'2×12 PT framing (SP #2)',       unit:'$/lf',  price:2.75 },
-  { cat:'Framing lumber', id:'lumber.post6x6',   item:'6×6 PT support post',           unit:'$/lf',  price:2.65 },
-  { cat:'Framing lumber', id:'lumber.stair2x12', item:'2×12 PT — stair stringers/treads', unit:'$/lf', price:2.25 },
-  { cat:'Framing lumber', id:'lumber.riser1x8',  item:'1×8 PT — stair risers',         unit:'$/lf',  price:1.10 },
+  ...perLength('Framing lumber', 'lumber.2x4',     '2×4 PT (rails, kicker plates)', { 8: 5.18, 10: 8.38, 12: 10.08, 14: 12.28, 16: 14.78 }),
+  ...perLength('Framing lumber', 'lumber.2x6',     '2×6 PT framing (SP #2)',   { 8: 9.48, 10: 12.28, 12: 14.98, 14: 17.98, 16: 20.48 }),
+  ...perLength('Framing lumber', 'lumber.2x8',     '2×8 PT framing (SP #2)',   { 8: 12.67, 10: 17.48, 12: 19.08, 14: 22.98, 16: 26.88 }),
+  ...perLength('Framing lumber', 'lumber.2x10',    '2×10 PT framing (SP #2)',  { 8: 18.78, 10: 22.48, 12: 28.28, 14: 31.98, 16: 35.98 }),
+  ...perLength('Framing lumber', 'lumber.2x12',    '2×12 PT framing and stair stringers (SP #2)', { 8: 20.98, 10: 28.48, 12: 31.28, 14: 37.98, 16: 44.48 }),
+  ...perLength('Framing lumber', 'lumber.post4x4', '4×4 PT railing post',      { 8: 10.98, 10: 17.18, 12: 20.98, 16: 28.18 }),
+  ...perLength('Framing lumber', 'lumber.post6x6', '6×6 PT support post',      { 8: 39.08, 10: 52.38, 12: 56.08, 16: 70.48 }),
+  ...perLength('Framing lumber', 'lumber.riser1x8', '1×8 PT — stair risers',   { 8: 8.98, 10: 10.98, 12: 13.08, 14: 15.48, 16: 17.98 }),
   { cat:'Framing lumber', id:'lumber.stud2x4x8', item:'2×4×8 SPF stud (batter boards)', unit:'$/ea', price:3.98 },
   // ── Decking boards (5/4×6) ────────────────────────────────────────
-  { cat:'Decking boards', id:'decking.ptpine',    item:'Pressure-Treated Pine',        unit:'$/lf',  price:1.45 },
-  { cat:'Decking boards', id:'decking.cedar',     item:'Cedar',                        unit:'$/lf',  price:3.75 },
-  { cat:'Decking boards', id:'decking.redwood',   item:'Redwood',                      unit:'$/lf',  price:5.50 },
-  { cat:'Decking boards', id:'decking.composite', item:'Composite (Trex-style)',       unit:'$/lf',  price:4.99 },
-  { cat:'Decking boards', id:'decking.ttedge',    item:'TimberTech EDGE (composite)',  unit:'$/lf',  price:4.25 },
-  { cat:'Decking boards', id:'decking.ttpro',     item:'TimberTech PRO (composite)',   unit:'$/lf',  price:6.25 },
-  { cat:'Decking boards', id:'decking.azek',      item:'TimberTech AZEK (PVC)',        unit:'$/lf',  price:8.50 },
+  ...perLength('Decking boards', 'decking.ptpine',    'Pressure-Treated Pine',       { 8: 9.38, 10: 11.68, 12: 14.58, 14: 17.48, 16: 18.88 }),
+  ...perLength('Decking boards', 'decking.cedar',     'Cedar',                       { 8: 19.98, 10: 24.98, 12: 27.38, 14: 35.98, 16: 43.58 }),
+  ...perLength('Decking boards', 'decking.redwood',   'Redwood',                     { 8: 44.00, 10: 55.00, 12: 66.00, 14: 77.00, 16: 88.00 }),
+  ...perLength('Decking boards', 'decking.composite', 'Composite (Trex-style)',      { 12: 30.98, 16: 41.58, 20: 51.98 }),
+  ...perLength('Decking boards', 'decking.ttedge',    'TimberTech EDGE (composite)', { 12: 39.98, 16: 53.09, 20: 66.38 }),
+  ...perLength('Decking boards', 'decking.ttpro',     'TimberTech PRO (composite)',  { 12: 75.00, 16: 100.00, 20: 125.00 }),
+  ...perLength('Decking boards', 'decking.azek',      'TimberTech AZEK (PVC)',       { 12: 102.00, 16: 136.00, 20: 170.00 }),
   // ── Deck-board fasteners ──────────────────────────────────────────
   { cat:'Deck-board fasteners', id:'fastener.coated',    item:'Coated deck screws (#9 × 2½")', unit:'$/ea', price:0.10 },
   { cat:'Deck-board fasteners', id:'fastener.composite', item:'Star-drive composite screws',   unit:'$/ea', price:0.13 },
   { cat:'Deck-board fasteners', id:'fastener.stainless', item:'Stainless screws (#8 × 2½")',   unit:'$/ea', price:0.28 },
   { cat:'Deck-board fasteners', id:'fastener.clips',     item:'Hidden fastener clips',         unit:'$/ea', price:0.42 },
   { cat:'Deck-board fasteners', id:'fastener.camo',      item:'CAMO edge screws (hidden)',     unit:'$/ea', price:0.14 },
-  { cat:'Deck-board fasteners', id:'fastener.concealoc', item:'TimberTech CONCEALoc clips',    unit:'$/ea', price:0.50 },
-  { cat:'Deck-board fasteners', id:'fastener.cortex',    item:'TimberTech CORTEX screws + plugs', unit:'$/ea', price:0.32 },
+  { cat:'Deck-board fasteners', id:'fastener.concealoc', item:'TimberTech CONCEALoc clips',    unit:'$/ea', price:0.91 },
+  { cat:'Deck-board fasteners', id:'fastener.cortex',    item:'TimberTech CORTEX screws + plugs', unit:'$/ea', price:0.53 },
   { cat:'Deck-board fasteners', id:'fastener.toploc',    item:'TimberTech TOPLoc face screws', unit:'$/ea', price:0.21 },
   // ── Finishes & treatment ──────────────────────────────────────────
-  { cat:'Finishes & treatment', id:'stain.sealer',   item:'Clear water sealer',        unit:'$/sqft', price:0.20 },
-  { cat:'Finishes & treatment', id:'stain.semi',     item:'Semi-transparent stain',    unit:'$/sqft', price:0.30 },
-  { cat:'Finishes & treatment', id:'stain.solid',    item:'Solid color stain',         unit:'$/sqft', price:0.42 },
+  { cat:'Finishes & treatment', id:'stain.sealerGal',   item:'Clear water sealer (1-gal can)',     unit:'$/can', price:46.98, packs:[{n:1,price:46.98}] },
+  { cat:'Finishes & treatment', id:'stain.semiGal',     item:'Semi-transparent stain (1-gal can)', unit:'$/can', price:47.98, packs:[{n:1,price:47.98}] },
+  { cat:'Finishes & treatment', id:'stain.solidGal',    item:'Solid color stain (1-gal can)',      unit:'$/can', price:39.98, packs:[{n:1,price:39.98},{n:5,price:189.00}] },
   { cat:'Finishes & treatment', id:'treatment.cunap', item:'Copper naphthenate (1-qt can)', unit:'$/qt', price:21.98 },
-  // ── Railings (rail+infill / post / mounting kit) ──────────────────
-  { cat:'Railings (deck & stair)', id:'railing.ptwood.rail',   item:'PT Wood — rail + infill',        unit:'$/lf',  price:11 },
-  { cat:'Railings (deck & stair)', id:'railing.ptwood.post',   item:'PT Wood — post (4×4)',           unit:'$/ea',  price:35 },
-  { cat:'Railings (deck & stair)', id:'railing.ptwood.mount',  item:'PT Wood — post mounting kit',    unit:'$/ea',  price:12 },
-  { cat:'Railings (deck & stair)', id:'railing.woodalum.rail', item:'Wood + Alum balusters — rail',   unit:'$/lf',  price:20 },
-  { cat:'Railings (deck & stair)', id:'railing.woodalum.post', item:'Wood + Alum balusters — post',   unit:'$/ea',  price:33 },
-  { cat:'Railings (deck & stair)', id:'railing.woodalum.mount',item:'Wood + Alum balusters — mount',  unit:'$/ea',  price:5 },
-  { cat:'Railings (deck & stair)', id:'railing.aluminum.rail', item:'Aluminum — rail',                unit:'$/lf',  price:13.5 },
-  { cat:'Railings (deck & stair)', id:'railing.aluminum.post', item:'Aluminum — post',                unit:'$/ea',  price:77 },
+  // ── Railings: whole sections, posts, balusters (wood rails are 2×4s, their posts 4×4s: see the lumber) ──
+  { cat:'Railings (deck & stair)', id:'railing.woodBaluster',       item:'2×2 × 36″ PT baluster',          unit:'$/ea',  price:1.77, packs:[{n:1,price:1.77}] },
+  { cat:'Railings (deck & stair)', id:'railing.alumBaluster',   item:'¾″ × 36″ round aluminum baluster', unit:'$/ea', price:3.33, packs:[{n:10,price:33.32}] },
+  ...perLength('Railings (deck & stair)', 'railing.aluminum.section', 'Aluminum — 36″ railing section', { 6: 172.35, 8: 229.98 }, '$/section'),
+  { cat:'Railings (deck & stair)', id:'railing.aluminum.post', item:'Aluminum — post',                unit:'$/ea',  price:79.97 },
   { cat:'Railings (deck & stair)', id:'railing.aluminum.mount',item:'Aluminum — post mounting kit',   unit:'$/ea',  price:30 },
-  { cat:'Railings (deck & stair)', id:'railing.vinyl.rail',    item:'Vinyl — rail',                   unit:'$/lf',  price:8 },
+  ...perLength('Railings (deck & stair)', 'railing.vinyl.section', 'Vinyl — 36″ railing section', { 6: 64.98, 8: 79.98 }, '$/section'),
   { cat:'Railings (deck & stair)', id:'railing.vinyl.post',    item:'Vinyl — post',                   unit:'$/ea',  price:30 },
   { cat:'Railings (deck & stair)', id:'railing.vinyl.mount',   item:'Vinyl — post mounting kit',      unit:'$/ea',  price:22 },
-  { cat:'Railings (deck & stair)', id:'railing.composite.rail',item:'Composite — rail',               unit:'$/lf',  price:44 },
+  ...perLength('Railings (deck & stair)', 'railing.composite.section', 'Composite — 36″ railing section', { 6: 245.27, 8: 296.18 }, '$/section'),
   { cat:'Railings (deck & stair)', id:'railing.composite.post',item:'Composite — post',               unit:'$/ea',  price:60 },
   { cat:'Railings (deck & stair)', id:'railing.composite.mount',item:'Composite — post mounting kit', unit:'$/ea',  price:23 },
-  { cat:'Railings (deck & stair)', id:'railing.cable.rail',    item:'Cable (stainless) — rail',       unit:'$/lf',  price:5.5 },
+  ...perLength('Railings (deck & stair)', 'railing.cable.section', 'Cable — top and bottom rail kit', { 6: 191.43, 8: 254.98 }, '$/section'),
+  { cat:'Railings (deck & stair)', id:'railing.cable.spool',   item:'Cable — ⅛″ stainless cable, 500-ft spool', unit:'$/spool', price:198.00 },
+  { cat:'Railings (deck & stair)', id:'railing.cable.fitting', item:'Cable — end fitting, one at each end of a cable', unit:'$/ea', price:0.73, packs:[{n:51,price:36.99},{n:61,price:38.23},{n:102,price:42.67}] },
   { cat:'Railings (deck & stair)', id:'railing.cable.post',    item:'Cable (stainless) — post',       unit:'$/ea',  price:45 },
   { cat:'Railings (deck & stair)', id:'railing.cable.mount',   item:'Cable (stainless) — post mount', unit:'$/ea',  price:15 },
-  { cat:'Railings (deck & stair)', id:'railing.baluster',      item:'2×2 wood baluster',              unit:'$/lf',  price:0.65 },
   // ── Concrete & footings ───────────────────────────────────────────
   { cat:'Concrete & footings', id:'concrete.bag80', item:'80-lb concrete mix bag (4000 psi)', unit:'$/ea', price:6.48 },
   { cat:'Concrete & footings', id:'concrete.bag60', item:'60-lb concrete mix bag (4000 psi)', unit:'$/ea', price:5.48 },
   { cat:'Concrete & footings', id:'concrete.bag40', item:'40-lb concrete mix bag (4000 psi)', unit:'$/ea', price:4.48 },
   { cat:'Concrete & footings', id:'concrete.tube6',  item:'6" form tube (48" stick)',  unit:'$/ea',  price:9.98 },
-  { cat:'Concrete & footings', id:'concrete.tube8',  item:'8" form tube (48" stick)',  unit:'$/ea',  price:12.98 },
-  { cat:'Concrete & footings', id:'concrete.tube10', item:'10" form tube (48" stick)', unit:'$/ea',  price:17.99 },
-  { cat:'Concrete & footings', id:'concrete.tube12', item:'12" form tube (48" stick)', unit:'$/ea',  price:24.98 },
+  { cat:'Concrete & footings', id:'concrete.tube8',  item:'8" form tube (48" stick)',  unit:'$/ea',  price:11.88 },
+  { cat:'Concrete & footings', id:'concrete.tube10', item:'10" form tube (48" stick)', unit:'$/ea',  price:15.28 },
+  { cat:'Concrete & footings', id:'concrete.tube12', item:'12" form tube (48" stick)', unit:'$/ea',  price:16.68 },
   { cat:'Concrete & footings', id:'concrete.tube16', item:'16" form tube (48" stick)', unit:'$/ea',  price:39.98 },
   { cat:'Concrete & footings', id:'footing.helical', item:'Helical screw pier',        unit:'$/ea',  price:95.00 },
   { cat:'Concrete & footings', id:'footing.deckblock', item:'Precast deck pier block', unit:'$/ea',  price:9.98 },
@@ -1428,8 +1439,7 @@ const PRICE_CATALOG = [
   { cat:'Post anchors', id:'anchor.wedge',    item:'⅝″ × 6″ galvanized wedge anchor (post base extra)', unit:'$/ea', price:4.56 },
   { cat:'Post anchors', id:'anchor.epoxy',    item:'Epoxy anchor rod (post base extra)', unit:'$/ea', price:18.00 },
   // ── Structural hardware ───────────────────────────────────────────
-  { cat:'Structural hardware', id:'hw.screwsPerLb',   item:'Structural/deck screws (by weight)', unit:'$/lb', price:5.50 },
-  { cat:'Structural hardware', id:'hw.joistHanger',   item:'Joist hanger (Simpson LUS)',   unit:'$/ea', price:1.77, packs:[{n:1,price:1.77},{n:25,price:39.00}] },
+  { cat:'Structural hardware', id:'hw.joistHanger',   item:'Joist hanger (Simpson LUS)',   unit:'$/ea', price:2.83, packs:[{n:1,price:2.83}] },
   { cat:'Structural hardware', id:'hw.insetHanger8',  item:'Inset joist hanger, flanges turned in (Simpson LUC26Z — 2×6 and 2×8 joists)', unit:'$/ea', price:1.98, packs:[{n:1,price:1.98}] },
   { cat:'Structural hardware', id:'hw.insetHanger12', item:'Inset joist hanger, flanges turned in (Simpson LUC210Z — 2×10 and 2×12 joists)', unit:'$/ea', price:2.63, packs:[{n:1,price:2.63}] },
   { cat:'Structural hardware', id:'hw.joistHanger2',  item:'Double joist hanger (Simpson LUS28-2Z)', unit:'$/ea', price:6.97, packs:[{n:1,price:6.97},{n:25,price:156.75}] },
@@ -1451,23 +1461,20 @@ const PRICE_CATALOG = [
   { cat:'Structural hardware', id:'hw.nail20d',       item:'20d × 4" HDG common nail (knee braces)', unit:'$/ea', price:0.31, packs:[{n:27,price:8.27},{n:135,price:23.98},{n:810,price:78.98}] },
   { cat:'Structural hardware', id:'hw.braceScrew',    item:'¼" × 3⅝" structural screw (LedgerLOK — knee braces, ledger)', unit:'$/ea', price:1.45, packs:[{n:1,price:1.45},{n:50,price:51.67}] },
   { cat:'Structural hardware', id:'hw.nail16d',       item:'16d × 3½" HDG common nail (post caps)', unit:'$/ea', price:0.18, packs:[{n:42,price:7.37},{n:222,price:26.85}] },
-  { cat:'Structural hardware', id:'hw.nail10dLb',     item:'10d HDG common nails',         unit:'$/lb', price:4.98 },
   { cat:'Structural hardware', id:'hw.collatedNail3in', item:'Collated 3" HDG framing nail', unit:'$/ea', price:0.030, packs:[{n:2000,price:59.97}] },
   { cat:'Structural hardware', id:'hw.postCap',       item:'Post cap (BCS2-3/6Z)',         unit:'$/ea', price:16.00, packs:[{n:1,price:16.00}] },
-  { cat:'Structural hardware', id:'hw.tensionTie',    item:'Knee-brace tension tie (DTT1Z)', unit:'$/ea', price:18.50, packs:[{n:1,price:18.50}] },
-  { cat:'Structural hardware', id:'hw.ledgerFlash',   item:'Ledger flashing (corrosion-resistant)', unit:'$/lf', price:1.75 },
+  { cat:'Structural hardware', id:'hw.tensionTie',    item:'Knee-brace tension tie (DTT1Z)', unit:'$/ea', price:18.50, packs:[{n:1,price:18.50},{n:4,price:52.98}] },
+  { cat:'Structural hardware', id:'hw.ledgerFlash8',   item:'Ledger flashing, galvanized (8-ft piece)', unit:'$/ea', price:9.78 },
   { cat:'Structural hardware', id:'hw.blockScrew',    item:'#10 × 3" exterior wood screw (rim, blocking, stairs)', unit:'$/ea', price:0.13, packs:[{n:75,price:9.97},{n:347,price:45.96}] },
   { cat:'Structural hardware', id:'hw.framingAngle',  item:'Framing angle (Simpson A34Z — ties the framing to the board a stair hangs on)', unit:'$/ea', price:0.88 },
-  { cat:'Structural hardware', id:'hw.boltBase',      item:'½" HDG hex bolt (base price)', unit:'$/ea', price:1.10 },
-  { cat:'Structural hardware', id:'hw.boltPerIn',     item:'½" HDG hex bolt (per inch)',   unit:'$/in', price:0.36 },
+  ...[[6, 3.77], [8, 4.61], [10, 5.44], [12, 6.27]].map(([L, price]) => ({ cat: 'Structural hardware', id: 'hw.bolt.' + L, item: '½" × ' + L + '" HDG hex bolt', unit: '$/ea', price })),
   { cat:'Structural hardware', id:'hw.nut',           item:'½" HDG hex nut',               unit:'$/ea', price:0.34, packs:[{n:1,price:0.34},{n:50,price:13.98}] },
   { cat:'Structural hardware', id:'hw.washer',        item:'½" HDG flat washer',           unit:'$/ea', price:0.24, packs:[{n:1,price:0.24},{n:50,price:8.98}] },
   // ── Stairs hardware ───────────────────────────────────────────────
-  { cat:'Stairs hardware', id:'stair.stringerConn',   item:'Stringer connector (LSCZ)',    unit:'$/ea', price:6.47, packs:[{n:1,price:6.47},{n:10,price:58.00}] },
+  { cat:'Stairs hardware', id:'stair.stringerConn',   item:'Stringer connector (LSCZ)',    unit:'$/ea', price:3.18, packs:[{n:1,price:3.18}] },
   { cat:'Stairs hardware', id:'stair.slopedHanger',   item:'Sloped hanger (Simpson LSU26Z — stringers on a second board)', unit:'$/ea', price:9.99, packs:[{n:1,price:9.99}] },
   { cat:'Stairs hardware', id:'stair.sdScrew',        item:'SD structural screw (#9 × 1½")', unit:'$/ea', price:0.18, packs:[{n:100,price:17.98},{n:500,price:79.98}] },
   { cat:'Stairs hardware', id:'stair.wedgeAnchor',    item:'½"×3¾" wedge anchor',          unit:'$/ea', price:2.35, packs:[{n:1,price:2.35},{n:25,price:52.00}] },
-  { cat:'Stairs hardware', id:'stair.landingMesh',    item:'6×6 wire mesh (landing slab)', unit:'$/sqft', price:0.55 },
   { cat:'Stairs hardware', id:'stair.handrailBracket', item:'Stair handrail bracket',      unit:'$/ea', price:6.98, packs:[{n:1,price:6.98}] },
   { cat:'Stairs hardware', id:'stair.handrailWood',   item:'Moulded PT handrail, 2×4 × 6′', unit:'$/ea', price:10.98 },
   { cat:'Stairs hardware', id:'stair.handrailRound',  item:'Round aluminum handrail, 1.9" × 8′', unit:'$/ea', price:84.98 },
@@ -1495,7 +1502,12 @@ const PRICE_CATALOG = [
   { cat:'Reference (not yet estimated)', id:'ref.paintGal',     item:'Exterior deck paint',          unit:'$/gal', price:42.00, est:false },
 ];
 const _priceIndex = Object.create(null);
-PRICE_CATALOG.forEach(e => { _priceIndex[e.id] = e; });
+const _priceGroup = Object.create(null);                 // material → its rows, one per length
+PRICE_CATALOG.forEach(e => { _priceIndex[e.id] = e; if (e.group) (_priceGroup[e.group] ||= []).push(e); });
+// Prices saved before boards were priced per piece were per foot: each length moves in step with them.
+const PER_FOOT_WAS = { 'lumber.2x6': 0.95, 'lumber.2x8': 1.55, 'lumber.2x10': 2.15, 'lumber.2x12': 2.75, 'lumber.post6x6': 2.65, 'lumber.riser1x8': 1.10, 'decking.ptpine': 1.45, 'decking.cedar': 3.75,
+  'decking.redwood': 5.50, 'decking.composite': 4.99, 'decking.ttedge': 4.25, 'decking.ttpro': 6.25, 'decking.azek': 8.50 };
+const perFootSaved = (id, price) => _priceGroup[id] && PER_FOOT_WAS[id] && price > 0 ? _priceGroup[id].map(e => ({ id: e.id, price: +(e.price * price / PER_FOOT_WAS[id]).toFixed(2) })) : null;
 // Persisted shape: { overrides:{ id:{ price, updatedAt } }, availability:{ locId:{ id:'special'|'out' } },
 //                    locations:{ chain:[{ id,label,note,taxPct,priceFactor }] }, savedAt }
 function _loadPriceBook() {
@@ -1504,6 +1516,11 @@ function _loadPriceBook() {
 }
 let _priceBook = _loadPriceBook();
 let _priceOverrides = (_priceBook && _priceBook.overrides) || {};
+Object.keys(_priceOverrides).forEach(id => {
+  const o = _priceOverrides[id], now = o && perFootSaved(id, +o.price);
+  if (now) now.forEach(p => { _priceOverrides[p.id] ||= { price: p.price, updatedAt: o.updatedAt }; });
+  if (!_priceIndex[id]) delete _priceOverrides[id];
+});
 // Per-LOCATION stock availability, sparse: only NON-default statuses are stored
 // ('special' = special order, 'out' = not in stock). Anything absent is in stock.
 // Keyed by LOCATION id → { catalogId : status }. (A chain's default location id === the
@@ -1661,6 +1678,8 @@ function pb(id) {
   if (!e) { console.warn('[pricebook] unknown price id:', id); return 0; }
   return e.price;
 }
+// Put a material's live prices, one per length, into `into` ({ length: price of one piece }).
+function pbLengths(group, into) { (_priceGroup[group] || []).forEach(e => { into[e.len] = pb(e.id); }); return into; }
 
 // ─── Cheapest-pack hardware purchasing ──────────────────────────────────
 // Count-based hardware (screws, nails, ties, connectors) is bought in whole
@@ -1755,11 +1774,12 @@ function currentStoreKey() { return document.getElementById('storeLocation')?.va
 // Live availability status for a catalog id at a location ('stock' | 'special' | 'out').
 function availStatus(id, storeKey) {
   const m = _storeAvail[storeKey || currentStoreKey()];
-  const v = m && m[id];
+  const v = m && m[_priceIndex[id]?.group || id];
   return (v === 'special' || v === 'out') ? v : 'stock';
 }
 // Set/clear a status; 'stock' (default) is stored as absence to keep the map sparse.
 function setAvail(id, storeKey, status) {
+  if (_priceIndex[id]?.group) id = _priceIndex[id].group;      // stock status is kept per material, not per length
   if (!_storeAvail[storeKey]) _storeAvail[storeKey] = {};
   if (status === 'special' || status === 'out') _storeAvail[storeKey][id] = status;
   else { delete _storeAvail[storeKey][id]; if (!Object.keys(_storeAvail[storeKey]).length) delete _storeAvail[storeKey]; }
@@ -1770,18 +1790,11 @@ function setAvail(id, storeKey, status) {
 // Called once at startup (applies saved overrides) and after each Save.
 function applyPriceBook() {
   // Framing lumber
-  FRAMING_PRICE_LF['2x6']  = pb('lumber.2x6');
-  FRAMING_PRICE_LF['2x8']  = pb('lumber.2x8');
-  FRAMING_PRICE_LF['2x10'] = pb('lumber.2x10');
-  FRAMING_PRICE_LF['2x12'] = pb('lumber.2x12');
-  FRAMING_PER_LF = FRAMING_PRICE_LF['2x8'];
-  POST_PER_LF      = pb('lumber.post6x6');
-  LUMBER_2x12      = pb('lumber.stair2x12');
-  LUMBER_1x8       = pb('lumber.riser1x8');
+  Object.entries({ '2x4': '2x4', '2x6': '2x6', '2x8': '2x8', '2x10': '2x10', '2x12': '2x12', '4x4': 'post4x4', '6x6': 'post6x6', '1x8': 'riser1x8' }).forEach(([size, id]) => pbLengths('lumber.' + id, BOARD_PRICE[size]));
   STUD_2X4X8_PRICE = pb('lumber.stud2x4x8');
   // Decking boards (same index order as SPECIES)
   ['decking.ptpine','decking.cedar','decking.redwood','decking.composite',
-   'decking.ttedge','decking.ttpro','decking.azek'].forEach((id, i) => { if (SPECIES[i]) SPECIES[i].price = pb(id); });
+   'decking.ttedge','decking.ttpro','decking.azek'].forEach((id, i) => { if (SPECIES[i]) pbLengths(id, SPECIES[i].prices); });
   // Deck-board fasteners (same index order as DECK_FASTENERS)
   ['fastener.coated','fastener.composite','fastener.stainless','fastener.clips',
    'fastener.camo','fastener.concealoc','fastener.cortex','fastener.toploc'].forEach((id, i) => {
@@ -1791,22 +1804,13 @@ function applyPriceBook() {
     const k = _priceIndex[id] && _priceIndex[id].price > 0 ? f.price / _priceIndex[id].price : 1;      // sold in packs only: these change in step
     f.packs = f.box.map(p => ({ n: p.n, price: +(p.price * k).toFixed(2) }));
   });
-  // Stains (index 0 = none/0; 1..3 priced)
-  if (STAINS[1]) STAINS[1].priceSqft = pb('stain.sealer');
-  if (STAINS[2]) STAINS[2].priceSqft = pb('stain.semi');
-  if (STAINS[3]) STAINS[3].priceSqft = pb('stain.solid');
   CU_NAP_PRICE_QT = pb('treatment.cunap');
   // Railings (same index order as RAILINGS)
-  [['railing.ptwood',0],['railing.woodalum',1],['railing.aluminum',2],
-   ['railing.vinyl',3],['railing.composite',4],['railing.cable',5]].forEach(([base, i]) => {
-    if (!RAILINGS[i]) return;
-    RAILINGS[i].railLf      = pb(base + '.rail');
+  [['railing.aluminum',2],['railing.vinyl',3],['railing.composite',4],['railing.cable',5]].forEach(([base, i]) => {
+    pbLengths(base + '.section', RAILINGS[i].section);
     RAILINGS[i].postEa      = pb(base + '.post');
     RAILINGS[i].postMountEa = pb(base + '.mount');
   });
-  BALUSTER_PRICE        = pb('railing.baluster');
-  RAILING_POST_LF_PRICE = FRAMING_PER_LF;   // 4×4 PT tracks framing lumber
-  RAILING_RAIL_PRICE    = FRAMING_PER_LF;   // 2×4 PT tracks framing lumber
   // Concrete & footings
   BAG_PRICE = pb('concrete.bag80');
   CONCRETE_BAGS.forEach(b => {
@@ -1828,7 +1832,6 @@ function applyPriceBook() {
   ANCHOR.standoff.costEa = pb('anchor.wedge');
   ANCHOR.epoxy.costEa    = pb('anchor.epoxy');
   // Structural hardware
-  HW.screwsPerLb     = pb('hw.screwsPerLb');
   HW.joistHanger     = pb('hw.joistHanger');
   HW.joistHanger2    = pb('hw.joistHanger2');
   HW.joistHanger3    = pb('hw.joistHanger3');
@@ -1842,21 +1845,18 @@ function applyPriceBook() {
   HW.toeNail         = pb('hw.toeNail');
   CODE_LEDGER_FASTENER.ledgerlok.priceEa = pb('hw.braceScrew');
   CODE_LEDGER_FASTENER.lag.priceEa = pb('hw.ledgerBolt');
-  HW.nail10dLb       = pb('hw.nail10dLb');
   HW.collatedNail3in = pb('hw.collatedNail3in');
   POST_CAP_EA        = pb('hw.postCap');
   TENSION_TIE_EA     = pb('hw.tensionTie');
-  LEDGER_FLASH_LF    = pb('hw.ledgerFlash');
+  LEDGER_FLASH_EA    = pb('hw.ledgerFlash8');
   BLOCK_SCREW_EA     = pb('hw.blockScrew');
-  BOLT_HALF_HDG_BASE   = pb('hw.boltBase');
-  BOLT_HALF_HDG_PER_IN = pb('hw.boltPerIn');
+  Object.keys(BOLT_HALF_HDG).forEach(L => { BOLT_HALF_HDG[L] = pb('hw.bolt.' + L); });
   NUT_HALF_HDG    = pb('hw.nut');
   WASHER_HALF_HDG = pb('hw.washer');
   // Stairs hardware
   STRINGER_CONNECTOR_EA = pb('stair.stringerConn');
   SD_SCREW_EA           = pb('stair.sdScrew');
   WEDGE_ANCHOR_EA       = pb('stair.wedgeAnchor');
-  LANDING_MESH_SQFT     = pb('stair.landingMesh');
   KICKER_SCREW_EA       = pb('stair.kickerScrew');
   HANDRAIL_WOOD.ea = pb('stair.handrailWood');       HANDRAIL_WOOD.bracketEa  = pb('stair.handrailBracket');
   HANDRAIL_ROUND.ea = pb('stair.handrailRound');     HANDRAIL_ROUND.bracketEa = pb('stair.handrailRoundBr');
@@ -1901,13 +1901,13 @@ function priceStatus(id) {
 const WOOD_DECK_LENS = [8, 10, 12, 14, 16];
 const COMP_DECK_LENS = [12, 16, 20];
 const SPECIES = [
-  { label: 'Pressure-Treated Pine',         lens: WOOD_DECK_LENS, price: 1.45, treadOC: 12, deckHex: '#C89040', grainHex: '#7a5418' },
-  { label: 'Cedar',                         lens: WOOD_DECK_LENS, price: 3.75, treadOC: 12, deckHex: '#BE8050', grainHex: '#7a5230' },
-  { label: 'Redwood',                       lens: WOOD_DECK_LENS, price: 5.50, treadOC: 12, deckHex: '#A85638', grainHex: '#6e3820' },
-  { label: 'Composite (Trex-style)',        lens: COMP_DECK_LENS, price: 4.99, treadOC: 12, deckHex: '#8A7B67', grainHex: '#5c5044' },   // capped composite, warm greige
-  { label: 'TimberTech EDGE (composite)',   lens: COMP_DECK_LENS, price: 4.25, treadOC: 12, deckHex: '#9C958B', grainHex: '#6c665c' },   // capped composite, light grey
-  { label: 'TimberTech PRO (composite)',    lens: COMP_DECK_LENS, price: 6.25, treadOC: 12, deckHex: '#7C6A57', grainHex: '#514438' },   // capped composite, mocha
-  { label: 'TimberTech AZEK (PVC)',         lens: COMP_DECK_LENS, price: 8.50, treadOC: 12, deckHex: '#BEB9AC', grainHex: '#8c887c' },   // capped cellular PVC, driftwood grey
+  { label: 'Pressure-Treated Pine',         lens: WOOD_DECK_LENS, prices: {}, treadOC: 12, deckHex: '#C89040', grainHex: '#7a5418' },
+  { label: 'Cedar',                         lens: WOOD_DECK_LENS, prices: {}, treadOC: 12, deckHex: '#BE8050', grainHex: '#7a5230' },
+  { label: 'Redwood',                       lens: WOOD_DECK_LENS, prices: {}, treadOC: 12, deckHex: '#A85638', grainHex: '#6e3820' },
+  { label: 'Composite (Trex-style)',        lens: COMP_DECK_LENS, prices: {}, treadOC: 12, deckHex: '#8A7B67', grainHex: '#5c5044' },   // capped composite, warm greige
+  { label: 'TimberTech EDGE (composite)',   lens: COMP_DECK_LENS, prices: {}, treadOC: 12, deckHex: '#9C958B', grainHex: '#6c665c' },   // capped composite, light grey
+  { label: 'TimberTech PRO (composite)',    lens: COMP_DECK_LENS, prices: {}, treadOC: 12, deckHex: '#7C6A57', grainHex: '#514438' },   // capped composite, mocha
+  { label: 'TimberTech AZEK (PVC)',         lens: COMP_DECK_LENS, prices: {}, treadOC: 12, deckHex: '#BEB9AC', grainHex: '#8c887c' },   // capped cellular PVC, driftwood grey
 ];
 // Deck-board fasteners (Home Depot, 2026). `perJoist` = fasteners driven where a
 // board crosses a joist (face screws → 2; hidden clips/edge systems → 1). `price`
@@ -1926,37 +1926,34 @@ const DECK_FASTENERS = [
   { label: 'Stainless-steel screws (#8 × 2½")',   price: 0.28, perJoist: 2, hidden: false, packs:[{n:90,price:24.98},{n:350,price:89.00}] },
   { label: 'Hidden fasteners — clips',            price: 0.42, perJoist: 1, hidden: true, sideClip: true,  packs:[{n:90,price:37.98}] },
   { label: 'CAMO edge screws (hidden)',           price: 0.14, perJoist: 1, hidden: true, sideClip: true,  packs:[{n:350,price:48.00},{n:700,price:96.00}] },
-  { label: 'TimberTech CONCEALoc hidden clips',   price: 0.50, perJoist: 1, hidden: true, sideClip: true,  packs:[{n:90,price:44.98}] },
-  { label: 'TimberTech CORTEX screws + plugs',    price: 0.32, perJoist: 2, hidden: true,  packs:[{n:100,price:34.98}] },
+  { label: 'TimberTech CONCEALoc hidden clips',   price: 0.91, perJoist: 1, hidden: true, sideClip: true,  packs:[{n:175,price:159.07}] },
+  { label: 'TimberTech CORTEX screws + plugs',    price: 0.53, perJoist: 2, hidden: true,  packs:[{n:224,price:117.98}] },
   { label: 'TimberTech TOPLoc color face screws', price: 0.21, perJoist: 2, hidden: false, packs:[{n:350,price:74.98}] },
 ];
-// Field-applied deck finishes, by coverage area: material $/sqft + labor hr/sqft
-// (2 coats brush/roll). Index 0 = unfinished. Composite is never stained.
+// Field-applied deck finishes, bought in whole cans: sqftGal = deck a gallon covers with 2 coats
+// (brush/roll), labor hr/sqft. Index 0 = unfinished. Composite is never stained.
 const STAINS = [
-  { label: 'None (unfinished)',      priceSqft: 0,    hrsSqft: 0     },
-  { label: 'Clear water sealer',     priceSqft: 0.20, hrsSqft: 0.020 },
-  { label: 'Semi-transparent stain', priceSqft: 0.30, hrsSqft: 0.030 },
-  { label: 'Solid color stain',      priceSqft: 0.42, hrsSqft: 0.035 },
+  { label: 'None (unfinished)',      hrsSqft: 0     },
+  { label: 'Clear water sealer',     id: 'stain.sealerGal', sqftGal: 200, hrsSqft: 0.020 },
+  { label: 'Semi-transparent stain', id: 'stain.semiGal', sqftGal: 150, hrsSqft: 0.030 },
+  { label: 'Solid color stain',      id: 'stain.solidGal', sqftGal: 125, hrsSqft: 0.035 },
 ];
 const BOARD_WIDTH_FT = 5.5 / 12;
-let POST_PER_LF    = 2.65;  // 6×6 PT support post $/lf
 
 // ─── Fairfax County Typical Deck Details — 2021 VRC Code Tables ──────
 // Design basis: 40 PSF live load + 10 PSF dead load, SP #2, wet service
 // Source: fairfaxcounty.gov/landdevelopment  Version: 2021.0 (1/5/2024)
 
-// Lumber cost per lf (PT Southern Pine #2) by nominal size
-const FRAMING_PRICE_LF = { '2x6': 0.95, '2x8': 1.55, '2x10': 2.15, '2x12': 2.75 };
+// What ONE board of each size costs, by its length: { size: { feet: $ } }, filled by applyPriceBook().
+// Nothing is priced per foot: the optimizers pick the whole boards that cost least and cut them to size.
+const BOARD_PRICE = { '2x4': {}, '2x6': {}, '2x8': {}, '2x10': {}, '2x12': {}, '4x4': {}, '6x6': {}, '1x8': {} };
 // Purchasable board lengths (ft), ascending — used by the cut-list optimizer.
 // Capped at 16′: 20′ dimensional lumber is special-order / not stocked at many
 // stores (e.g. HD Haymarket 2×8×20′ is OOS), so the plan uses ≤16′ + splices.
 const STOCK_LENGTHS = [8, 10, 12, 14, 16];
-// Long boards cost MORE per foot — a 20' board is pricier than two 10's.
-// Per-foot price of each stock length relative to the 12' board that
-// FRAMING_PRICE_LF is calibrated to (Home Depot PT SP#2 shelf survey).
-const STOCK_LEN_FACTOR = { 8: 0.94, 10: 0.97, 12: 1.00, 14: 1.06, 16: 1.09, 20: 1.39 };
-// Purchase price of ONE board of a given stock length.
-const stockBoardPrice = (priceLf, L) => priceLf * L * (STOCK_LEN_FACTOR[L] ?? 1);
+// Purchase price of ONE board of length L from a size's price list (a length the list lacks: at the dearest rate in it).
+const stockBoardPrice = (prices, L) => prices[L] ?? L * Math.max(...Object.entries(prices).map(([S, p]) => p / S));
+const lengthsOf = prices => Object.keys(prices).map(Number).sort((a, b) => a - b);
 // Marginal cost of ONE lap splice — what the joist-length optimiser charges a
 // plan for each extra joint when deciding if two short boards beat one long
 // board: nails (~$0.60: 6 into the beam, 3 through the lap) + ~15 min labour.
@@ -1964,8 +1961,6 @@ const JOIST_SPLICE_PENALTY = 8.10;
 // Nominal size → ACTUAL depth (ft) for dimensional lumber
 const LUMBER_DEPTH_FT = { '2x6': 5.5/12, '2x8': 7.25/12, '2x10': 9.25/12, '2x12': 11.25/12 };
 const DECK_BOARD_THK_FT = 1 / 12;   // 5/4 decking, 1" actual
-// Keep legacy alias so nothing else breaks
-let FRAMING_PER_LF = FRAMING_PRICE_LF['2x8'];
 
 // TABLE 2 – Max allowable joist span (ft) [12" OC, 16" OC, 24" OC]
 const CODE_JOIST_SPAN = {
@@ -2121,8 +2116,8 @@ function ledgerFastenerSpacing(type, band, joistSpanFt) {
 // framing); 2 = knee-bracing at the beam; 3 = knee-bracing at joist-post locations
 // (free-standing only). Post-height brackets: ≤2.5 ft none, ≤11 ft, ≤14 ft.
 const KNEE_BRACE = {
-  '2x6': { size: '2×6', legFt: 2.0,       priceLf: FRAMING_PRICE_LF['2x6'] },
-  '6x6': { size: '6×6', legFt: 3 + 7/12,  priceLf: POST_PER_LF },
+  '2x6': { size: '2×6', legFt: 2.0,       prices: BOARD_PRICE['2x6'] },
+  '6x6': { size: '6×6', legFt: 3 + 7/12,  prices: BOARD_PRICE['6x6'] },
 };
 let TENSION_TIE_EA = 18.50;   // Simpson DTT1Z / FastenMaster LTS (≥750 lb), each
 
@@ -2179,10 +2174,10 @@ const joistsOffBeam = FP => FP.joistData.filter(j => jointOffBeam(FP, j)).length
 // No board stands in another (settleBoards); a splice board that had to go past others has `of`: x of its own joist.
 function joistBoards(FP) {
   const jT = 1.5 / 12, plies = +document.getElementById('beamPlies')?.value || 2, beamD = (plies * 1.5 + 0.25) / 12, fullLap = beamD + 1;
-  const price = FRAMING_PRICE_LF[document.getElementById('joistSize')?.value || '2x8'] ?? FRAMING_PER_LF;
+  const price = BOARD_PRICE[document.getElementById('joistSize')?.value || '2x8'] ?? BOARD_PRICE['2x8'];
   const extra = boardEndSupportJoists(FP.spacingFt, jT, FP.beamZs.map(bz => bz - FP.z0), beamD);
   const build = ({ x, z0, z1, t0 = 0, t1 = 0, open = 0, h0, h1, trim }) => {
-    // Each joist picks its own board lengths by true purchase cost (long stock carries a per-foot
+    // Each joist picks its own board lengths by true purchase cost (long stock can carry a
     // premium, so two short boards can beat one long one), jointed only over a cantilever-safe beam
     // that actually crosses it. The overlap is the full beam width + 1 ft: the lap that is billed.
     const { beams, held, far } = trim ? TRIM_ON : joistSupportsOf(FP, { x, z0, z1, h0, h1 });
@@ -2710,20 +2705,15 @@ function flatOverlap(p, q) {
   const need = wide(p) + wide(q) + 0.25 / 12, d = [za, zb].map(z => at(q, z) - at(p, z));
   return Math.max(0, Math.min(need - Math.min(...d), need + Math.max(...d)));
 }
-// Whole boards for a list of cut lengths: { lf, byLen }
-function boardsFor(lens, stock = STOCK_LENGTHS) {
+// The whole boards that give these cuts at the lowest price: { cost, lf, boards, byLen }. `stock` = lengths to choose from.
+function boardsFor(lens, prices, stock = lengthsOf(prices)) {
+  if (!lens.length) return { cost: 0, lf: 0, boards: 0, byLen: {} };
   const counts = new Map(); lens.forEach(L => { const k = _cutKey(Math.min(L, stock[stock.length - 1])); counts.set(k, (counts.get(k) || 0) + 1); });
-  const buy = packDeckBoards(counts, stock), byLen = {};
-  buy.plan.forEach(b => { byLen[b.stock] = (byLen[b.stock] || 0) + b.n; });
-  return { lf: buy.lf, byLen };
-}
-
-// The whole boards that give these cuts at the lowest price: { cost, lf, boards, byLen }
-function cheapestBoards(lens, priceLf) {
-  const max = Math.max(...lens), able = STOCK_LENGTHS.filter(S => S >= max - 1e-6), sets = able.length ? [able, ...able.map(S => [S])] : [STOCK_LENGTHS];
-  return sets.map(set => {
-    const { lf, byLen } = boardsFor(lens, set), n = Object.entries(byLen);
-    return { lf, byLen, boards: n.reduce((s, [, q]) => s + q, 0), cost: n.reduce((s, [S, q]) => s + q * stockBoardPrice(priceLf, +S), 0) };
+  const max = Math.max(...counts.keys()), able = stock.filter(S => S >= max - 1e-6);
+  return [stock, able, ...able.map(S => [S])].map(set => {
+    const buy = packDeckBoards(counts, set, false, prices), byLen = {};
+    buy.plan.forEach(b => { byLen[b.stock] = (byLen[b.stock] || 0) + b.n; });
+    return { cost: +buy.cost.toFixed(2), lf: buy.lf, boards: buy.boards, byLen };
   }).reduce((a, b) => b.cost < a.cost - 0.005 ? b : a);
 }
 
@@ -2854,10 +2844,11 @@ function calcBeamLayout(spanD, freestanding, maxSpanFt, overhangIn = 12) {
 }
 
 // ─── Lumber purchase-list optimizer ────────────────────────────────
-// First stock length that covers a segment (ascending list ⇒ least waste).
-function cheapestStockFor(segLen) {
-  for (const L of STOCK_LENGTHS) if (L + 1e-6 >= segLen) return L;
-  return null; // segment longer than any stock board
+// The stock length that covers a segment for the least money (the shorter one when they cost the same).
+function cheapestStockFor(segLen, prices = BOARD_PRICE['2x8']) {
+  let best = null;                                       // stays null when the segment is longer than any board
+  for (const L of STOCK_LENGTHS) if (L + 1e-6 >= segLen && (best === null || stockBoardPrice(prices, L) < stockBoardPrice(prices, best) - 1e-9)) best = L;
+  return best;
 }
 
 // ─── Deck-board purchase: lengths, cutting plan, joints ─────────────
@@ -2874,17 +2865,19 @@ const _cutKey = len => Math.ceil(len * 96 - 1e-4) / 96;         // cut lengths t
 // Cutting plan for a pile of pieces: how many boards of each length to buy and which
 // pieces come out of each. `counts` = Map(cut length → pieces). Board by board, the
 // longest piece left is matched with the shorter ones that best fill the board; a few
-// board-length preferences are tried and the plan buying the fewest feet wins (never
-// worse than one board per piece). Returns { lf, boards, plan: [{stock, cuts, n}] }.
-function packDeckBoards(counts, stock, quick = false) {
+// board-length preferences are tried and the plan that costs least wins (never worse than one
+// board per piece). Without `prices` a board counts for its length: the plan with the least waste.
+// Returns { cost, lf, boards, plan: [{stock, cuts, n}] }.
+function packDeckBoards(counts, stock, quick = false, prices = null) {
   const max = stock[stock.length - 1];
-  const single = L => { for (const S of stock) if (S + 1e-6 >= L) return S; return max; };
+  const ea = S => prices ? stockBoardPrice(prices, S) : S, rate = Math.min(...stock.map(S => ea(S) / S));   // rate: the best value of any length
+  const single = L => stock.reduce((b, S) => S + 1e-6 >= L && (b === null || ea(S) < ea(b) - 1e-9) ? S : b, null) ?? max;
   const lens0 = [...counts.keys()].filter(L => counts.get(L) > 0).sort((a, b) => b - a);
   let best = null;
   const consider = plan => {
-    let lf = 0, boards = 0;
-    plan.forEach(p => { lf += p.stock * p.n; boards += p.n; });
-    if (!best || lf < best.lf - 1e-6 || (Math.abs(lf - best.lf) < 1e-6 && boards < best.boards)) best = { lf, boards, plan };
+    let lf = 0, boards = 0, cost = 0;
+    plan.forEach(p => { lf += p.stock * p.n; boards += p.n; cost += ea(p.stock) * p.n; });
+    if (!best || cost < best.cost - 1e-6 || (Math.abs(cost - best.cost) < 1e-6 && boards < best.boards)) best = { cost, lf, boards, plan };
   };
   consider(lens0.map(L => ({ stock: single(L), cuts: [L], n: counts.get(L) })));
   for (const bias of quick ? [0, 0.08] : [0, 0.03, 0.08, 0.2]) {
@@ -2907,7 +2900,7 @@ function packDeckBoards(counts, stock, quick = false) {
           }
         };
         rec(lens0.indexOf(big), big, [big]);
-        const score = (S - fill) / S - bias * cuts.length / 4;    // bias > 0 leans to boards that yield several pieces
+        const score = 1 - fill * rate / ea(S) - bias * cuts.length / 4;    // the share of the price that is not used; bias > 0 leans to boards that yield several pieces
         if (!pick || score < pick.score - 1e-9) pick = { score, S, cuts };
       }
       if (!pick) pick = { S: max, cuts: [big] };                   // longer than any board — flagged upstream
@@ -2920,7 +2913,7 @@ function packDeckBoards(counts, stock, quick = false) {
     }
     consider(plan);
   }
-  return best || { lf: 0, boards: 0, plan: [] };
+  return best || { cost: 0, lf: 0, boards: 0, plan: [] };
 }
 // Butt-joint positions for a straight board run a→b: the fewest that keep every piece within a
 // board, evenly spaced.
@@ -2955,62 +2948,63 @@ function staggeredJoints(a, b, max, avoid, spots) {
 }
 
 // Cover a run with stock boards where butt joints may land only at the
-// given break positions (ascending, from 0 to runLen). DP minimizes
-// purchased footage (= cost, since pricing is linear), then piece count.
-function optimizeRun(breaks, jointOverlap = 0, forbidJoint = null) {
-  // jointOverlap: extra board length a piece needs at each lap-spliced
-  // joint (joist segments overlap the full beam width over the beam).
+// given break positions (ascending, from 0 to runLen): the boards that cost least with
+// `jointCost` for every joint, then the fewest pieces.
+function optimizeRun(breaks, prices, jointCost = 0, forbidJoint = null) {
   // forbidJoint(x): optional predicate — return true to BAN a butt joint at break
   // position x (used to keep a continuous rim board across a stair opening).
-  const n = breaks.length;
+  const n = breaks.length, sum = pieces => pieces.reduce((s, L) => s + stockBoardPrice(prices, L), 0);
   const best = new Array(n).fill(null);
-  best[0] = { purchasedLf: 0, pieces: [], joints: [] };
+  best[0] = { planCost: 0, pieces: [], joints: [] };
   for (let i = 1; i < n; i++) {
     for (let j = 0; j < i; j++) {
       if (!best[j]) continue;
       if (j > 0 && forbidJoint && forbidJoint(breaks[j])) continue;   // no joint allowed here
-      const stock = cheapestStockFor(breaks[i] - breaks[j] + (j > 0 ? jointOverlap : 0));
+      const stock = cheapestStockFor(breaks[i] - breaks[j], prices);
       if (stock === null) continue;
-      const lf = best[j].purchasedLf + stock;
-      if (!best[i] || lf < best[i].purchasedLf - 1e-9 ||
-          (Math.abs(lf - best[i].purchasedLf) < 1e-9 &&
+      const c = best[j].planCost + stockBoardPrice(prices, stock) + (j > 0 ? jointCost : 0);
+      if (!best[i] || c < best[i].planCost - 1e-9 ||
+          (Math.abs(c - best[i].planCost) < 1e-9 &&
            best[j].pieces.length + 1 < best[i].pieces.length)) {
-        best[i] = { purchasedLf: lf, pieces: [...best[j].pieces, stock],
+        best[i] = { planCost: c, pieces: [...best[j].pieces, stock],
                     joints: j > 0 ? [...best[j].joints, breaks[j]] : [...best[j].joints] };
       }
     }
   }
-  if (best[n - 1]) return best[n - 1];
-  // Fallback: a gap between supports exceeds 20' (structurally invalid and
-  // flagged by the compliance section) — fill greedily with 20' boards.
-  const runLen = breaks[n - 1];
-  const count20 = Math.floor(runLen / 20);
-  const rem = runLen - count20 * 20;
-  const pieces = new Array(count20).fill(20);
-  if (rem > 1e-6) pieces.push(cheapestStockFor(rem) ?? 20);
-  return { purchasedLf: pieces.reduce((s, L) => s + L, 0), pieces,
-           joints: pieces.slice(0, -1).map((_, i) => 20 * (i + 1)) };
+  const done = o => ({ ...o, purchasedLf: o.pieces.reduce((s, L) => s + L, 0), cost: sum(o.pieces) });
+  if (best[n - 1]) return done(best[n - 1]);
+  // Fallback: a gap between supports is longer than any board (structurally invalid and
+  // flagged by the compliance section) — fill with the longest boards.
+  const runLen = breaks[n - 1], top = STOCK_LENGTHS[STOCK_LENGTHS.length - 1], full = Math.floor(runLen / top), rem = runLen - full * top;
+  const pieces = new Array(full).fill(top);
+  if (rem > 1e-6) pieces.push(cheapestStockFor(rem, prices) ?? top);
+  return { ...done({ planCost: sum(pieces), pieces, joints: pieces.slice(0, -1).map((_, i) => top * (i + 1)) }), loose: true };   // joints with no post under them
 }
+// The boards of ONE ply of a beam: a joint in a two-board beam takes two more bolts through both plies. No joint
+// over an end post: the stub past it would rest on that post alone.
+const beamRun = (breaks, size, plies) => {
+  const last = breaks[breaks.length - 1];
+  return optimizeRun(breaks, BOARD_PRICE[size] ?? BOARD_PRICE['2x8'], plies >= 3 ? 0 : 2 * thruBoltSpec(5.5, plies * 1.5).ea / plies, x => x - breaks[0] < 2 || last - x < 2);
+};
 
 // Cover ONE joist run, choosing board lengths by TRUE PURCHASE COST under the
 // compliance constraint. The break list already restricts joints to
 // cantilever-safe beams (backspan ≥ 4× overhang) — compliance is hard, never
 // traded for price. Within it, each candidate plan is scored:
-//     planCost = Σ stockBoardPrice(priceLf, Lᵢ)  +  joints × JOIST_SPLICE_PENALTY
-// Long stock carries a per-foot premium (STOCK_LEN_FACTOR: a 20' board costs
-// more than two 10's), so the optimiser may ELECT a splice on a short joist
-// when two cheap boards + one joint undercut a single long board. Ties break
+//     planCost = Σ price of each board  +  joints × JOIST_SPLICE_PENALTY
+// The optimiser may ELECT a splice on a short joist when two cheap boards + one
+// joint undercut a single long board. Ties break
 // to fewer boards, then to the most even split (smallest longest-segment) so
 // spliced boards meet where their spans are similar.
 // The overlap at a joint is the full beam width + 1 ft; where no stock board is long enough for that
 // it gives way in 3" steps, down to the width of the beam (Fig. 12). → { …, lap: the overlap used }
-function optimizeJoistRun(breaks, lapFt = 0, priceLf = FRAMING_PRICE_LF['2x8']) {
+function optimizeJoistRun(breaks, lapFt = 0, prices = BOARD_PRICE['2x8']) {
   for (let k = 0; k <= 4 && (!k || lapFt - k / 4 >= 0); k++) {
-    const run = joistRunWith(breaks, lapFt - k / 4, priceLf, k === 4 || lapFt - (k + 1) / 4 < 0);
+    const run = joistRunWith(breaks, lapFt - k / 4, prices, k === 4 || lapFt - (k + 1) / 4 < 0);
     if (run) return { ...run, lap: lapFt - k / 4 };
   }
 }
-function joistRunWith(breaks, jointOverlap, priceLf, last) {
+function joistRunWith(breaks, jointOverlap, prices, last) {
   const n = breaks.length;
   const best = new Array(n).fill(null);
   best[0] = { purchasedLf: 0, lumberCost: 0, planCost: 0, pieces: [], joints: [], maxSeg: 0 };
@@ -3029,9 +3023,9 @@ function joistRunWith(breaks, jointOverlap, priceLf, last) {
       // centred on the beam) belongs half to EACH of the two boards meeting
       // there — a board lapping at both ends carries a half-lap at each.
       const laps  = (j > 0 ? jointOverlap / 2 : 0) + (i < n - 1 ? jointOverlap / 2 : 0);
-      const stock = cheapestStockFor(seg + laps);
+      const stock = cheapestStockFor(seg + laps, prices);
       if (stock === null) continue;
-      const price = stockBoardPrice(priceLf, stock);
+      const price = stockBoardPrice(prices, stock);
       const cand = {
         purchasedLf: best[j].purchasedLf + stock,
         lumberCost:  best[j].lumberCost + price,
@@ -3048,7 +3042,7 @@ function joistRunWith(breaks, jointOverlap, priceLf, last) {
   // Fallback (a support gap exceeds stock — flagged non-compliant elsewhere).
   const runLen = breaks[n - 1], top = STOCK_LENGTHS[STOCK_LENGTHS.length - 1] - jointOverlap;
   const pieces = new Array(Math.ceil(runLen / top - 1e-6)).fill(top + jointOverlap);
-  const lumberCost = pieces.reduce((s, L) => s + stockBoardPrice(priceLf, L), 0);
+  const lumberCost = pieces.reduce((s, L) => s + stockBoardPrice(prices, L), 0);
   return { purchasedLf: pieces.reduce((s, L) => s + L, 0), lumberCost, offBeam: true,
            planCost: lumberCost + (pieces.length - 1) * JOIST_SPLICE_PENALTY, pieces,
            joints: pieces.slice(0, -1).map((_, i) => breaks[0] + top * (i + 1)), maxSeg: top };
@@ -3070,7 +3064,7 @@ function cornerPosts(lenFt, maxSpanFt, extraFt = 0) {
     if ((lenFt - 2 * setback) / n <= maxSpanFt + 1e-6 || n > 200) return { n, setback };
   }
 }
-function bestPostSpacing(beams, beamPlies, beamPriceLf, postsCost) {
+function bestPostSpacing(beams, beamPlies, beamDepth, postsCost) {
   const lens = beams.filter(b => b.L > 0), spansOf = new Map();
   if (!lens.length) return { spacing: 6, postsPerSide: 2, spansOf };
   const ways = lens.map(b => {
@@ -3078,11 +3072,11 @@ function bestPostSpacing(beams, beamPlies, beamPriceLf, postsCost) {
     return Array.from({ length: to - from + 1 }, (_, k) => {
       const n = from + k, setback = postSetback(b.L, n), step = Math.max(0, b.L - 2 * setback) / n;
       const xs = Array.from({ length: n + 1 }, (_, i) => setback + step * i);
-      const run = optimizeRun([...new Set([0, ...xs.filter(x => x > 0.05 && x < b.L - 0.05), b.L])].sort((p, q) => p - q));
+      const run = beamRun([...new Set([0, ...xs.filter(x => x > 0.05 && x < b.L - 0.05), b.L])].sort((p, q) => p - q), beamDepth, beamPlies);
       const at = { w: b.w, span: step };
-      return { n, at, lumber: run.purchasedLf * beamPlies * beamPriceLf, type: codeFootingSpec(b.w, step || 6)?.type || 'Z' };
+      return { n, at, lumber: run.planCost * beamPlies, loose: run.loose, type: codeFootingSpec(b.w, step || 6)?.type || 'Z' };
     });
-  });
+  }).map(list => list.some(q => !q.loose) ? list.filter(q => !q.loose) : list);      // posts no farther apart than a board can bridge
   let best = null;
   for (const type of [...new Set(ways.flat().map(q => q.type))].sort()) {
     const same = ways.flat().find(q => q.type === type), each = postsCost(20, [same.at]) / 20;      // one post with a footing of this size
@@ -3260,7 +3254,7 @@ function postsCost(n, spans, joistSize, plies) {
 function rimBill(RIM, size) {
   const byLen = {};
   RIM.runs.forEach(run => (run.pieces || []).forEach(L => { byLen[L] = (byLen[L] || 0) + 1; }));
-  return { size, byLen, cost: +Object.keys(byLen).reduce((c, L) => c + byLen[L] * stockBoardPrice(FRAMING_PRICE_LF[size] ?? FRAMING_PER_LF, +L), 0).toFixed(2) };
+  return { size, byLen, cost: +Object.keys(byLen).reduce((c, L) => c + byLen[L] * stockBoardPrice(BOARD_PRICE[size] ?? BOARD_PRICE['2x8'], +L), 0).toFixed(2) };
 }
 // Every joist that hangs on the ledger, extra ones under board ends too, at the place where its first
 // board really stands (a lapped joist stands half a board off its line). → [{ x, z (its end), extra, trim (it stands
@@ -3484,8 +3478,8 @@ function framingHwExtra(H, x) {
 // TABLE 8: knee braces, cut from whole boards, and lateral ties.
 function lateralBill(FP) {
   const B = bracePlan(FP), { methods, size: kneeSize, def } = B, braceCount = B.list.length;
-  const braceBuy = boardsFor(B.list.map(b => b.len)), boardPrice = L => kneeSize === '6x6' ? L * def.priceLf : stockBoardPrice(def.priceLf, L);
-  const braceLumberCost = +Object.entries(braceBuy.byLen).reduce((s, [L, n]) => s + n * boardPrice(+L), 0).toFixed(2);
+  const braceBuy = boardsFor(B.list.map(b => b.len), def.prices), boardPrice = L => stockBoardPrice(def.prices, L);
+  const braceLumberCost = braceBuy.cost;
   // Fig. 32: two nails or screws at each end; Fig. 33: a 6×6 takes a ½" through bolt at the post.
   const braceBolts = kneeSize === '6x6' ? braceCount : 0, braceBolt = thruBoltSpec(9, 0);
   // Method 1 tension ties: 4 per independent section; else the attached IRC baseline.
@@ -3504,9 +3498,9 @@ function lateralBill(FP) {
 // The 2×6 braces under the joists that hidden clips need once a post is over 2.5 ft (= the 3D).
 function hiddenBraceBill(FP, sideClip, lat) {
   const req = !!sideClip && lat.postHtFt > 2.5, plan = req ? underBracePlan(FP, lat.knees) : null;
-  const buy = plan ? boardsFor(plan.list.map(m => m.len)) : { lf: 0, byLen: {} }, screws = plan ? plan.screws : 0;
+  const buy = boardsFor(plan ? plan.list.map(m => m.len) : [], BOARD_PRICE['2x6']), screws = plan ? plan.screws : 0;
   return { req, buy, lf: buy.lf, tooLong: plan ? plan.tooLong : 0, screws, screwCost: +(screws * BLOCK_SCREW_EA).toFixed(2),
-    cost: +Object.entries(buy.byLen).reduce((s, [L, n]) => s + n * stockBoardPrice(FRAMING_PRICE_LF['2x6'], +L), 0).toFixed(2) };
+    cost: buy.cost };
 }
 // A framing plan priced the way the estimate bills it: whole boards from the cutting plan, posts at their
 // own lengths, footings, hardware, braces and blocking (store prices with tax), and the labor that
@@ -3517,7 +3511,7 @@ function hiddenBraceBill(FP, sideClip, lat) {
 // job uses, in the longest length it uses. A use = { size, L, ea }; the same size on two jobs shares one.
 const spareCount = () => Math.max(0, Math.round(+document.getElementById('buildSpares')?.value || 0));
 const lumberUses = (size, buy, each) => (buy ? buy.lines ? buy.lines.map(l => +l.stock) : Object.keys(buy.byLen || {}).filter(L => buy.byLen[L] > 0).map(Number) : [])
-  .map(L => ({ size, L, ea: each ? each(L) : stockBoardPrice(FRAMING_PRICE_LF[size] ?? FRAMING_PER_LF, L) }));
+  .map(L => ({ size, L, ea: each ? each(L) : stockBoardPrice(BOARD_PRICE[size] ?? BOARD_PRICE['2x8'], L) }));
 function spareBoards(uses, n = spareCount()) {
   const top = new Map();
   uses.forEach(u => { if (!(top.get(u.size)?.L >= u.L)) top.set(u.size, u); });
@@ -3526,7 +3520,7 @@ function spareBoards(uses, n = spareCount()) {
 }
 // The deck frame's own lumber (the bill and the size optimizer both list it here).
 const frameUses = (js, bd, joists, beams, rim, postBuy, lat, braceBuy) => [
-  ...lumberUses(js, joists), ...lumberUses(js, rim), ...lumberUses(bd, beams), ...lumberUses('6x6', postBuy, L => L * POST_PER_LF),
+  ...lumberUses(js, joists), ...lumberUses(js, rim), ...lumberUses(bd, beams), ...lumberUses('6x6', postBuy),
   ...lumberUses(lat.kneeSize, lat.braceBuy, lat.boardPrice), ...lumberUses('2x6', braceBuy)];
 const blockUses = B => (B ? B.buys : []).flatMap(b => lumberUses(b.size, b));
 
@@ -3538,7 +3532,7 @@ function stairPostBlocks(n, bayFt, joistSize, B) {
   let fromCut = 0;
   for (let i = 0; i < n; i++) { const p = pool.findIndex(c => c >= bayFt - 1e-6); if (p >= 0) { pool[p] -= bayFt + (1 / 8) / 12; fromCut++; } }
   const buyN = n - fromCut;
-  return { size, fromCut, buyN, buy: buyN > 0 ? optimizePosts(buyN, bayFt, FRAMING_PRICE_LF[size]) : { boards: 0, lines: [], cost: 0 } };
+  return { size, fromCut, buyN, buy: buyN > 0 ? optimizePosts(buyN, bayFt, BOARD_PRICE[size]) : { boards: 0, lines: [], cost: 0 } };
 }
 
 // ── Joist/beam waterproof flashing — both products priced, the cheaper billed ─────
@@ -3710,7 +3704,8 @@ function findOptimalFramingConfigs(deckLf, stairs = window._stairParts || { cf: 
   const jsEl = el('joistSize'), bdEl = el('beamDepth'), bpEl = el('beamPlies'), bxEl = el('beamExtra');
   if (!jsEl || !bdEl || !bpEl || !bxEl) return null;
   const orig = { js: jsEl.value, bd: bdEl.value, bp: bpEl.value, bx: bxEl.value }, frame = _gradeFrame;
-  const SIZES = ['2x6', '2x8', '2x10', '2x12'], plies = bpEl.querySelector('option[value="3"]') ? ['2', '3'] : ['2'];
+  const inStock = z => availStatus('lumber.' + z, val('storeLocation')) !== 'out';
+  const SIZES = ['2x6', '2x8', '2x10', '2x12'].filter(z => inStock(z) || z === orig.js || z === orig.bd), plies = bpEl.querySelector('option[value="3"]') ? ['2', '3'] : ['2'];
   const spacingIn = +val('joistSpacing', 16), sidx = Math.max(0, [12, 16, 24].indexOf(spacingIn));
   const S = { spacingIn, heightIn: +val('deckHeight', 36), sqFt: getGridStats().sqFt, rate: +val('hourlyRate', 30) || 30, dig: val('digMethod', 'hand'),
     depthIn: +val('footingDepth', 42), anchor: val('anchorMethod', 'standoff'),
@@ -3781,7 +3776,7 @@ function findOptimalFramingConfigs(deckLf, stairs = window._stairParts || { cf: 
         const FP = computeFramingPlan(), P = FP && priceFraming(FP, c.js, c.bd, +c.bp, S);
         if (P && P.ok) list.push({ ...c, seam: 'joists', done: false, total: P.total, bare: P.total, offcuts: P.offcuts, uses: P.uses, seamUses: P.seamUses, seamScrews: P.seamScrews, hwExtra: P.hwExtra, frame: _gradeFrame, ...Object.fromEntries(PARTS.map(k => [k, P[k]])) });
       };
-      list.filter(c => from(c) && c.seam === 'blocks' && !c.both && c.bare + seamLf * FRAMING_PRICE_LF[c.js] * S.mat.lumber < top.total).forEach(withJoists);
+      list.filter(c => from(c) && c.seam === 'blocks' && !c.both && c.bare + seamLf * Math.min(...Object.entries(BOARD_PRICE[c.js]).map(([L, p]) => p / L)) * S.mat.lumber < top.total).forEach(withJoists);
       // The bill builds the way seamPlan picks, so of the winner's two ways only that one counts.
       for (;;) {
         const t = pick(list.filter(from));
@@ -3795,7 +3790,7 @@ function findOptimalFramingConfigs(deckLf, stairs = window._stairParts || { cf: 
       }
     };
     const fewest = Math.min(...list.map(c => c.posts));
-    out = { minFootings: best(c => c.posts === fewest), cheapest: best(() => true), current: best(c => c.js === orig.js && c.bd === orig.bd && c.bp === orig.bp && c.bx === orig.bx) };
+    out = { minFootings: best(c => c.posts === fewest), cheapest: best(c => inStock(c.js) && inStock(c.bd)) || best(() => true), current: best(c => c.js === orig.js && c.bd === orig.bd && c.bp === orig.bp && c.bx === orig.bx) };
     list.forEach(c => { delete c.offcuts; delete c.uses; delete c.seamUses; delete c.seamScrews; delete c.hwExtra; delete c.frame; delete c.bare; delete c.both; delete c.sure; [...PARTS, 'total'].forEach(k => { c[k] = Math.round(c[k]); }); });
   } finally {
     _seamForce = null; _gradeFrame = frame;
@@ -3804,11 +3799,14 @@ function findOptimalFramingConfigs(deckLf, stairs = window._stairParts || { cf: 
   return out;
 }
 // Adopt a recommended size set (from the framing optimizer) and re-estimate.
-function applyMinFootings(js, bd, bp, bx = '0') {
-  const set = (id, v) => { const e = document.getElementById(id); if (e) e.value = v; };
-  set('joistSize', js); set('beamDepth', bd); set('beamPlies', bp); set('beamExtra', bx);
+const setFraming = c => { [['joistSize', c.js], ['beamDepth', c.bd], ['beamPlies', c.bp], ['beamExtra', c.bx]].forEach(([id, v]) => { const e = document.getElementById(id); if (e) e.value = v; }); };
+function applyMinFootings(js, bd, bp, bx = '0', how = 'manual') {
+  setFraming({ js, bd, bp, bx });
+  document.getElementById('framingSizes').value = how;
   render();
 }
+// Sizes on Auto: the estimate found a cheaper set than the one it was made with, so it starts over with that one (once, with the same search result).
+let _framed = null;
 
 // Joist splice candidates must respect the cantilever rule (IRC: a cantilever
 // must not exceed 1/4 of its backspan). A board that ends a cantilevered deck
@@ -3834,23 +3832,6 @@ function cantileverSafeJoistBreaks(beamOffsets, spanD, overhangFt, freestanding,
   return [0, ...interior, spanD];
 }
 
-
-// Tally one category: identical runs repeated runCount times.
-// overlapFt: board length consumed by each lap-spliced joint (it's
-// required material, not waste).
-function tallyRuns(label, sizeLabel, run, runCount, runLenFt, priceLf, overlapFt = 0) {
-  const byLen = {};
-  run.pieces.forEach(L => { byLen[L] = (byLen[L] || 0) + runCount; });
-  const purchasedLf = run.purchasedLf * runCount;
-  const neededLf    = (runLenFt + (run.joints?.length ?? 0) * overlapFt) * runCount;
-  const wasteLf     = Math.max(0, purchasedLf - neededLf);
-  return {
-    label, sizeLabel, byLen, neededLf, purchasedLf,
-    piecesPerRun: run.pieces.length,
-    wasteLf, wastePct: purchasedLf > 0 ? (wasteLf / purchasedLf) * 100 : 0,
-    cost: purchasedLf * priceLf,
-  };
-}
 
 // Per-joist Z-extents read straight from the painted grid, in bounding-box-
 // relative coords (z=0 at the near edge, matching calcBeamLayout's beamOffsets).
@@ -4024,7 +4005,7 @@ function openingHeaders() {
   const holes = [...deckHoles(), ...houseNotches().filter(h => h.z1 - h.z0 <= NOTCH_MAX_FT + 1e-6)].filter(h => h.x1 - h.x0 <= HEADER_MAX_FT + 1e-6);
   if (!holes.length) return holes;
   const v = id => document.getElementById(id)?.value, key = [_deckGeomKey(), ...['joistSize', 'beamDepth', 'beamPlies', 'beamExtra', 'joistOverhang', 'stairTop', 'braceJoist', 'kneeBraceSize', 'deckFastener', 'hourlyRate'].map(v),
-    JSON.stringify([FRAMING_PRICE_LF, noFootingCells])].join('~');
+    JSON.stringify([BOARD_PRICE, noFootingCells])].join('~');
   if (_openCache.has(key)) return _openCache.get(key);
   const seam = _seamForce, frame = _gradeFrame, jT = 1.5 / 12;
   const through = P => holes.filter(h => P.lines.some(l => l.z > h.z0 && l.z < h.z1 && l.x0 < h.x0 && l.x1 > h.x1)).length;      // openings with a beam across
@@ -4273,7 +4254,7 @@ function seamPlan() {
   if (_seamForce) return _seamForce;
   const v = id => document.getElementById(id)?.value, jS = v('joistSize') || '2x8';
   const key = [_deckGeomKey(), ...['joistSize', 'beamDepth', 'beamPlies', 'beamExtra', 'joistOverhang', 'stairTop', 'deckFastener', 'kneeBraceSize', 'braceJoist', 'breakerStyle', 'railingType', 'storeLocation', 'buildSpares', 'hourlyRate'].map(v),
-    JSON.stringify([FRAMING_PRICE_LF, joistJoint(), HW.joistHanger, pb('hw.insetHanger8'), pb('hw.insetHanger12'), pb('hw.sdScrew25'), SD_SCREW_EA, BLOCK_SCREW_EA, noFootingCells, window._breakerForce || null, breakerWeightsNow(), DECK_FASTENERS.map(f => f.price), laborCalFactor('framing'), LUMBER_SIZES.map(s => availStatus('lumber.' + s, v('storeLocation')))])].join('~');
+    JSON.stringify([BOARD_PRICE, joistJoint(), HW.joistHanger, pb('hw.insetHanger8'), pb('hw.insetHanger12'), pb('hw.sdScrew25'), SD_SCREW_EA, BLOCK_SCREW_EA, noFootingCells, window._breakerForce || null, breakerWeightsNow(), DECK_FASTENERS.map(f => f.price), laborCalFactor('framing'), LUMBER_SIZES.map(s => availStatus('lumber.' + s, v('storeLocation')))])].join('~');
   if (_seamCache.has(key)) return _seamCache.get(key);
   let best = { mode: 'joists', size: jS, cost: 0, other: null };
   const frame = _gradeFrame;
@@ -4403,7 +4384,6 @@ function framingPlanAt(overhangIn, keepLines = false, draft = false, jointBeams 
   const overhangFt   = layout.overhangFt;
   const beamZs       = layout.beamOffsets.map(o => z0 + o);
   const beamSelDepth = { '2x6': 6, '2x8': 8, '2x10': 10, '2x12': 12 }[beamDepth] ?? 10;
-  const beamPriceLf  = FRAMING_PRICE_LF[beamDepth] ?? FRAMING_PER_LF;
 
   // ── Joist extents (each joist cut to its painted Z-extent) ────
   const spacingFt  = spacingIn / 12;
@@ -4759,7 +4739,7 @@ function framingPlanAt(overhangIn, keepLines = false, draft = false, jointBeams 
   });
   const beamLens = beamZs.flatMap(bz => beamRunsAt(bz).map(q => ({ key: bz + '|' + q[0], L: (q[1] - q[0] + 1) * cellSize, w: influenceAt(bz) || beamInfluenceWidth, cap: spanCap(bz) })))
     .concat(suppRuns.map(cl => ({ key: cl, L: cl.beamX1 - cl.beamX0, w: influenceAt(cl.zNeed) || beamInfluenceWidth, cap: spanCap(cl.zNeed) })));
-  const bestSp = bestPostSpacing(beamLens, beamPlies, beamPriceLf,
+  const bestSp = bestPostSpacing(beamLens, beamPlies, beamDepth,
     (n, spans) => postsCost(n, spans, joistSize, beamPlies)), maxPostSp = bestSp.spacing;
   const postRows = beamZs.flatMap(bz => {
     const runs = beamRunsAt(bz);
@@ -4856,8 +4836,8 @@ function framingPlanAt(overhangIn, keepLines = false, draft = false, jointBeams 
 
 // Tally joist boards across EVERY joist individually: each joist is cut to its
 // own length and balance-spliced (optimizeJoistRun) where it is too long for a
-// single board. Returns the same shape as tallyRuns, plus splice statistics.
-function compileJoistBoards(joists, beamOffsets, overhangFt, freestanding, lapFt, sizeLabel, priceLf) {
+// single board. Returns the purchase list plus splice statistics.
+function compileJoistBoards(joists, beamOffsets, overhangFt, freestanding, lapFt, sizeLabel, prices) {
   const maxStock = STOCK_LENGTHS[STOCK_LENGTHS.length - 1];
   const byLen = {};
   let purchasedLf = 0, neededLf = 0, memberLf = 0, lumberCost = 0, maxPieces = 1, totalBoards = 0;
@@ -4873,12 +4853,12 @@ function compileJoistBoards(joists, beamOffsets, overhangFt, freestanding, lapFt
       : beamOffsets.filter(b => b > j.z0 + 1e-6 && b < j.z1 - 1e-6).map(b => b - j.z0);
     const t0 = j.t0 || 0, t1 = j.t1 || 0, cutL = L - t0 - t1;
     const breaks = cutEnds(cantileverSafeJoistBreaks(localBeams, L, overhangFt, j.on ? !j.on.held : freestanding, !!(j.on && j.on.far)), t0, t1);
-    const run = optimizeJoistRun(breaks, lapFt, priceLf), edge = !!j.open && run.pieces.length > 1, lap = edge ? 0 : run.lap;
+    const run = optimizeJoistRun(breaks, lapFt, prices), edge = !!j.open && run.pieces.length > 1, lap = edge ? 0 : run.lap;
     if (edge) {      // butted over the beam: each board is just its own part, and the joint gets a splice board
       const at = [t0, ...run.joints, L - t1];
-      run.pieces = run.pieces.map((S, i) => cheapestStockFor(at[i + 1] - at[i]) ?? S);
+      run.pieces = run.pieces.map((S, i) => cheapestStockFor(at[i + 1] - at[i], prices) ?? S);
       run.purchasedLf = run.pieces.reduce((s, S) => s + S, 0);
-      run.lumberCost = run.pieces.reduce((s, S) => s + stockBoardPrice(priceLf, S), 0);
+      run.lumberCost = run.pieces.reduce((s, S) => s + stockBoardPrice(prices, S), 0);
     }
     run.pieces.forEach(P => { byLen[P] = (byLen[P] || 0) + 1; });
     // drop = each board's stock minus what it spans (its segment + its half-lap
@@ -4910,7 +4890,7 @@ function compileJoistBoards(joists, beamOffsets, overhangFt, freestanding, lapFt
   splices.forEach(pieces => {        // from the shortest offcut that is long enough, else from a new board
     let d = drops.filter(q => q.len >= lapFt - 1e-6).sort((a, b) => a.len - b.len)[0];
     if (!d) {
-      const S = Math.min(...STOCK_LENGTHS), price = stockBoardPrice(priceLf, S);
+      const S = cheapestStockFor(lapFt, prices), price = stockBoardPrice(prices, S);
       drops.push(d = { len: S, stock: S }); byLen[S] = (byLen[S] || 0) + 1; purchasedLf += S; lumberCost += price;
     }
     d.len = +Math.max(0, d.len - lapFt - 0.125 / 12).toFixed(3); totalBoards++;
@@ -4925,7 +4905,7 @@ function compileJoistBoards(joists, beamOffsets, overhangFt, freestanding, lapFt
     joistCount: joists.length, complementaryJoists, worstSpreadFt,
     wasteLf, wastePct: purchasedLf > 0 ? (wasteLf / purchasedLf) * 100 : 0,
     cost: lumberCost, offcuts, members,
-    priceOf: len => stockBoardPrice(priceLf, len),   // per-board price for BOM lines
+    priceOf: len => stockBoardPrice(prices, len),   // per-board price for BOM lines
   };
 }
 
@@ -5883,7 +5863,7 @@ function _computeDeckingLayout() {
 // Grid-accurate deck-board tally — prices the EXACT boards the shared decking
 // layout places (field boards trimmed clear of the frame/breakers, the
 // picture-frame courses, and the breaker boards), so the BOM and the render
-// can never disagree. Returns a tallyRuns-shaped result with the
+// can never disagree. Returns a purchase list with the
 // field/frame/breaker footage broken out.
 function compileDeckBoards(species) {
   const empty = { label: 'Deck boards', sizeLabel: `5/4×6 ${species.label}`, byLen: {},
@@ -5941,23 +5921,24 @@ function compileDeckBoards(species) {
   const pools = [{ label: composite ? 'Deck boards, grooved (field)' : 'Deck boards', counts: fieldCounts }];
   if (composite) pools.push({ label: 'Deck boards, square edge (border + breakers)', counts: edgeCounts });
   const byLen = {};
-  let purchasedLf = 0;
+  let purchasedLf = 0, lumberCost = 0;
   pools.forEach(p => {
-    const buy = packDeckBoards(p.counts, DL.stock);
+    const buy = packDeckBoards(p.counts, DL.stock, false, species.prices);
     p.plan = buy.plan; p.lf = buy.lf; p.byLen = {};
     p.pieces = [...p.counts.values()].reduce((s, n) => s + n, 0);
     delete p.counts;
     buy.plan.forEach(b => { p.byLen[b.stock] = (p.byLen[b.stock] || 0) + b.n; byLen[b.stock] = (byLen[b.stock] || 0) + b.n; });
-    purchasedLf += buy.lf;
+    purchasedLf += buy.lf; lumberCost += buy.cost;
   });
   // Spare field boards for damage and miscuts — a visible count the user sets, never a
   // hidden percentage. One spare covers the longest field piece.
+  const priceOf = len => stockBoardPrice(species.prices, len);
   const spareN = Math.max(0, Math.round(+document.getElementById('deckSpares')?.value || 0));
   const longest = Math.max(0, ...fieldCounts.keys());
-  const spare = spareN && longest ? { n: spareN, stock: DL.stock.find(S => S + 1e-6 >= longest) ?? DL.maxBoard } : null;
+  const spare = spareN && longest ? { n: spareN, stock: DL.stock.reduce((b, S) => S + 1e-6 >= longest && (b === null || priceOf(S) < priceOf(b) - 1e-9) ? S : b, null) ?? DL.maxBoard } : null;
   const cutLf = purchasedLf;
-  if (spare) { byLen[spare.stock] = (byLen[spare.stock] || 0) + spare.n; purchasedLf += spare.n * spare.stock; }
-  const lumberCost = purchasedLf * species.price;
+  if (spare) { byLen[spare.stock] = (byLen[spare.stock] || 0) + spare.n; purchasedLf += spare.n * spare.stock; lumberCost += spare.n * priceOf(spare.stock); }
+  lumberCost = +lumberCost.toFixed(2);
   const wasteLf = Math.max(0, cutLf - neededLf);
   const closers = Object.values(closerSpecs).map(s => ({
     finalWIn: s.finalWIn, removedIn: s.removedIn, rips: s.rips, qty: s.lens.length,
@@ -5969,7 +5950,7 @@ function compileDeckBoards(species) {
     borderJoints: DL.borderJoints,
     borderShort: Math.min(...DL.frames.flatMap(f => f.pieces.length > 1 ? f.pieces : [])),
     fieldLf: Math.ceil(fieldLf), frameLf: Math.ceil(frameLf), breakerLf: Math.ceil(breakerLf),
-    closers, priceOf: len => len * species.price,
+    closers, priceOf,
   };
 }
 
@@ -6056,27 +6037,27 @@ function compileLumberList(o) {
   const joists = compileJoistBoards(
     [...(joistExtents.length ? joistExtents : [{ z0: 0, z1: o.spanH }]), ...compExtents],
     layout.beamOffsets, layout.overhangFt, o.freestanding,
-    lapFt, o.joistSize, FRAMING_PRICE_LF[o.joistSize]);
+    lapFt, o.joistSize, BOARD_PRICE[o.joistSize]);
 
   // ── Beams — tallied PER ACTUAL beam row from the shared framing plan's REAL posts ──
   // (FP.postRows), so the billed pieces / lengths / splices match what the 3D draws on
   // irregular, relocated, merged, or multi-width decks. Splices land only on real posts
   // (beamRowBreaks — the SAME break set the render uses). Supplemental beams go the same way. Falls back
   // to the idealized full-width rectangle only when no framing plan is available.
-  const beamPriceLf = FRAMING_PRICE_LF[o.beamDepth];
   const FP = o.framingPlan || null;
   const beamByLen = {};
-  let beamPurchasedLf = 0, beamNeededLf = 0, beamMaxPieces = 1, beamSpliceJoints = 0;
+  let beamPurchasedLf = 0, beamCost = 0, beamNeededLf = 0, beamMaxPieces = 1, beamSpliceJoints = 0;
   const beamOffcuts = [];
   const beamRuns = [];   // per beam-row cut record {rowZ, plies, pieces:[{stock,cutLen}]} — feeds the Cut Sheet
   // One continuous beam run (a real row, or the idealized rectangle) covered by stock
   // boards butting only at `breaks`, replicated across `plies` identical plies. Drops
   // (offcuts) are pooled per ply for blocking reuse.
   const tallyBeamRun = (breaks, plies, rowZ, supp = false) => {
-    const rr = optimizeRun(breaks);
+    const rr = beamRun(breaks, o.beamDepth, plies);
     const runLen = breaks[breaks.length - 1];
     rr.pieces.forEach(L => { beamByLen[L] = (beamByLen[L] || 0) + plies; });
     beamPurchasedLf += rr.purchasedLf * plies;
+    beamCost        += rr.cost * plies;
     beamNeededLf    += runLen * plies;
     beamMaxPieces    = Math.max(beamMaxPieces, rr.pieces.length);
     beamSpliceJoints += (rr.joints?.length || 0) * plies;
@@ -6112,7 +6093,7 @@ function compileLumberList(o) {
     neededLf: beamNeededLf, purchasedLf: beamPurchasedLf, piecesPerRun: beamMaxPieces,
     spliceJoints: beamSpliceJoints, runs: beamRuns,
     wasteLf: beamWasteLf, wastePct: beamPurchasedLf > 0 ? (beamWasteLf / beamPurchasedLf) * 100 : 0,
-    cost: beamPurchasedLf * beamPriceLf,
+    cost: +beamCost.toFixed(2), priceOf: len => stockBoardPrice(BOARD_PRICE[o.beamDepth], len),
   };
 
   // Deck boards: grid-accurate, seam-optimized tally (field + picture-frame
@@ -6204,7 +6185,7 @@ function railingLayout() {
       const n = len < RAIL_POST_ACTUAL_FT ? 1 : Math.max(2, Math.ceil(len / 6 - 1e-6) + 1);   // no room for two posts → one fills it
       for (let i = 1; i < n; i++) spans.push(len / (n - 1));
       const fz = e.fixed + (RAIL_INSET_SGN[e.id] || 0) * RAIL_CENTER_INSET_FT;   // inset off the edge
-      if (n > 1) runs.push({ a: e.a, fixed: fz, from, to });
+      if (n > 1) runs.push({ a: e.a, fixed: fz, from, to, n: n - 1 });             // n gaps between its posts
       for (let i = 0; i < n; i++) {
         const t = from + len * (n > 1 ? i / (n - 1) : 0.5);
         posts.push(e.a === 'x' ? { x: t, z: fz, a: 'x' } : { x: fz, z: t, a: 'z' });
@@ -6248,7 +6229,7 @@ function computeBlocking(offcuts, joistSize, beamOffcuts = [], beamSize = joistS
   const GAP_BLK  = (1 / 4) / 12;                         // 1/4" gap between blocks
   const blkDepth = LUMBER_DEPTH_FT[joistSize] ?? (7.25 / 12);   // flat block's length down the breaker
   const pitchZ   = blkDepth + GAP_BLK;                   // centre-to-centre of a continuous run
-  const priceLf = FRAMING_PRICE_LF[joistSize] ?? FRAMING_PRICE_LF['2x8'];
+  const prices = BOARD_PRICE[joistSize] ?? BOARD_PRICE['2x8'];
   const blocks = [];
   // Field boards stop TRIM short of the breaker's centre and need ≥ 1" of bearing there, so
   // everything from lo to hi must sit on a joist or a block. Every joist bay that strip
@@ -6433,7 +6414,7 @@ function computeBlocking(offcuts, joistSize, beamOffcuts = [], beamSize = joistS
     else need.set(size, [...(need.get(size) || []), b.len]);
   });
   const remainingBlocks = totalBlocks - blocksFromCutoffs;
-  const buys = [...need].map(([size, lens]) => ({ size, count: lens.length, ...cheapestBoards(lens, FRAMING_PRICE_LF[size] ?? priceLf) }));
+  const buys = [...need].map(([size, lens]) => ({ size, count: lens.length, ...boardsFor(lens, BOARD_PRICE[size] ?? prices) }));
   const addedBoards = buys.reduce((s, b) => s + b.boards, 0), addedLf = buys.reduce((s, b) => s + b.lf, 0);
   const addedCost = +buys.reduce((s, b) => s + b.cost, 0).toFixed(2);
   // Each block is fastened to a joist at BOTH ends — 2 structural screws per end,
@@ -6494,12 +6475,10 @@ function speciesPriceId(sp) {
 // same index order as RAILINGS. Its availability is the WORST of its parts: 'out' if
 // any part is out of stock, else 'special' if any is special order, else 'stock'.
 const RAILING_AVAIL_IDS = [
-  ['railing.ptwood.rail',   'railing.ptwood.post',   'railing.ptwood.mount'],
-  ['railing.woodalum.rail', 'railing.woodalum.post', 'railing.woodalum.mount'],
-  ['railing.aluminum.rail', 'railing.aluminum.post', 'railing.aluminum.mount'],
-  ['railing.vinyl.rail',    'railing.vinyl.post',    'railing.vinyl.mount'],
-  ['railing.composite.rail','railing.composite.post','railing.composite.mount'],
-  ['railing.cable.rail',    'railing.cable.post',    'railing.cable.mount'],
+  ['lumber.2x4', 'lumber.post4x4', 'railing.woodBaluster'],
+  ['lumber.2x4', 'lumber.post4x4', 'railing.alumBaluster'],
+  ...['aluminum', 'vinyl', 'composite'].map(k => ['section', 'post', 'mount'].map(p => 'railing.' + k + '.' + p)),
+  ['section', 'spool', 'fitting', 'post', 'mount'].map(p => 'railing.cable.' + p),
 ];
 function railingAvail(idx, storeKey) {
   const ids = RAILING_AVAIL_IDS[idx];
@@ -6622,16 +6601,16 @@ const COLLATED_NAIL_BOX = 2000;   // nails per box (collated framing nailer)
 // (A 2-ply beam fits inside a 6×6; a beam too thick to notch in would bear on a post
 //  cap instead of through-bolts — handled separately, so it never reaches here.)
 // Each bolt is priced à la carte as bolt + nut + 2 washers (one each side).
-let BOLT_HALF_HDG_BASE   = 1.10;   // ½″-13 HDG hex bolt: ≈ $1.10 + $0.36/inch
-let BOLT_HALF_HDG_PER_IN = 0.36;
+const BOLT_HALF_HDG = { 6: 3.77, 8: 4.61, 10: 5.44, 12: 6.27 };   // ½″-13 HDG hex bolt, each, by the lengths it is sold in
 let NUT_HALF_HDG    = 0.34;        // ½″ HDG hex nut
 let WASHER_HALF_HDG = 0.24;        // ½″ HDG flat washer (2 per bolt)
 function thruBoltSpec(postWidthIn = 5.5, beamThickIn = 3) {
   // notch leg + ply-beams are recessed within the post → bolt spans the post's
   // actual width (or the beam itself, on the off chance it stood proud of the post).
   const gripIn = Math.max(postWidthIn, beamThickIn);
-  const lenIn  = Math.ceil((gripIn + 1) * 2) / 2;               // + 1" for nut/washer, up to next ½"
-  const boltEa = BOLT_HALF_HDG_BASE + BOLT_HALF_HDG_PER_IN * lenIn;
+  const sold   = lengthsOf(BOLT_HALF_HDG);
+  const lenIn  = sold.find(L => L >= gripIn + 1 - 1e-6) ?? sold[sold.length - 1];   // + 1" for nut/washer, the next length sold
+  const boltEa = BOLT_HALF_HDG[lenIn];
   return { lenIn, gripIn: +gripIn.toFixed(2), notchIn: +postWidthIn.toFixed(2),
            cutoutIn: +Math.min(beamThickIn, postWidthIn).toFixed(2),   // notch depth (render/info)
            boltEa: +boltEa.toFixed(2), nutEa: NUT_HALF_HDG, washerEa: WASHER_HALF_HDG,
@@ -6643,14 +6622,13 @@ function thruBoltSpec(postWidthIn = 5.5, beamThickIn = 3) {
 // posts per board — to cut waste. Rather than buy every board at ONE length (which
 // strands the leftover cuts on the last board), a DP buys the cheapest MIX of stock
 // lengths: e.g. 3 posts @5.5' → one 12' (2 cuts) + one 8' (1 cut), not two 12's.
-// Flat $/lf, so minimum purchased footage = minimum cost.
 const POST_STOCK_LENGTHS = [8, 10, 12, 16];
 // Generic cut-list optimizer: buy the cheapest MIX of stock-length boards to yield
 // `count` pieces of `lenFt`, cutting several per board. kerf reserves saw waste per
 // piece (use ~0 for trim pieces that may run a saw-kerf short, e.g. treads/risers;
 // the default reserves a full margin for length-critical posts). stockLengths is the
 // board lengths the product is sold in.
-function optimizePosts(count, lenFt, priceLf = POST_PER_LF, kerf = 0.03, stockLengths = POST_STOCK_LENGTHS) {
+function optimizePosts(count, lenFt, prices = BOARD_PRICE['6x6'], kerf = 0.03, stockLengths = POST_STOCK_LENGTHS) {
   if (count <= 0 || lenFt <= 0) return { boards: 0, stock: 0, perBoard: 0, purchasedLf: 0, cost: 0, lines: [] };
   const KERF = kerf;
   // pieces that can be cut from each stock length (incl. saw kerf)
@@ -6658,16 +6636,16 @@ function optimizePosts(count, lenFt, priceLf = POST_PER_LF, kerf = 0.03, stockLe
   if (!yld.length) {                                  // piece longer than the longest stock → 1 board each
     const S = stockLengths[stockLengths.length - 1];
     return { boards: count, stock: S, perBoard: 1, purchasedLf: count * S,
-             cost: +(count * S * priceLf).toFixed(2), lines: [{ stock: S, count, perBoard: 1 }] };
+             cost: +(count * stockBoardPrice(prices, S)).toFixed(2), lines: [{ stock: S, count, perBoard: 1 }] };
   }
-  // dpLf[n] = fewest stock-feet to yield n posts; pickS[n] = the stock chosen last.
-  const dpLf = new Array(count + 1).fill(Infinity);
+  // dp[n] = least money to yield n posts; pickS[n] = the stock chosen last.
+  const dp = new Array(count + 1).fill(Infinity);
   const pickS = new Array(count + 1).fill(-1);
-  dpLf[0] = 0;
+  dp[0] = 0;
   for (let n = 1; n <= count; n++)
     for (const { S, per } of yld) {
-      const lf = dpLf[Math.max(0, n - per)] + S;
-      if (lf < dpLf[n] - 1e-9) { dpLf[n] = lf; pickS[n] = S; }
+      const c = dp[Math.max(0, n - per)] + stockBoardPrice(prices, S);
+      if (c < dp[n] - 1e-9) { dp[n] = c; pickS[n] = S; }
     }
   const byStock = {};
   for (let n = count; n > 0; ) {
@@ -6680,7 +6658,7 @@ function optimizePosts(count, lenFt, priceLf = POST_PER_LF, kerf = 0.03, stockLe
   const boards      = lines.reduce((s, l) => s + l.count, 0);
   const purchasedLf = lines.reduce((s, l) => s + l.count * l.stock, 0);
   const dom = lines.slice().sort((a, b) => b.count - a.count)[0];   // dominant stock for legacy fields
-  return { boards, purchasedLf, cost: +(purchasedLf * priceLf).toFixed(2),
+  return { boards, purchasedLf, cost: +dp[count].toFixed(2),
            lines, stock: dom.stock, perBoard: dom.perBoard };
 }
 // Merge several cut-list buys (e.g. one per stair flight) into a single board tally.
@@ -6697,12 +6675,12 @@ function mergeBuys(buys) {
 // Cut-stock for posts whose lengths VARY (sloped site: each post cut to its own
 // grade). Posts are grouped into length buckets (rounded UP to the inch so near-
 // equal posts share boards), each bucket cut-optimized, then merged into one tally.
-function optimizePostsVar(lengths, priceLf = POST_PER_LF, kerf = 0.03, stockLengths = POST_STOCK_LENGTHS) {
+function optimizePostsVar(lengths, prices = BOARD_PRICE['6x6'], kerf = 0.03, stockLengths = POST_STOCK_LENGTHS) {
   const valid = (lengths || []).filter(L => L > 0);
   if (!valid.length) return { boards: 0, stock: 0, perBoard: 0, purchasedLf: 0, cost: 0, lines: [], lenMin: 0, lenMax: 0 };
   const buckets = {};
   valid.forEach(L => { const b = (Math.ceil(L * 12) / 12).toFixed(3); buckets[b] = (buckets[b] || 0) + 1; });
-  const buys = Object.keys(buckets).map(b => optimizePosts(buckets[b], +b, priceLf, kerf, stockLengths));
+  const buys = Object.keys(buckets).map(b => optimizePosts(buckets[b], +b, prices, kerf, stockLengths));
   const merged = mergeBuys(buys);
   merged.purchasedLf = buys.reduce((s, bn) => s + (bn.purchasedLf || 0), 0);
   merged.lenMin = Math.min(...valid); merged.lenMax = Math.max(...valid);
@@ -7457,7 +7435,7 @@ function computeRimLength(FP = computeFramingPlan()) {
   // The doubled headers of an opening: four boards of one length (two at the house), cut together from the fewest feet of stock.
   const size = document.getElementById('joistSize')?.value || '2x8';
   runs.filter(r => r.header).forEach(run => {
-    const buy = run.alone || run.side === 'bottom' ? optimizePosts(run.alone ? 2 : 4, run.len, FRAMING_PRICE_LF[size] ?? FRAMING_PER_LF, 0.03, STOCK_LENGTHS) : { lines: [] };
+    const buy = run.alone || run.side === 'bottom' ? optimizePosts(run.alone ? 2 : 4, run.len, BOARD_PRICE[size] ?? BOARD_PRICE['2x8'], 0.03, STOCK_LENGTHS) : { lines: [] };
     run.pieces = buy.lines.flatMap(l => new Array(l.count).fill(l.stock)); run.joints = []; run.blocks = [];
   });
   runs.forEach(run => {
@@ -7484,7 +7462,7 @@ function computeRimLength(FP = computeFramingPlan()) {
     const forbidJoint = runGaps.length
       ? (localX => { const ax = run.x0 + localX; return runGaps.some(g => ax > g.from - 0.3 && ax < g.to + 0.3); })   // 3½" past the outer connectors
       : null;
-    const cut = optimizeRun(bks.length >= 2 ? bks : [0, run.len], 0, forbidJoint);
+    const cut = optimizeRun(bks.length >= 2 ? bks : [0, run.len], BOARD_PRICE[document.getElementById('joistSize')?.value || '2x8'], JOIST_SPLICE_PENALTY, forbidJoint);
     run.pieces = cut.pieces;
     run.joints = cut.joints;          // ft from x0 where consecutive rim boards meet
     run.blocks = (run.bays || []).filter(b => run.joints.some(j => Math.abs(j - b.at) < 0.01));   // the bays with a block behind a joint
@@ -7561,74 +7539,81 @@ function calcFraming(spanW, spanH, spacingIn, posts, heightIn, freestanding = fa
   // Complementary board-end joists are extra joist-size lumber (same price/foot).
   const joistMatLf = joistLf + compJoistLf;
   const totalLf   = Math.ceil(rimLf + joistMatLf + beamLf + postLf);
-  // price each member type independently
-  const joistPriceLf = FRAMING_PRICE_LF[joistSize] ?? FRAMING_PER_LF;
-  const beamPriceLf  = FRAMING_PRICE_LF[beamDepth]  ?? FRAMING_PER_LF;
-  const rimPriceLf   = FRAMING_PRICE_LF[rimSize]    ?? FRAMING_PER_LF;
-  const cost = rimLf * rimPriceLf + joistMatLf * joistPriceLf
-             + beamLf * beamPriceLf + postBuy.cost;
   return {
     rimLf: Math.ceil(rimLf), joists,
     joistLf: Math.ceil(joistLf), beamLf: Math.ceil(beamLf), postLf: Math.ceil(postLf),
     compJoists: compJoistCount, compJoistLf: Math.ceil(compJoistLf),
-    postHeightFt, postMatFt, postLenMin, postLenMax, postBuy, totalLf, cost, freestanding,
+    postHeightFt, postMatFt, postLenMin, postLenMax, postBuy, totalLf, freestanding,
     joistSize, beamDepth, beamPlies, rimSize, beamCount
   };
 }
 
 // Railing required by code when deck is ≥ 30" above grade
-// PT railing system: posts every 6 ft + top/bottom rails + balusters every 4"
-let RAILING_POST_LF_PRICE = FRAMING_PER_LF; // 4×4 PT same rate
-let RAILING_RAIL_PRICE    = FRAMING_PER_LF; // 2×4 PT
-let BALUSTER_PRICE        = 0.65;           // 2×2 baluster per lf ~$0.65
 
-// Deck railing systems. MATERIAL cost is decomposed (Home Depot, 2026) because
-// posts & their mounting hardware are PER-POST and material-specific — an aluminum
-// system needs aluminum posts + an aluminum bracket kit; a wood system uses a 4×4
-// + a cheap (often plastic) rail connector. So:
-//   material = purchasedRailLf × railLf  +  postCount × (postEa + postMountEa)
-//   • railLf      = $/lf of rail sections + infill ONLY (no posts)
-//   • postEa      = $ per post (aluminum post / 4×4 PT / vinyl sleeve / Trex sleeve / SS post)
-//   • postMountEa = $ per post mounting bracket/base kit
-// `priceLf` is the resulting all-in $/lf headline (≈ railLf + (postEa+postMountEa)/6).
-// `laborLf` is install hr/lf (labor billed separately). `sectionFt` = Home Depot
-// stock rail lengths for the purchase optimizer (pre-fab 6'/8'; wood lumber 8–16';
-// cable continuous → null).
+// Deck railing systems, bought as whole pieces:
+//   wood      two 2×4 rails between every two posts, cut from whole boards, screwed to the posts (Fig. 34);
+//             36" balusters with a screw at each end, or aluminum ones set in holes in the rails; 4×4 posts
+//   kits      a 36" section (rails + infill) for every gap between two posts, `section` = { feet: $ }
+//   cable     a kit of two rails for every gap, cable off the spool, a fitting at both ends of every cable
+// postEa = $ per post of a manufactured system, postMountEa = $ per bracket kit for it.
+// `laborLf` is install hr/lf (labor billed separately). `sectionFt` = the lengths to choose from.
 const RAILINGS = [
-  { label: 'Pressure-Treated Wood',     railLf: 11,   postEa: 35, postMountEa: 12, priceLf: 19, laborLf: 0.30, infill: '2×2 wood balusters @ 4" OC',   sectionFt: [8, 10, 12, 16] },
-  { label: 'Wood + Aluminum Balusters', railLf: 20,   postEa: 33, postMountEa: 5,  priceLf: 26, laborLf: 0.30, infill: 'aluminum balusters @ 4" OC',   sectionFt: [8, 10, 12, 16] },
-  { label: 'Aluminum',                  railLf: 13.5, postEa: 77, postMountEa: 30, priceLf: 32, laborLf: 0.28, infill: 'aluminum pickets @ 4" OC',     sectionFt: [6, 8] },
-  { label: 'Vinyl',                     railLf: 8,    postEa: 30, postMountEa: 22, priceLf: 18, laborLf: 0.24, infill: 'vinyl balusters @ 4" OC',      sectionFt: [6, 8] },
-  { label: 'Composite (Trex-style)',    railLf: 44,   postEa: 60, postMountEa: 23, priceLf: 58, laborLf: 0.35, infill: 'composite balusters @ 4" OC', sectionFt: [6, 8] },
-  { label: 'Cable (stainless)',         railLf: 5.5,  postEa: 45, postMountEa: 15, priceLf: 16, laborLf: 0.45, infill: 'horizontal SS cable @ 3" OC',  sectionFt: null },
+  { label: 'Pressure-Treated Wood',     laborLf: 0.30, infill: '2×2 wood balusters @ 4" OC',   sectionFt: [8, 10, 12, 16], baluster: 'railing.woodBaluster' },
+  { label: 'Wood + Aluminum Balusters', laborLf: 0.30, infill: 'aluminum balusters @ 4" OC',   sectionFt: [8, 10, 12, 16], baluster: 'railing.alumBaluster' },
+  { label: 'Aluminum',                  section: {}, postEa: 80, postMountEa: 30, laborLf: 0.28, infill: 'aluminum pickets @ 4" OC',     sectionFt: [6, 8] },
+  { label: 'Vinyl',                     section: {}, postEa: 30, postMountEa: 22, laborLf: 0.24, infill: 'vinyl balusters @ 4" OC',      sectionFt: [6, 8] },
+  { label: 'Composite (Trex-style)',    section: {}, postEa: 60, postMountEa: 23, laborLf: 0.35, infill: 'composite balusters @ 4" OC', sectionFt: [6, 8] },
+  { label: 'Cable (stainless)',         section: {}, postEa: 45, postMountEa: 15, laborLf: 0.45, infill: 'horizontal SS cable @ 3" OC',  sectionFt: [6, 8] },
 ];
+const kitRail = rt => !/wood|cable/i.test(rt.label), woodRail = rt => /wood/i.test(rt.label), cableRail = rt => /cable/i.test(rt.label);
 
-// Pick the section length that covers `perimLf` with the least purchased footage
-// (fewest leftover feet), tie-broken toward fewer pieces. `choice` is 'auto' or a
-// specific stock length. Continuous systems (sectionFt null) buy by the foot.
-// A manufactured KIT can't be pieced together from offcuts, so each post-to-post span takes its
-// own section. Returns `secs` = { length: count }.
-const kitRail = rt => !/wood|cable/i.test(rt.label);
-const railSections = (spans, lens) => spans.reduce((o, s) => {
-  const L = lens.find(v => v >= s - 1e-6) ?? lens[lens.length - 1], n = Math.max(1, Math.ceil(s / L - 1e-6));
-  o[L] = (o[L] || 0) + n; return o; }, {});
-const secsLf = secs => Object.entries(secs).reduce((s, [L, n]) => s + L * n, 0);
-function railingSectionPlan(perimLf, railType, choice = 'auto', spans = [perimLf]) {
-  const lens = railType.sectionFt;
-  if (!lens || !lens.length) {                       // cable: continuous, by the foot
-    const lf = Math.ceil(perimLf);
-    return { continuous: true, secs: {}, purchasedLf: lf, wasteLf: 0 };
+// ── What a railing looks like, for the 3D and the count of its parts ──
+const railHighFt = rt => (woodRail(rt) ? 3.5 : 1.5) / 12;              // a 2×4 stands on edge
+// Middle of the deck railing's top and bottom rail above the deck: top at 36", 2¼" open under the bottom one.
+const deckRailAt = rt => ({ top: 3 - railHighFt(rt) / 2, bot: 2.25 / 12 + railHighFt(rt) / 2 });
+// Balusters between two posts, evenly spaced, 4" on center at most.
+const balustersIn = len => Math.max(1, Math.ceil(len / (4 / 12) - 1e-6)) - 1;
+// Heights of the cables between two rails, 3" apart.
+const cableRows = (bot, top) => { const out = []; for (let h = bot + 3 / 12; h < top - 0.02; h += 3 / 12) out.push(h); return out; };
+
+// ── What is bought for it ──
+// Rails for these gaps between posts: whole boards, two rails a gap (wood), or the cheapest section that
+// covers each gap. A section can't be pieced together from offcuts. `choice` = 'auto' or one length.
+// → { secs: { length: count }, cost, lf, eaOf }
+function railPieces(rt, spans, choice = 'auto') {
+  const pool = choice !== 'auto' && rt.sectionFt.includes(+choice) ? [+choice] : rt.sectionFt;
+  if (woodRail(rt)) {
+    const buy = boardsFor(spans.flatMap(s => [s, s]), BOARD_PRICE['2x4'], pool);
+    return { secs: buy.byLen, cost: buy.cost, lf: buy.lf, eaOf: L => stockBoardPrice(BOARD_PRICE['2x4'], L) };
   }
-  const pool = (choice !== 'auto' && lens.includes(+choice)) ? [+choice] : lens;
-  let secs = null;
-  if (kitRail(railType)) secs = railSections(spans, pool);
-  else for (const L of pool) {
-    const n = Math.ceil(perimLf / L - 1e-9), pur = n * L, best = secs && secsLf(secs);
-    if (!secs || pur < best - 1e-9 || (Math.abs(pur - best) < 1e-9 && n < Object.values(secs)[0])) secs = { [L]: n };
-  }
-  const purchasedLf = secsLf(secs);
-  return { continuous: false, secs, purchasedLf, wasteLf: +(purchasedLf - perimLf).toFixed(1) };
+  const secs = {}, eaOf = L => stockBoardPrice(rt.section, L), max = Math.max(...pool);
+  spans.forEach(s => {
+    const fit = pool.filter(L => L >= s - 1e-6), L = fit.length ? fit.reduce((a, b) => eaOf(b) < eaOf(a) - 1e-9 ? b : a) : max;
+    secs[L] = (secs[L] || 0) + Math.max(1, Math.ceil(s / L - 1e-6));
+  });
+  return { secs, cost: +Object.entries(secs).reduce((c, [L, n]) => c + n * eaOf(+L), 0).toFixed(2), lf: Object.entries(secs).reduce((c, [L, n]) => c + L * n, 0), eaOf };
 }
+// Posts: 4×4s cut from whole boards (two 4' posts out of an 8'), or the system's own.
+function railPosts(rt, n) {
+  if (!woodRail(rt)) return { buy: null, cost: +(n * rt.postEa).toFixed(2), mount: +(n * rt.postMountEa).toFixed(2) };
+  const buy = optimizePosts(n, STAIR_NEWEL_FT, BOARD_PRICE['4x4'], 0);
+  return { buy, cost: buy.cost, mount: 0 };
+}
+// Balusters, cable and its fittings, bought together for deck and stairs: need = { bal, cableFt, ends }.
+// lines = [item, how many, unit, $ each, pack purchase]
+const CABLE_SPOOL_FT = 500;
+function railSmallParts(rt, ...needs) {
+  const sum = k => needs.reduce((t, q) => t + (q ? q[k] : 0), 0), lines = [];
+  if (rt.baluster && sum('bal')) lines.push([`Railing balusters (${_priceIndex[rt.baluster].item}${woodRail(rt) && rt.baluster === 'railing.woodBaluster' ? '' : ', cut to fit'})`, sum('bal'), 'pcs', pb(rt.baluster), hwBuy(rt.baluster, sum('bal'))]);
+  if (sum('cableFt')) {
+    const n = Math.ceil(sum('cableFt') / CABLE_SPOOL_FT - 1e-6);
+    lines.push([`Railing cable (⅛″ stainless, ${CABLE_SPOOL_FT}-ft spool, ${Math.ceil(sum('cableFt'))} ft used)`, n, n === 1 ? 'spool' : 'spools', pb('railing.cable.spool'), null]);
+    lines.push(['Railing cable end fittings (one at each end of a cable)', sum('ends'), 'pcs', pb('railing.cable.fitting'), hwBuy('railing.cable.fitting', sum('ends'))]);
+  }
+  return { lines, cost: +lines.reduce((t, [, n, , ea, buy]) => t + (buy ? buy.cost : n * ea), 0).toFixed(2) };
+}
+// Screws in a wood railing (Fig. 34): two at each end of a rail, one at each end of a wood baluster.
+const railScrews = (rt, gaps, bal) => woodRail(rt) ? gaps * 8 + (rt.baluster === 'railing.woodBaluster' ? bal * 2 : 0) : 0;
 
 // Railing install time, per component (man-hours)
 const RAIL_HRS_PER_POST     = 0.40;  // layout, bolt/notch, plumb each 4×4
@@ -7649,23 +7634,16 @@ function calcRailing(layout, rate = 30, railType = RAILINGS[0], lengthChoice = '
   if (!layout.posts.length) return null;
   const postCount = layout.posts.length;                      // posts ≤ 6' apart (Fig. 34)
   const perimLf   = layout.spans.reduce((s, L) => s + L, 0);  // rail actually built — stair openings left out
-  // MATERIAL = rail sections + infill (per PURCHASED lf — whole Home Depot stock
-  // sections) PLUS the posts and their mounting hardware, billed PER POST and
-  // material-specific (aluminum post + bracket kit vs a 4×4 + a cheap plastic
-  // connector). Labor is tracked separately (laborLf).
-  const plan = railingSectionPlan(perimLf, railType, lengthChoice, layout.spans);
-  const railMatCost  = +(plan.purchasedLf * railType.railLf).toFixed(2);
-  const postMatCost  = +(postCount * railType.postEa).toFixed(2);
-  const mountMatCost = +(postCount * railType.postMountEa).toFixed(2);
-  const materialCost = +(railMatCost + postMatCost + mountMatCost).toFixed(2);
+  const rails = railPieces(railType, layout.spans, lengthChoice), posts = railPosts(railType, postCount);
+  const gaps = layout.runs.flatMap(r => Array(r.n).fill((r.to - r.from) / r.n)), at = deckRailAt(railType), rows = cableRail(railType) ? cableRows(at.bot, at.top).length : 0;
+  const need = { bal: cableRail(railType) ? 0 : gaps.reduce((t, L) => t + balustersIn(L), 0), ends: rows * 2 * layout.runs.length,
+    cableFt: rows * layout.runs.reduce((t, r) => t + r.to - r.from + 1, 0) };      // a foot more a cable, to pull it tight
+  const small = railSmallParts(railType, need);
+  const materialCost = +(rails.cost + posts.cost + posts.mount + small.cost).toFixed(2);
   const laborHours   = perimLf * railType.laborLf;            // labor tracks installed length
   const laborCost    = laborHours * rate;
-  return { perimLf: +perimLf.toFixed(1), postCount, type: railType.label, infill: railType.infill,
-           priceLf: railType.priceLf, railLf: railType.railLf, postEa: railType.postEa,
-           postMountEa: railType.postMountEa, railMatCost, postMatCost, mountMatCost,
-           materialCost, laborHours, laborCost, total: materialCost + laborCost,
-           secs: plan.secs, purchasedLf: plan.purchasedLf,
-           wasteLf: plan.wasteLf, continuous: !!plan.continuous };
+  return { perimLf: +perimLf.toFixed(1), postCount, type: railType.label, infill: railType.infill, rails, posts, need, small,
+           screws: railScrews(railType, gaps.length, need.bal), materialCost, laborHours, laborCost, total: materialCost + laborCost };
 }
 
 // Support-post actual section + the form-tube sizes a cast can be poured in.
@@ -7791,7 +7769,7 @@ function footingOptions(codeDims, depthIn, anchorMethod, shape, postLens, types 
     const bags = +(optimizeConcreteBags(+(+(C.cf || 0) + cf).toFixed(2)).cost - optimizeConcreteBags(cf).cost).toFixed(2);
     return { type, shape: C.shape, label: FOOT_LABEL[type] + (['block', 'helical'].includes(type) ? '' : `, ${C.shape}`), fits: roomIn >= beamRoomNeedIn(type) - 0.01, cf: +(C.cf || 0),
              cost: C.cost + buy.cost + bases,
-             all: (buy.cost + spareCount() * Math.max(postL, ...buy.lines.map(l => +l.stock)) * POST_PER_LF) * m.lumber + (C.cost - (C.concreteCost || 0) + bags) * m.concrete + bases * m.hardware
+             all: (buy.cost + spareCount() * stockBoardPrice(BOARD_PRICE['6x6'], Math.max(postL, ...buy.lines.map(l => +l.stock)))) * m.lumber + (C.cost - (C.concreteCost || 0) + bags) * m.concrete + bases * m.hardware
                + (lf == null ? 0 : Math.max(1, Math.ceil((lf + buy.purchasedLf) / m.loadLf)) * m.perLoad) };
   }).sort((a, b) => b.fits - a.fits || (Math.abs(a.all - b.all) > 0.005 ? a.all - b.all : 0));
 }
@@ -7934,7 +7912,8 @@ const CONNECTOR_NAILS_PER_TIE = 10;  // 10d×1½" N10 nails to fully nail a hurr
 const FLASH_TAPE_ROLL_FT   = 50;     // butyl joist/beam flashing-tape roll length
 const FLASH_TAPE_WIDTH_IN  = 1.625;  // 1⅝" tape — a beam top needs ⌈beamWidth/this⌉ passes to cover
 const FLASH_PAINT_SQFT_GAL = 50;     // liquid flashing coverage per gallon (one waterproof-membrane coat)
-let LEDGER_FLASH_LF = 1.75;    // continuous corrosion-resistant ledger flashing, per lf (IRC R507.2.4)
+let LEDGER_FLASH_EA = 9.78;    // continuous corrosion-resistant ledger flashing, one 8-ft piece (IRC R507.2.4)
+const LEDGER_FLASH_FT = 8, LEDGER_FLASH_LAP_FT = 4 / 12;
 const LATERAL_ANCHORS = 2;       // lateral-load hold-downs per attached deck (IRC R507.9.2)
 
 // How a joist is held to the beam it stands on (American Wood Council guide, p. 9, Fig. 6): three 8d threaded
@@ -8002,10 +7981,11 @@ function calcHardware(sqFt, joists, posts, ledgerLf, freestanding = false, beamS
   const lateralEa      = tieOverride ? tieOverride.priceEa : HW.lateralAnchor;
   const lateralLabel   = tieOverride ? tieOverride.label : 'Lateral-load hold-downs (Simpson DTT2Z — IRC R507.9.2)';
   const lateralCost    = lateralAnchors * lateralEa;
-  // Continuous corrosion-resistant ledger flashing (IRC R507.2.4), by the linear
-  // foot of ledger. Attached decks only — keeps water off the house band joist.
+  // Continuous corrosion-resistant ledger flashing (IRC R507.2.4), in whole pieces
+  // lapped 4" at each joint. Attached decks only — keeps water off the house band joist.
   const flashingLf   = freestanding ? 0 : Math.ceil(ledgerLf);
-  const flashingCost = +(flashingLf * LEDGER_FLASH_LF).toFixed(2);
+  const flashingN    = flashingLf ? Math.max(1, Math.ceil((ledgerLf - LEDGER_FLASH_LAP_FT) / (LEDGER_FLASH_FT - LEDGER_FLASH_LAP_FT) - 1e-6)) : 0;
+  const flashingCost = +(flashingN * LEDGER_FLASH_EA).toFixed(2);
   const cost = (HG ? HG.cost : 0) +
                bases * HW.postBase + ledgerBolts * ledgerEa +
                boltCost + capCost + hurricaneTies * HW.hurricaneTie +
@@ -8014,7 +7994,7 @@ function calcHardware(sqFt, joists, posts, ledgerLf, freestanding = false, beamS
            postCaps, postCapNails, capCost, useCaps,
            rimJoistEnds, rimScrews, rimScrewCost,
            hurricaneTies, tieNails, tieNailCost, joistLaps, lapNails, lapNailCost,
-           lateralAnchors, lateralEa, lateralLabel, lateralCost, flashingLf, flashingCost, cost };
+           lateralAnchors, lateralEa, lateralLabel, lateralCost, flashingLf, flashingN, flashingCost, cost };
 }
 
 const BEAM_PLY_SPACING_IN = 16;   // ply-fastener spacing along the beam (Fairfax Fig. 15)
@@ -8034,8 +8014,6 @@ function calcBeamPlyFasteners(beamLfTotal, plies) {
 
 const STAIR_RISE_IN = 7;   // standard step rise
 const STAIR_RUN_IN  = 11;  // standard tread run
-let LUMBER_2x12   = 2.25; // PT 2×12 per lf (stringers + treads)
-let LUMBER_1x8    = 1.10; // 1×8 per lf (risers)
 // Stringer-to-deck connection (one connector per stringer at the top, screwed
 // to the rim joist). Simpson LSCZ adjustable stringer connector, Home Depot 2026.
 let STRINGER_CONNECTOR_EA   = 6.47;   // Simpson LSCZ ZMAX adjustable stringer tie
@@ -8044,7 +8022,7 @@ const ANGLE_SCREWS            = 8;      // the same screws per A34Z framing angl
 let SD_SCREW_EA             = 0.18;   // SD9112 — ~$17.98 / 100 ct
 
 function calcStairs(heightIn, widthIn, includeRisers, riseIn, runIn, composite = false,
-                    treadPriceLf = LUMBER_2x12, treadLabel = '2×12 PT', treadOCin = null, topRiser = true, way = 'rim') {   // topRiser: a riser board on the framing the stringers hang on; way: see stairHold
+                    treadPrices = BOARD_PRICE['2x12'], treadLabel = '2×12 PT', treadOCin = null, topRiser = true, way = 'rim') {   // topRiser: a riser board on the framing the stringers hang on; way: see stairHold
   // The first tread lies one riser below the surface the flight leaves, so it has one tread less than risers.
   const risers        = stairRisers(heightIn, riseIn), treads = risers - 1;
   const runFt         = (treads * runIn) / 12;
@@ -8071,16 +8049,16 @@ function calcStairs(heightIn, widthIn, includeRisers, riseIn, runIn, composite =
   // risers 1×8, each cut to the stair WIDTH. kerf≈0 — trim pieces may run a saw-kerf
   // short, and the stringer length already carries a +6" buffer.
   const widthFt     = widthIn / 12;
-  const stringerBuy = optimizePosts(stringerCount, stringerLen, LUMBER_2x12, 0, STOCK_LENGTHS);
-  const treadBuy    = optimizePosts(treadPieces, widthFt, treadPriceLf, 0, deckStockLengths());   // deck boards, sold in the decking's lengths
-  const riserBuy    = includeRisers ? optimizePosts(riserPieces, widthFt, LUMBER_1x8, 0, STOCK_LENGTHS)
+  const stringerBuy = optimizePosts(stringerCount, stringerLen, BOARD_PRICE['2x12'], 0, STOCK_LENGTHS);
+  const treadBuy    = optimizePosts(treadPieces, widthFt, treadPrices, 0, deckStockLengths());   // deck boards, sold in the decking's lengths
+  const riserBuy    = includeRisers ? optimizePosts(riserPieces, widthFt, BOARD_PRICE['1x8'], 0, STOCK_LENGTHS)
                                     : { boards: 0, lines: [], cost: 0 };
   const materialCost  = stringerBuy.cost + treadBuy.cost + riserBuy.cost + connectorCost;
   const laborHours    = 2.5 + treads * 0.75;           // incl. what the stringers hang on
   return { risers, treads, riseIn, runIn, stringerCount, stringerLf: stringerLen * stringerCount,
            stringerLen, widthFt, stringerBuy, treadPieces, treadBuy, riserBuy,
            maxSpacingIn, connectors, lowHangers, connScrews, connectorCost,
-           treadLf, riserLf, boardsPerTread, treadPriceLf, treadLabel,
+           treadLf, riserLf, boardsPerTread, treadPrices, treadLabel,
            runFt: runFt.toFixed(1), materialCost, laborHours };
 }
 
@@ -8095,7 +8073,6 @@ const STRINGER_FOOT_DEEP_IN = 12; // stringer-bearing footing depth (Fairfax Fig
 const STRINGER_FOOT_RUN_IN  = 14; // bearing-footing run beneath the stringer ends: the whole level seat of a cut 2×12
 const STRINGER_FOOT_UP_FT   = 0.5 / 12;   // its top stands this far above the ground (Fig. 40)
 let WEDGE_ANCHOR_EA    = 2.35;  // 1/2" × 3-3/4" wedge anchor
-let LANDING_MESH_SQFT  = 0.55;  // 6×6 wire mesh, $/sq ft
 // The kicker plate (PT 2×4 the stringers bear on / toe-nail to) is itself anchored DOWN
 // to the concrete stringer footing with 1/4"×2-3/4" Tapcon concrete screws — predrilled
 // and driven through the plate, ~1¼" embedment — spaced along the plate at 16" o.c.
@@ -8115,7 +8092,7 @@ function calcStairLanding(widthIn) {
   const cf        = +(wFt * footRunFt * footDeepFt).toFixed(2);   // continuous bearing footing
   const bags      = Math.ceil(cf / BAG_YIELD_CF);
   const kickerLf  = Math.ceil(wFt);              // PT 2×4 kicker plate the stringers bear on / toe-nail to
-  const kickerBuy = optimizePosts(1, wFt, RAILING_RAIL_PRICE, 0, STOCK_LENGTHS);  // real 2×4 board cut to stair width
+  const kickerBuy = optimizePosts(1, wFt, BOARD_PRICE['2x4'], 0, STOCK_LENGTHS);  // real 2×4 board cut to stair width
   // Concrete screws anchoring the kicker plate down into the footing (16" o.c., min 2).
   const kickerScrews    = kickerScrewCount(wFt);
   const kickerScrewCost = +(kickerScrews * KICKER_SCREW_EA).toFixed(2);
@@ -8203,8 +8180,8 @@ function landingFraming(widthIn, dFt) {
     for (const sz of ['2x6', '2x8', '2x10', '2x12'])
       if (codeMaxBeamSpan(p, +sz.split('x')[1], Math.max(2, dFt / 2)) >= wFt) { bPlies = p; bSize = sz; break outer; }
   return { oc, nJoist: Math.ceil(widthIn / oc) + 1,
-           jSize, jDepthFt: LUMBER_DEPTH_FT[jSize] ?? 7.25 / 12, jPriceLf: FRAMING_PRICE_LF[jSize] ?? FRAMING_PER_LF,
-           bSize, bPlies, bDepthFt: LUMBER_DEPTH_FT[bSize] ?? 7.25 / 12, bPriceLf: FRAMING_PRICE_LF[bSize] ?? FRAMING_PER_LF };
+           jSize, jDepthFt: LUMBER_DEPTH_FT[jSize] ?? 7.25 / 12, jPrices: BOARD_PRICE[jSize] ?? BOARD_PRICE['2x8'],
+           bSize, bPlies, bDepthFt: LUMBER_DEPTH_FT[bSize] ?? 7.25 / 12, bPrices: BOARD_PRICE[bSize] ?? BOARD_PRICE['2x8'] };
 }
 // Table 5 footing under each of the landing's four posts (smallest type is A: 14" round × 6").
 function landingFooting(widthIn, dFt, footDepthIn) {
@@ -8280,35 +8257,35 @@ const landingNoseFt = () => { const { riser, nose } = treadLayout((+document.get
 function landingBoards(dFt, turned) {
   return boardCourse(LANDING_STRINGER_BEAR_FT + treadLayout(1).back, dFt + (turned ? 0 : landingNoseFt()));
 }
-function calcMidLanding(widthIn, land, deckPriceLf, footDepthIn, digAuger, turn = 'straight') {   // land = stairPlan().land
+function calcMidLanding(widthIn, land, deckPrices, footDepthIn, digAuger, turn = 'straight') {   // land = stairPlan().land
   const wFt = widthIn / 12, dFt = landingDepthFt(widthIn, turn);
   const LF  = landingFraming(widthIn, dFt);
   // Frame like the deck itself: TWO BEAMS across the stair width (one at each end
   // of travel, bearing on the post pairs) + JOISTS spanning the travel depth
   // between them at the deck's OC (both edge joists counted) + 2 RIM joists.
   const nJoist   = LF.nJoist;
-  const beamBuy  = optimizePosts(2 * LF.bPlies, wFt, LF.bPriceLf, 0, STOCK_LENGTHS);   // 2 beams × plies
-  const joistBuy = optimizePosts(nJoist, dFt, LF.jPriceLf, 0, STOCK_LENGTHS);
-  const rimBuy   = optimizePosts(turn === 'straight' ? 1 : 2, wFt, LF.jPriceLf, 0, STOCK_LENGTHS);   // rims cap the joist ends; the board the lower flight hangs on is stairTopBill's
+  const beamBuy  = optimizePosts(2 * LF.bPlies, wFt, LF.bPrices, 0, STOCK_LENGTHS);   // 2 beams × plies
+  const joistBuy = optimizePosts(nJoist, dFt, LF.jPrices, 0, STOCK_LENGTHS);
+  const rimBuy   = optimizePosts(turn === 'straight' ? 1 : 2, wFt, LF.jPrices, 0, STOCK_LENGTHS);   // rims cap the joist ends; the board the lower flight hangs on is stairTopBill's
   const JW = joistJoint(), ties = JW.way === 'tie' ? nJoist * 2 : 0, toeNails = JW.way === 'toe' ? nJoist * 2 * TOE_NAILS : 0;   // each joist on both beams, held like the deck's
   // 4 support posts, notched for the beam and running to its top (a 3-ply beam sits on top
   // instead), on a metal base like the deck's own.
   const { postHt, braces } = land;
   const postLen  = postHt + (LF.bPlies === 2 ? LF.bDepthFt : 0) - POST_FOOT_FT;
-  const postBuy  = optimizePosts(4, postLen, POST_PER_LF, 0.03, POST_STOCK_LENGTHS);
+  const postBuy  = optimizePosts(4, postLen, BOARD_PRICE['6x6'], 0.03, POST_STOCK_LENGTHS);
   // Footings: Table 5 spread base + stem, like the deck's own (a landing is a free-standing deck, p. 23).
   const FT = landingFooting(widthIn, dFt, footDepthIn);
   const concreteCf = +FT.cf, tubeSticks = FT.tubes, tubeCost = +FT.tubeCost.toFixed(2);
   const baseCost   = +(4 * HW.postBase).toFixed(2);                 // post bases (hardware)
   const bolts      = LF.bPlies === 2 ? 8 : 0, boltCost = +(bolts * thruBoltSpec(5.5, 3).ea).toFixed(2);   // 2 per notched post
-  // Decking: the SAME 5/4 boards, by the linear foot, one stair width each — none on the
+  // Decking: the SAME 5/4 boards, whole ones cut to one stair width each — none on the
   // stringer-bearing strip, where the upper flight's feet + kicker sit on bare framing.
-  const deckLf   = Math.ceil(landingBoards(dFt, turn !== 'straight').length * (wFt + (turn !== 'straight' ? landingNoseFt() : 0)));
-  const deckCost = +(deckLf * deckPriceLf).toFixed(2);
+  const deckBuy  = optimizePosts(landingBoards(dFt, turn !== 'straight').length, wFt + (turn !== 'straight' ? landingNoseFt() : 0), deckPrices, 0, deckStockLengths());
+  const deckCost = deckBuy.cost;
   // Kicker plate ON the platform: a PT 2×4 the upper stringers' notched seats rest on
   // and toe-nail to, screwed down to the platform framing (3" structural screws —
   // pooled with the blocking-screw pack by the caller).
-  const kickerBuy    = optimizePosts(1, wFt, RAILING_RAIL_PRICE, 0, STOCK_LENGTHS);
+  const kickerBuy    = optimizePosts(1, wFt, BOARD_PRICE['2x4'], 0, STOCK_LENGTHS);
   const kickerScrews = kickerScrewCount(wFt);
   // (The guard round the landing belongs to the stair guard — see stairPlan.)
   const lumberCost = +(beamBuy.cost + joistBuy.cost + rimBuy.cost + postBuy.cost + kickerBuy.cost).toFixed(2);
@@ -8320,7 +8297,7 @@ function calcMidLanding(widthIn, land, deckPriceLf, footDepthIn, digAuger, turn 
   return { wFt, dFt, nJoist, beamBuy, joistBuy, rimBuy, ties, toeNails, postLen: +postLen.toFixed(1), postBuy,
            jSize: LF.jSize, bSize: LF.bSize, bPlies: LF.bPlies, oc: LF.oc,
            kickerBuy, kickerScrews, footing: FT, bolts, boltCost, braces,
-           concreteCf, tubeSticks, tubeCost, baseCost, deckLf, deckCost, lumberCost, laborHours };
+           concreteCf, tubeSticks, tubeCost, baseCost, deckBuy, deckCost, lumberCost, laborHours };
 }
 
 // ─── Stair rails, handrails and stringer supports ───────────────────
@@ -8478,6 +8455,15 @@ function stairPlan(riseIn, widthIn, side = 'back', noRail = {}, railType = RAILI
     o.clearFt = o.spanFt / (k + 1);
     return o;
   });
+  // Every guard section's rails (middle, above the nosings or the landing), balusters and cables. c0, c1 = a cable
+  // ends there: sections in one line share their cables.
+  const railH = railHighFt(railType), halfUp = woodRail(railType) ? railH / 2 / cosA : railH / 2;
+  [...sides.map(q => q.secs), ...(low ? low.sides.map(q => q.secs) : []), ...(rim ? [rim.secs] : [])].forEach(list => list.forEach((q, i) => {
+    const joins = (a, b) => a && b && !!a.flat === !!b.flat && (a.fl || 0) === (b.fl || 0) && Math.abs(a.b - b.a) < 1e-6;
+    q.top = q.flat ? 3 - railH / 2 : segs[q.fl].guardUp - halfUp; q.bot = q.flat ? 1.5 / 12 + railH / 2 : railClear + halfUp;
+    q.bal = cableRail(railType) ? 0 : balustersIn(q.b - q.a); q.rows = cableRail(railType) ? cableRows(q.bot, q.top) : [];
+    q.c0 = !joins(list[i - 1], q); q.c1 = !joins(q, list[i + 1]);
+  }));
   // The landing's posts, ground to beam at the pair further out (the taller one), and their braces.
   const land = sp ? (() => {
     const LF = landingFraming(widthIn, landD), under = topFt - sp.U * rise - treadH - LF.jDepthFt - LF.bDepthFt;
@@ -8572,7 +8558,7 @@ function stairFaceBoards(faces, stairs, joistSize) {
   return faces.map(f => {
     const here = stairs.filter(s => s.sign === f.sign && Math.abs(s.edge - f.edge) < 1e-6 && s.c > f.a && s.c < f.b);
     const len = f.b - f.a, bks = Array.from({ length: Math.ceil(len - 1e-6) }, (_, i) => i).concat(+len.toFixed(4));
-    const joints = len <= STOCK_LENGTHS[STOCK_LENGTHS.length - 1] + 1e-6 ? [] : optimizeRun(bks, 0, x => here.some(s => Math.abs(f.a + x - s.c) < s.wFt / 2 + 0.3)).joints.map(j => f.a + j);
+    const joints = len <= STOCK_LENGTHS[STOCK_LENGTHS.length - 1] + 1e-6 ? [] : optimizeRun(bks, BOARD_PRICE[joistSize] ?? BOARD_PRICE['2x8'], JOIST_SPLICE_PENALTY, x => here.some(s => Math.abs(f.a + x - s.c) < s.wFt / 2 + 0.3)).joints.map(j => f.a + j);
     return { ...f, joints, screws: faceScrews(f.a, f.b, here.flatMap(s => stringersAt(s.wFt).map(u => s.c + u)), joints, LUMBER_DEPTH_FT[joistSize]) };
   });
 }
@@ -8644,7 +8630,7 @@ function stairTopBill(hang, FP, joistSize, JB, RIM) {
     });
   });
   out.nAngles += out.angles.length; out.boltCost = +out.boltCost.toFixed(2);
-  out.buys = Object.entries(cuts).filter(([, l]) => l.length).map(([size, l]) => ({ size, ...cheapestBoards(l, FRAMING_PRICE_LF[size]) }));
+  out.buys = Object.entries(cuts).filter(([, l]) => l.length).map(([size, l]) => ({ size, ...boardsFor(l, BOARD_PRICE[size]) }));
   out.uses = out.buys.flatMap(b => lumberUses(b.size, b));
   out.cost = +out.buys.reduce((s, b) => s + b.cost, 0).toFixed(2);
   return out;
@@ -8654,28 +8640,22 @@ const angleEa = () => HW.framingAngle + ANGLE_SCREWS * SD_SCREW_EA;
 const stringerCountFor = widthIn => Math.ceil(widthIn / ((SPECIES[+document.getElementById('species')?.value] ?? SPECIES[0]).treadOC ?? 12) - 1e-9) + 1;
 // Guard totals over every stair (null when none needs one). Posts, sections and hardware are the
 // ones stairPlan lays out — the same list the 3D draws.
-function calcStairGuard(plans, rate = 30, railType = RAILINGS[0]) {
-  const posts = plans.reduce((n, p) => n + p.posts, 0), spans = plans.flatMap(p => p.secs.map(s => s.len));
+// `deck` = the deck railing's need of small parts: the stairs pay for what buying both together costs more.
+function calcStairGuard(plans, rate = 30, railType = RAILINGS[0], deck = null) {
+  const posts = plans.reduce((n, p) => n + p.posts, 0), secs = plans.flatMap(p => p.secs), spans = secs.map(s => s.len);
   if (!posts) return null;
-  const guardLf = spans.reduce((s, L) => s + L, 0), lens = railType.sectionFt;
-  // Post material follows the railing TYPE: a WOOD system's newels are 4×4 PT cut from
-  // optimized longer stock; manufactured systems use their per-post units. Mount hardware
-  // (postMountEa) is per newel either way; rail + infill is per lf (railLf).
-  const woodPost  = /wood/i.test(railType.label);
-  const postBuy   = woodPost ? optimizePosts(posts, STAIR_NEWEL_FT, RAILING_POST_LF_PRICE) : null;
-  const postMatCost = woodPost ? postBuy.cost : posts * railType.postEa;
-  // Rail + infill: the smallest stock section that covers each span, or by the foot (cable).
-  const secs = lens ? railSections(spans, lens) : {};
-  const railPurchLf = lens ? secsLf(secs) : Math.ceil(guardLf);
-  const materialCost = +(railPurchLf * railType.railLf + postMatCost + posts * railType.postMountEa).toFixed(2);
+  const guardLf = spans.reduce((s, L) => s + L, 0);
+  const rails = railPieces(railType, spans), postBuys = railPosts(railType, posts);
+  const need = { bal: secs.reduce((t, q) => t + q.bal, 0), ends: secs.reduce((t, q) => t + q.rows.length * ((q.c0 ? 1 : 0) + (q.c1 ? 1 : 0)), 0) };
+  need.cableFt = secs.reduce((t, q) => t + q.rows.length * q.len, 0) + need.ends / 2;
+  const small = railSmallParts(railType, deck, need), materialCost = +(rails.cost + postBuys.cost + postBuys.mount + small.cost - (deck ? railSmallParts(railType, deck).cost : 0)).toFixed(2);
   const laborHours   = guardLf * railType.laborLf;
   return { guardLf: +guardLf.toFixed(1), posts, angleDeg: plans[0].angleDeg,
            runs: plans.reduce((n, p) => n + p.sides.length + (p.low ? 2 : 0), 0),
            upIn: plans.flatMap(p => p.guard ? p.segs.map(s => (s.guardUp - p.rise / p.run * landingNoseFt()) * 12) : []),
            houseSide: plans.some(p => p.guard && p.sides.length < 2),
-           woodPost, postBuy, postLenFt: STAIR_NEWEL_FT, postEa: railType.postEa, postMountEa: railType.postMountEa,
-           secs, railPurchLf, continuous: !lens,
-           type: railType.label, priceLf: railType.priceLf, railLf: railType.railLf, materialCost,
+           rails, postBuys, postLenFt: STAIR_NEWEL_FT, small, screws: railScrews(railType, secs.length, need.bal),
+           type: railType.label, materialCost,
            laborHours, laborCost: laborHours * rate };
 }
 
@@ -8690,7 +8670,7 @@ function calcStairHandrail(plans, rate = 30, railType = RAILINGS[0]) {
   const sum = f => runs.reduce((n, h) => n + f(h), 0), wood = H === HANDRAIL_WOOD;
   const posts = sum(h => h.free ? h.on.length : 0), brackets = sum(h => h.brackets.length), pieces = sum(h => h.pieces);
   const returns = runs.length * 2, railLf = sum(h => h.len + 1);
-  const postBuy = optimizePosts(posts, STAIR_NEWEL_FT, RAILING_POST_LF_PRICE);
+  const postBuy = optimizePosts(posts, STAIR_NEWEL_FT, BOARD_PRICE['4x4'], 0);
   const lines = [
     [`Stair handrail — ${H.label}, ${H.sec}′ length${wood ? ' (ends mitred back into the posts)' : ''}`, pieces, H.ea],
     ...(wood ? [] : [['Stair handrail — return into the post', returns, H.returnEa],
@@ -8711,7 +8691,7 @@ function calcStringerSupports(plans, digAuger) {
   const list = plans.flatMap(p => p.segs.flatMap(s => s.supports.map(q => ({ ...q, wFt: p.wFt }))));
   if (!list.length) return null;
   const posts   = list.reduce((n, q) => n + q.nPosts, 0);
-  const beamBuy = mergeBuys(list.map(q => optimizePosts(2, q.wFt, FRAMING_PRICE_LF['2x8'], 0, STOCK_LENGTHS)));
+  const beamBuy = mergeBuys(list.map(q => optimizePosts(2, q.wFt, BOARD_PRICE['2x8'], 0, STOCK_LENGTHS)));
   const postBuy = optimizePostsVar(list.flatMap(q => Array(q.nPosts).fill(q.postLen + beamPocketFt - POST_FOOT_FT)));
   const treadOC = (SPECIES[+document.getElementById('species').value] ?? SPECIES[0]).treadOC ?? 12;
   // each stringer is held to its beam like a joist (Fig. 40 toe-nails it with three 8d as well)
@@ -8744,7 +8724,7 @@ const GRAVEL_SPREAD_HRS_PER_CY = 1.0;    // wheelbarrow + rake by hand
 function calcGravel(sqFt) {
   const cf    = sqFt * (GRAVEL_DEPTH_IN / 12);
   const cy    = cf / 27;
-  const tons  = cy * GRAVEL_TON_PER_CY;
+  const tons  = Math.ceil(cy * GRAVEL_TON_PER_CY * 10 - 1e-6) / 10;   // ordered by the tenth of a ton
   const loads = Math.max(1, Math.ceil(tons / GRAVEL_TON_PER_LOAD));
   const materialCost = tons * GRAVEL_PRICE_TON;
   const deliveryCost = loads * GRAVEL_DELIVERY_PER_LOAD;
@@ -9479,7 +9459,6 @@ function render() {
   const BPF = calcBeamPlyFasteners(FPLAN.lines.reduce((s, l) => s + l.x1 - l.x0, 0), beamPlies);
 
   // Piece counts for BOM display (pieces rather than lf)
-  const rimPriceLf  = FRAMING_PRICE_LF[rimSize] ?? FRAMING_PER_LF;
   // Rim (band) joists follow the TRUE joist-end edge — the SAME contiguous runs the
   // F.rimLf subline and the 3D band joist use (RIM.runs; whole no-rail rows omitted), NOT
   // the bounding box. Each run is cut-optimized into the cheapest mix of REAL stock boards
@@ -9490,7 +9469,7 @@ function render() {
   // F.rimLf, and the cost all come from one place.
   const RIMB = rimBill(RIM, rimSize), rimMatCost = RIMB.cost;
   const rimWPcs  = Object.values(RIMB.byLen).reduce((p, n) => p + n, 0);
-  const postBuy     = F.postBuy ?? { boards: posts, stock: cheapestStockFor(F.postMatFt + 0.33) ?? 10, perBoard: 1 };
+  const postBuy     = F.postBuy ?? { boards: posts, stock: cheapestStockFor(F.postMatFt + 0.33, BOARD_PRICE['6x6']) ?? 10, perBoard: 1 };
   // Framing-lumber material cost from the ACTUAL purchased boards (the cut-optimized
   // Lumber Purchase List + rim + posts) — what the BOM lists — NOT the idealized
   // member linear-feet F.cost, which ignores the stock-length cut waste you pay for.
@@ -9549,18 +9528,18 @@ function render() {
   stairWidthsIn.forEach((w, i) => {
     const sp = stairSplit[i];
     const mk = (riseIn, topRiser, way = stairHold(PLANS[i].hang[0], joistSize).way) => calcStairs(riseIn, w, stairRis, stairRise, stairRun,
-                 isComposite, species.price, `5/4×6 ${species.label}`, species.treadOC, topRiser, way);
+                 isComposite, species.prices, `5/4×6 ${species.label}`, species.treadOC, topRiser, way);
     if (!sp) { STs.push(mk(flightRiseIn(i), PLANS[i].segs[0].board)); return; }
     STs.push(mk(sp.U * stairRise, PLANS[i].segs[0].board));              // upper flight: deck → landing
     STs.push(mk(sp.L * stairRise, undefined, 'rim'));                       // lower flight: landing → grade
-    MIDLs.push(calcMidLanding(w, PLANS[i].land, species.price, fDepth, _digAuger, stairTurn));
+    MIDLs.push(calcMidLanding(w, PLANS[i].land, species.prices, fDepth, _digAuger, stairTurn));
   });
   // Landing totals (all clusters). Kept OUT of ST so the per-flight stair sums stay pure.
   const MIDL = MIDLs.length ? {
     count:      MIDLs.length,
     lumberCost: +MIDLs.reduce((s, m) => s + m.lumberCost, 0).toFixed(2),
     deckCost:   +MIDLs.reduce((s, m) => s + m.deckCost, 0).toFixed(2),
-    deckLf:      MIDLs.reduce((s, m) => s + m.deckLf, 0),
+    deckBuy:     mergeBuys(MIDLs.map(m => m.deckBuy)),
     concreteCf: +MIDLs.reduce((s, m) => s + m.concreteCf, 0).toFixed(2),
     tubeSticks:  MIDLs.reduce((s, m) => s + m.tubeSticks, 0),
     tubeCost:   +MIDLs.reduce((s, m) => s + m.tubeCost, 0).toFixed(2),
@@ -9587,7 +9566,7 @@ function render() {
   } : null;
   const ST = STs.length ? {
     risers: STs[0].risers, treads: STs[0].treads, riseIn: STs[0].riseIn, runIn: STs[0].runIn, runFt: STs[0].runFt,
-    treadLabel: STs[0].treadLabel, treadPriceLf: STs[0].treadPriceLf, maxSpacingIn: STs[0].maxSpacingIn,
+    treadLabel: STs[0].treadLabel, treadPrices: STs[0].treadPrices, maxSpacingIn: STs[0].maxSpacingIn,
     stringerCount: STs.reduce((s, t) => s + t.stringerCount, 0),
     stringerLf:    STs.reduce((s, t) => s + t.stringerLf, 0),
     connectors:    STs.reduce((s, t) => s + t.connectors, 0),
@@ -9604,8 +9583,8 @@ function render() {
     laborHours:    STs.reduce((s, t) => s + t.laborHours, 0),
   } : null;
   if (MIDL) {
-    MIDL.braceBuy  = boardsFor(MIDL.braces.map(b => b.len));
-    MIDL.braceCost = +Object.entries(MIDL.braceBuy.byLen).reduce((s, [L, n]) => s + n * stockBoardPrice(FRAMING_PRICE_LF['2x6'], +L), 0).toFixed(2);
+    MIDL.braceBuy  = boardsFor(MIDL.braces.map(b => b.len), BOARD_PRICE['2x6']);
+    MIDL.braceCost = MIDL.braceBuy.cost;
     MIDL.lumberCost  = +(MIDL.lumberCost + MIDL.braceCost).toFixed(2);
   }
   const SUPP = calcStringerSupports(PLANS, document.getElementById('digMethod')?.value === 'auger');            // under stringers that would span over 6'-9"
@@ -9646,13 +9625,15 @@ function render() {
   window._braceWay = BRACEJ.way;                                   // the 3D draws that kind
   const stairTies = (MIDL ? MIDL.ties : 0) + (SUPP ? SUPP.ties : 0);      // landing joists + stringers on mid supports
   const stairToes = (MIDL ? MIDL.toeNails : 0) + (SUPP ? SUPP.toeNails : 0), lowNails = (ST ? ST.lowHangers : 0) * LOW_HANGER_NAILS;
+  const SG = calcStairGuard(PLANS, rate, railType, R && R.need);
+  const railScrewN = (R ? R.screws : 0) + (SG ? SG.screws : 0);             // #10 × 3" screws in a wood railing
   const stairHw = { sdScrew: ST ? ST.connScrews : 0, ties: stairTies, toeNail: stairToes, connNail: stairTies * CONNECTOR_NAILS_PER_TIE + lowNails,
-    blockScrew: newelN * 4 + (MIDL ? MIDL.kickerScrews : 0) };                     // the stairs' share of what the framing's connectors are bought with
+    blockScrew: newelN * 4 + (MIDL ? MIDL.kickerScrews : 0) + railScrewN };                     // the stairs' share of what the framing's connectors are bought with
   const stairParts = window._stairParts = { cf: concreteCfStair, hw: stairHw, braceFast: landBraceFast, hang: ST ? PLANS.flatMap(p => p.hang) : [], newels: { n: newelN, bayFt: ST ? Math.max(0.6, ((MIDL ? Math.max(ST.maxSpacingIn || 12, MIDL.oc) : ST.maxSpacingIn || 12) - 1.5) / 12) : 0 }, uses: [
-    ...(ST ? [...lumberUses('2x12', ST.stringerBuy, L => L * LUMBER_2x12), ...lumberUses('1x8', ST.riserBuy, L => L * LUMBER_1x8)] : []),
-    ...(MIDL ? [...lumberUses(MIDL.jSize, MIDL.joistBuy, L => L * FRAMING_PRICE_LF[MIDL.jSize]), ...lumberUses(MIDL.jSize, MIDL.rimBuy, L => L * FRAMING_PRICE_LF[MIDL.jSize]),
-      ...lumberUses(MIDL.bSize, MIDL.beamBuy, L => L * FRAMING_PRICE_LF[MIDL.bSize]), ...lumberUses('6x6', MIDL.postBuy, L => L * POST_PER_LF), ...lumberUses('2x6', MIDL.braceBuy)] : []),
-    ...(SUPP ? [...lumberUses('2x8', SUPP.beamBuy, L => L * FRAMING_PRICE_LF['2x8']), ...lumberUses('6x6', SUPP.postBuy, L => L * POST_PER_LF)] : [])] };
+    ...(ST ? [...lumberUses('2x12', ST.stringerBuy), ...lumberUses('1x8', ST.riserBuy)] : []),
+    ...(MIDL ? [...lumberUses(MIDL.jSize, MIDL.joistBuy), ...lumberUses(MIDL.jSize, MIDL.rimBuy),
+      ...lumberUses(MIDL.bSize, MIDL.beamBuy), ...lumberUses('6x6', MIDL.postBuy), ...lumberUses('2x6', MIDL.braceBuy)] : []),
+    ...(SUPP ? [...lumberUses('2x8', SUPP.beamBuy), ...lumberUses('6x6', SUPP.postBuy)] : [])] };
   // Now the whole job is known: if another footing is the cheapest after all, start over with that one.
   _footExtra = footExtras(F, LUMBER[0], LUMBER[2].purchasedLf, [...frameUses(joistSize, beamDepth, LUMBER[0], LUMBER[1], RIMB, null, LATERAL, hiddenBraceBuy), ...stairParts.uses, ...HEAD.uses], concreteCfStair);
   const footNow = footingPick(_fpPosts, joistSize, _footExtra);
@@ -9661,7 +9642,12 @@ function render() {
   // Framing optimizer — fewest footings AND cheapest cost, with the full
   // CALCULATED SELECTIONS each option resolves to (joists, beams, posts, footings).
   // Only a suggestion, and most of the run time, so a price-only pass leaves it out.
-  const optCfg = _quoteOnly ? null : findOptimalFramingConfigs(LUMBER[2].purchasedLf);
+  const optCfg = _quoteOnly ? null : _framed || findOptimalFramingConfigs(LUMBER[2].purchasedLf);
+  const autoFrame = document.getElementById('framingSizes')?.value !== 'manual', pick = optCfg?.cheapest, now = optCfg?.current;
+  if (autoFrame && pick && !_framed && !(now && ['js', 'bd', 'bp', 'bx'].every(k => now[k] === pick[k]))) {
+    setFraming(pick); _framed = { ...optCfg, current: pick };
+    try { return render(); } finally { _framed = null; }
+  }
   const minFootHtml = (() => {
     if (!optCfg) return '';
     if (!optCfg.cheapest) return `<div style="font-size:11px;color:var(--muted);margin:6px 0 2px">No joist and beam size passes every check on this deck. The rows marked ! under Code Compliance say why.</div>`;
@@ -9676,9 +9662,9 @@ function render() {
     const card = (title, c, color) => `<div style="background:var(--bg2,var(--surface-2));border-radius:6px;padding:7px 11px;margin:5px 0;font-size:11.5px;line-height:1.45">`
       + `<b style="color:${color}">${title}:</b> <b>${c.label}</b>`
       + (same(c) ? ` <span style="color:var(--green,#22c55e)">— selected ✓</span>`
-                 : ` <button class="tbtn" style="margin-left:6px;padding:2px 9px;vertical-align:middle" onclick="applyMinFootings('${c.js}','${c.bd}','${c.bp}','${c.bx}')">Apply</button>`)
+                 : ` <button class="tbtn" style="margin-left:6px;padding:2px 9px;vertical-align:middle" onclick="applyMinFootings('${c.js}','${c.bd}','${c.bp}','${c.bx}'${c === ch ? `,'auto'` : ''})">Apply</button>`)
       + spec(c) + '</div>';
-    let html = `<div style="font-size:11px;color:var(--muted);margin:6px 0 2px">Framing options that meet code</div>`;
+    let html = `<div style="font-size:11px;color:var(--muted);margin:6px 0 2px">${autoFrame ? 'Framing sizes on Auto: the cheapest that meets code is used' : 'Framing options that meet code (your own sizes are used)'}</div>`;
     html += card('Cheapest', ch, '#22c55e');
     if (mf && !alike(mf, ch))
       html += card('Fewest footings', mf, '#7dd3fc');
@@ -9696,7 +9682,8 @@ function render() {
   const stainIdx     = +document.getElementById('stainType').value || 0;
   const stain        = STAINS[stainIdx] ?? STAINS[0];
   const staining     = stainIdx > 0 && !isComposite;
-  const stainMatCost = staining ? sqFt * stain.priceSqft : 0;
+  const stainGal     = staining ? Math.ceil(sqFt / stain.sqftGal - 1e-6) : 0, stainBuy = staining ? cheapestPackBuy(hwPacks(stain.id), stainGal) : null;
+  const stainMatCost = staining ? stainBuy.cost : 0;
   const stainHrs     = staining ? sqFt * stain.hrsSqft   : 0;
   document.getElementById('stainType').disabled = isComposite;   // composite: no finish
   // Crosscutting time: joist + beam boards trimmed from purchased stock to size.
@@ -9724,7 +9711,6 @@ function render() {
           : '')
     : '';
   // Stair guard and handrail: totals over the flights as laid out by stairPlan (what the 3D draws).
-  const SG = calcStairGuard(PLANS, rate, railType);
   const HR = calcStairHandrail(PLANS, rate, railType);
   // Hold-down + bolts for every wood guard post, deck and stair
   const woodGuard = /wood/i.test(railType.label);
@@ -9820,6 +9806,7 @@ function render() {
                     + stairTies * (HW.hurricaneTie + CONNECTOR_NAILS_PER_TIE * pb('hw.connectorNail'))   // landing + mid-support ties, nails loose base
                     + stairToes * HW.toeNail                        // toe-nails at the landing and the stringers' supports (the deck's are in H.cost)
                     + (H ? H.rimScrews * BLOCK_SCREW_EA : 0)        // rim-to-joist end screws loose base
+                    + railScrewN * BLOCK_SCREW_EA                   // wood railing screws loose base
                     + (LAND ? LAND.kickerScrewCost : 0)             // concrete screws anchoring the kicker plates
                     + (MIDL ? MIDL.baseCost : 0)                    // landing support-post bases
                     + braceFastN * BRACEJ.ea + LATERAL.braceBoltCost + hiddenBraceScrewCost   // brace nails or screws, loose base, and bolts (tie hardware is in H.cost)
@@ -9899,20 +9886,16 @@ function render() {
       if (it.spare) addBom(`Deck boards, spare (damage / miscuts) — ${it.sizeLabel} × ${it.spare.stock}&prime;`, it.spare.n, 'pcs', it.priceOf(it.spare.stock));
       return;
     }
-    const priceLf = it.purchasedLf > 0 ? it.cost / it.purchasedLf : 0;
     const wasteNote = (it.label === 'Joists' || it.label === 'Beams')
       ? ` <span style="color:var(--muted)">· waste ${it.wastePct.toFixed(1)}%</span>` : '';
     Object.keys(it.byLen).map(Number).sort((a, b) => b - a).forEach(len => {
-      // Joists carry per-stock-length pricing (long boards cost more per foot);
-      // other categories stay on the category-average $/lf.
-      const unitPrice = it.priceOf ? it.priceOf(len) : len * priceLf;
-      addBom(`${it.label} — ${it.sizeLabel} × ${len}&prime;${wasteNote}`, it.byLen[len], 'pcs', unitPrice);
+      addBom(`${it.label} — ${it.sizeLabel} × ${len}&prime;${wasteNote}`, it.byLen[len], 'pcs', it.priceOf(len));
     });
   });
   // Rim joists cap the joist ends only (perpendicular side) — 2 × spanW, cut-optimized
   // into real stock lengths (one BOM line per length, like the field joists).
   Object.keys(RIMB.byLen).map(Number).sort((p, q) => q - p).forEach(len =>
-    addBom(`Rim joists (${rimSize}, joist ends) — ${len}&prime; stock`, RIMB.byLen[len], 'pcs', stockBoardPrice(FRAMING_PRICE_LF[rimSize] ?? FRAMING_PER_LF, len)));
+    addBom(`Rim joists (${rimSize}, joist ends) — ${len}&prime; stock`, RIMB.byLen[len], 'pcs', stockBoardPrice(BOARD_PRICE[rimSize] ?? BOARD_PRICE['2x8'], len)));
   const postSz   = '6×6';   // beam-bearing support posts are always 6×6 (notched for the beam)
   // Post-length label. For the buried-post-on-pad footing, break the post into the two
   // distances that matter: how far it is BURIED (grade → pad bearing) and how much
@@ -9930,7 +9913,7 @@ function render() {
   // One BOM line per stock length in the optimized cut mix (e.g. some 12' + some 8').
   (postBuy.lines || [{ stock: postBuy.stock, count: postBuy.boards, perBoard: postBuy.perBoard }]).forEach(l =>
     addBom(`Support posts (${postSz} PT — ${postSpanLabel}) — ${l.stock}&prime; stock${l.perBoard > 1 ? `, ${l.perBoard} cut/board` : ''}`,
-           l.count, 'pcs', l.stock * POST_PER_LF));
+           l.count, 'pcs', stockBoardPrice(BOARD_PRICE['6x6'], l.stock)));
   // Footings
   // Concrete: ONE optimized purchase pooled across all footings (deck + stairs),
   // cheapest mix of ≥3000-psi bags — replaces the old per-group 80 lb-bag lines.
@@ -9997,9 +9980,9 @@ function render() {
   if (ledgerLok && lokN > ledgerLok) addBom('LedgerLOK ¼&Prime; × 3⅝&Prime; structural screws — combined purchase (ledger + knee braces)', lokN, 'pcs', pb('hw.braceScrew'), HWPACK.lok);
   // Hidden-fastener diagonal underside bracing (2×6 @ 45–60°).
   if (hiddenBraceLf) {
-    Object.entries(hiddenBraceBuy.byLen).forEach(([L, n]) => addBom(`Hidden-fastener underside bracing (2×6 PT @ 45–60°) — ${L}&prime;`, n, 'pcs', stockBoardPrice(FRAMING_PRICE_LF['2x6'], +L)));
+    Object.entries(hiddenBraceBuy.byLen).forEach(([L, n]) => addBom(`Hidden-fastener underside bracing (2×6 PT @ 45–60°) — ${L}&prime;`, n, 'pcs', stockBoardPrice(BOARD_PRICE['2x6'], +L)));
   }
-  if (H.flashingLf)     addBom('Ledger flashing (continuous, corrosion-resistant — IRC R507.2.4)', H.flashingLf, 'lf', LEDGER_FLASH_LF);
+  if (H.flashingLf)     addBom(`Ledger flashing (galvanized, ${LEDGER_FLASH_FT}′ pieces lapped 4&Prime; — IRC R507.2.4)`, H.flashingN, 'pcs', LEDGER_FLASH_EA);
   if (H.lapNails) addBom('Collated 3&Prime; framing nails (joist lap splices, gunned)', H.lapNails, 'nails', HW.collatedNail3in, _nailBuy());
   // Built-up beam ply fastening (Fig. 15) — collated 3" nails, both faces on 3-ply
   if (BPF.nails) addBom(`Collated 3&Prime; framing nails (beam plies, 2 rows @ ${BEAM_PLY_SPACING_IN}&Prime; o.c.${BPF.faces > 1 ? ', both faces' : ''})`, BPF.nails, 'nails', HW.collatedNail3in, _nailBuy());
@@ -10008,22 +9991,21 @@ function render() {
   if (HWPACK.nails) addBom(`Collated 3&Prime; framing nails — combined purchase (joist laps + beam plies${OPEN.nails ? ` + ${OPEN.where}` : ''})`, _nails, 'nails', HW.collatedNail3in, HWPACK.nails);
   // Breaker blocking: added PT #2 (past cut-offs) + the screws fastening it to joists
   if (BLOCKING) BLOCKING.buys.forEach(b => Object.keys(b.byLen).map(Number).sort((p, q) => q - p).forEach(L =>
-    addBom(`Blocking (${b.size} PT #2) — ${L}&prime;`, b.byLen[L], 'pcs', stockBoardPrice(FRAMING_PRICE_LF[b.size] ?? FRAMING_PER_LF, L))));
-  const _allBlockScrews = (BLOCKING ? BLOCKING.screwCount : 0) + stairBlockScrews + (H ? H.rimScrews : 0) + (MIDL ? MIDL.kickerScrews : 0) + hiddenBraceScrews;
-  if (_allBlockScrews) addBom(`#10 × 3&Prime; exterior wood screws (${[(BLOCKING && BLOCKING.screwCount) ? 'blocking' : '', stairNewelBlocks ? 'stair newels' : '', HEAD.screws ? 'boards the stairs hang on' : '', (H && H.rimScrews) ? `rim-to-joist ${RIM_SCREWS_PER_JOIST_END}/end` : '', (MIDL && MIDL.kickerScrews) ? 'landing kickers' : '', hiddenBraceScrews ? 'underside braces, 2/joist' : ''].filter(Boolean).join(' + ')})`, _allBlockScrews, 'pcs', BLOCK_SCREW_EA, HWPACK.blockScrew);
+    addBom(`Blocking (${b.size} PT #2) — ${L}&prime;`, b.byLen[L], 'pcs', stockBoardPrice(BOARD_PRICE[b.size] ?? BOARD_PRICE['2x8'], L))));
+  const _allBlockScrews = (BLOCKING ? BLOCKING.screwCount : 0) + stairBlockScrews + (H ? H.rimScrews : 0) + (MIDL ? MIDL.kickerScrews : 0) + hiddenBraceScrews + railScrewN;
+  if (_allBlockScrews) addBom(`#10 × 3&Prime; exterior wood screws (${[(BLOCKING && BLOCKING.screwCount) ? 'blocking' : '', stairNewelBlocks ? 'stair newels' : '', HEAD.screws ? 'boards the stairs hang on' : '', (H && H.rimScrews) ? `rim-to-joist ${RIM_SCREWS_PER_JOIST_END}/end` : '', (MIDL && MIDL.kickerScrews) ? 'landing kickers' : '', hiddenBraceScrews ? 'underside braces, 2/joist' : '', railScrewN ? 'railing' : ''].filter(Boolean).join(' + ')})`, _allBlockScrews, 'pcs', BLOCK_SCREW_EA, HWPACK.blockScrew);
   if (stairBlockFromCut) addBom(`Stair newel blocking (${stairBlockNom.replace('x','×')} PT, ${stairBlockBayFt.toFixed(1)}′ ea) — cut from framing off-cuts`, stairBlockFromCut, 'pcs', 0);
-  if (stairBlockBuyN > 0) stairBlockBuy.lines.forEach(l => addBom(`Stair newel blocking (${stairBlockNom.replace('x','×')} PT, ${stairBlockBayFt.toFixed(1)}′ ea${l.perBoard > 1 ? `, ${l.perBoard}/board` : ''}) — ${l.stock}′ stock`, l.count, 'pcs', l.stock * FRAMING_PRICE_LF[stairBlockNom]));
-  // Railing — decomposed to match the calculated material cost (rails+infill per
-  // purchased lf + material-specific posts + post-mount hardware), NOT a bundled
-  // all-in $/lf that diverges from the estimate.
+  if (stairBlockBuyN > 0) stairBlockBuy.lines.forEach(l => addBom(`Stair newel blocking (${stairBlockNom.replace('x','×')} PT, ${stairBlockBayFt.toFixed(1)}′ ea${l.perBoard > 1 ? `, ${l.perBoard}/board` : ''}) — ${l.stock}′ stock`, l.count, 'pcs', stockBoardPrice(BOARD_PRICE[stairBlockNom], l.stock)));
+  // Railing — the whole pieces calcRailing priced; balusters, cable and fittings for deck and stairs together.
   if (R) {
-    if (R.continuous)
-      addBom(`Deck railing — rail + cable infill (${R.type}, by the foot · ${R.infill})`, Math.round(R.purchasedLf), 'lf', R.railLf);
-    else
-      Object.entries(R.secs).forEach(([L, n]) => addBom(`Deck railing — rail + infill sections (${R.type}, ${L}′ ea · ${R.infill})`, n, n === 1 ? 'section' : 'sections', L * R.railLf));
-    addBom(`Deck railing posts (${R.type})`, R.postCount, 'pcs', R.postEa);
-    addBom('Deck railing post mounts', R.postCount, 'pcs', R.postMountEa);
+    Object.entries(R.rails.secs).forEach(([L, n]) => addBom(woodRail(railType) ? `Deck railing — rails (2×4 PT, top and bottom) — ${L}′ stock` : `Deck railing — ${cableRail(railType) ? 'top and bottom rail kits' : 'sections'} (${R.type}, ${L}′ × 36&Prime;${cableRail(railType) ? '' : ' · ' + R.infill})`, n, 'pcs', R.rails.eaOf(+L)));
+    if (R.posts.buy) R.posts.buy.lines.forEach(l => addBom(`Deck railing posts (4×4 PT, ${STAIR_NEWEL_FT}′ ea) — ${l.stock}′ stock${l.perBoard > 1 ? `, ${l.perBoard}/board` : ''}`, l.count, 'pcs', stockBoardPrice(BOARD_PRICE['4x4'], l.stock)));
+    else {
+      addBom(`Deck railing posts (${R.type})`, R.postCount, 'pcs', railType.postEa);
+      addBom('Deck railing post mounts', R.postCount, 'pcs', railType.postMountEa);
+    }
   }
+  if (SG || R) (SG || R).small.lines.forEach(([item, n, unit, ea, buy]) => addBom(item + (SG && R ? ' — deck + stairs' : ''), n, unit, ea, buy));
   if (GPH) {
     addBom('Guard-post hold-down anchors (Simpson DTT2Z or equal, 1,800 lb min. — 1 per wood guard post, deck + stairs)', GPH.posts, 'pcs', HW.lateralAnchor, HWPACK.holdDown);
     addBom(`Guard-post through bolts (½&Prime; × ${GPH.bolt.lenIn}&Prime; HDG + nut &amp; 2 washers — 2 per wood guard post, no notching)`, GPH.bolts, 'pcs', GPH.bolt.ea);
@@ -10033,16 +10015,16 @@ function render() {
   // Joist/beam waterproof flashing — the cheaper of tape vs liquid coating for this deck.
   if (FLASH.cost) addBom(`${FLASH.label} <span style="color:var(--muted);font-size:11px">· ${FLASH.alt}</span>`, FLASH.qty, FLASH.unit, FLASH.each);
   // Deck finish (separate selector): priced by coverage area
-  if (staining) addBom(`Deck finish — ${stain.label} (2 coats)`, sqFt, 'sqft', stain.priceSqft);
+  if (staining) stainBuy.lines.forEach(l => addBom(`Deck finish — ${stain.label} (2 coats on ${Math.round(sqFt)} sq ft, ${l.n}-gallon can)`, l.count, l.count === 1 ? 'can' : 'cans', l.price));
   // Stairs — real stock boards cut to size (size × stock length × pieces)
   if (ST) {
     ST.stringerBuy.lines.forEach(l =>
-      addBom(`Stair stringers (2×12 PT) — ${l.stock}′ stock${l.perBoard > 1 ? `, ${l.perBoard}/board` : ''}`, l.count, 'pcs', l.stock * LUMBER_2x12));
+      addBom(`Stair stringers (2×12 PT) — ${l.stock}′ stock${l.perBoard > 1 ? `, ${l.perBoard}/board` : ''}`, l.count, 'pcs', stockBoardPrice(BOARD_PRICE['2x12'], l.stock)));
     ST.treadBuy.lines.forEach(l =>
-      addBom(`Stair treads (${ST.treadLabel}) — ${l.stock}′ stock${l.perBoard > 1 ? `, ${l.perBoard}/board` : ''}`, l.count, 'pcs', l.stock * ST.treadPriceLf));
+      addBom(`Stair treads (${ST.treadLabel}) — ${l.stock}′ stock${l.perBoard > 1 ? `, ${l.perBoard}/board` : ''}`, l.count, 'pcs', stockBoardPrice(ST.treadPrices, l.stock)));
     ST.riserBuy.lines.forEach(l =>
-      addBom(`Stair risers (1×8 PT) — ${l.stock}′ stock${l.perBoard > 1 ? `, ${l.perBoard}/board` : ''}`, l.count, 'pcs', l.stock * LUMBER_1x8));
-    HEAD.buys.forEach(b => Object.entries(b.byLen).forEach(([L, n]) => addBom(`Stair support (${b.size.replace('x', '×')} PT, ${stairWood(b.size)}) — ${L}′ stock`, n, 'pcs', stockBoardPrice(FRAMING_PRICE_LF[b.size], +L))));
+      addBom(`Stair risers (1×8 PT) — ${l.stock}′ stock${l.perBoard > 1 ? `, ${l.perBoard}/board` : ''}`, l.count, 'pcs', stockBoardPrice(BOARD_PRICE['1x8'], l.stock)));
+    HEAD.buys.forEach(b => Object.entries(b.byLen).forEach(([L, n]) => addBom(`Stair support (${b.size.replace('x', '×')} PT, ${stairWood(b.size)}) — ${L}′ stock`, n, 'pcs', stockBoardPrice(BOARD_PRICE[b.size], +L))));
     if (HEAD.bolts) addBom(`Uprights to the boards the stair hangs on — through bolts (½&Prime; × ${HEAD.boltSpec.lenIn}&Prime; HDG + nut &amp; 2 washers, 2 each)`, HEAD.bolts, 'pcs', HEAD.boltSpec.ea);
     if (ST.lowHangers) addBom('Sloped stringer hangers (Simpson LSU26Z)', ST.lowHangers, 'pcs', HW.slopedHanger);
     if (ST.lowHangers) addBom(`Hanger nails (10d HDG, ${LOW_HANGER_NAILS} each${H.hurricaneTies + stairTies ? ', bought with the ties\' nails' : ''})`, lowNails, 'nails', H.hurricaneTies + stairTies ? 0 : pb('hw.connectorNail'), H.hurricaneTies + stairTies ? null : HWPACK.connNail);
@@ -10055,31 +10037,32 @@ function render() {
   if (HWPACK.sdScrew) addBom('SD #9 × 1½&Prime; structural screws — combined purchase (' + [H.hangerScrews && 'joist hangers', ST && ST.connScrews && 'stair connectors', stairAngles && 'framing angles'].filter(Boolean).join(' + ') + ')', _sdScrews, 'pcs', SD_SCREW_EA, HWPACK.sdScrew);
   // Stringer-bearing footings (concrete is pooled into the optimized purchase above)
   if (LAND) {
-    LAND.kickerBuy.lines.forEach(l => addBom(`Kicker plates (2×4 PT) — ${l.stock}′ stock${l.perBoard > 1 ? `, ${l.perBoard}/board` : ''}`, l.count, 'pcs', l.stock * RAILING_RAIL_PRICE));
+    LAND.kickerBuy.lines.forEach(l => addBom(`Kicker plates (2×4 PT) — ${l.stock}′ stock${l.perBoard > 1 ? `, ${l.perBoard}/board` : ''}`, l.count, 'pcs', stockBoardPrice(BOARD_PRICE['2x4'], l.stock)));
     addBom('Kicker-plate concrete screws (Tapcon ¼&Prime; × 2¾&Prime;)', LAND.kickerScrews, 'pcs', KICKER_SCREW_EA, HWPACK.kicker);
   }
   // Mid-flight stair LANDING platform (tall flight split — concrete pooled above)
   if (MIDL) {
     MIDL.beamBuy.lines.forEach(l =>
-      addBom(`Stair landing — ${MIDL.bPlies}-ply ${MIDL.bSize.replace('x', '×')} PT beams (2 per landing, on the posts) — ${l.stock}′ stock${l.perBoard > 1 ? `, ${l.perBoard}/board` : ''}`, l.count, 'pcs', l.stock * (FRAMING_PRICE_LF[MIDL.bSize] ?? FRAMING_PER_LF)));
+      addBom(`Stair landing — ${MIDL.bPlies}-ply ${MIDL.bSize.replace('x', '×')} PT beams (2 per landing, on the posts) — ${l.stock}′ stock${l.perBoard > 1 ? `, ${l.perBoard}/board` : ''}`, l.count, 'pcs', stockBoardPrice(BOARD_PRICE[MIDL.bSize], l.stock)));
     MIDL.joistBuy.lines.forEach(l =>
-      addBom(`Stair landing — ${MIDL.jSize.replace('x', '×')} PT joists (@ ${MIDL.oc}&Prime; o.c., the deck's spacing) — ${l.stock}′ stock${l.perBoard > 1 ? `, ${l.perBoard}/board` : ''}`, l.count, 'pcs', l.stock * (FRAMING_PRICE_LF[MIDL.jSize] ?? FRAMING_PER_LF)));
+      addBom(`Stair landing — ${MIDL.jSize.replace('x', '×')} PT joists (@ ${MIDL.oc}&Prime; o.c., the deck's spacing) — ${l.stock}′ stock${l.perBoard > 1 ? `, ${l.perBoard}/board` : ''}`, l.count, 'pcs', stockBoardPrice(BOARD_PRICE[MIDL.jSize], l.stock)));
     MIDL.rimBuy.lines.forEach(l =>
-      addBom(`Stair landing — ${MIDL.jSize.replace('x', '×')} PT rim joists (cap the joist ends) — ${l.stock}′ stock${l.perBoard > 1 ? `, ${l.perBoard}/board` : ''}`, l.count, 'pcs', l.stock * (FRAMING_PRICE_LF[MIDL.jSize] ?? FRAMING_PER_LF)));
-    addBom(`Stair landing — surface decking (${ST.treadLabel})`, MIDL.deckLf, 'lf', species.price);
+      addBom(`Stair landing — ${MIDL.jSize.replace('x', '×')} PT rim joists (cap the joist ends) — ${l.stock}′ stock${l.perBoard > 1 ? `, ${l.perBoard}/board` : ''}`, l.count, 'pcs', stockBoardPrice(BOARD_PRICE[MIDL.jSize], l.stock)));
+    MIDL.deckBuy.lines.forEach(l =>
+      addBom(`Stair landing — surface decking (${ST.treadLabel}) — ${l.stock}′ stock${l.perBoard > 1 ? `, ${l.perBoard}/board` : ''}`, l.count, 'pcs', stockBoardPrice(species.prices, l.stock)));
     MIDL.postBuy.lines.forEach(l =>
-      addBom(`Stair landing — support posts (6×6 PT × ~${MIDL.postLen}′) — ${l.stock}′ stock${l.perBoard > 1 ? `, ${l.perBoard} cut/board` : ''}`, l.count, 'pcs', l.stock * POST_PER_LF));
+      addBom(`Stair landing — support posts (6×6 PT × ~${MIDL.postLen}′) — ${l.stock}′ stock${l.perBoard > 1 ? `, ${l.perBoard} cut/board` : ''}`, l.count, 'pcs', stockBoardPrice(BOARD_PRICE['6x6'], l.stock)));
     addBom(`Stair landing — form tubes (${MIDL.footing.tubeDiam}&Prime; × 48&Prime;)`, MIDL.tubeSticks, 'pcs', TUBE_PRICE_EA[MIDL.footing.tubeDiam] ?? 0);
     addBom('Stair landing — post bases (ABA66Z)', MIDL.posts, 'pcs', HW.postBase);
     if (MIDL.bolts) addBom(`Stair landing — beam-to-post through bolts (½&Prime; × ${thruBoltSpec(5.5, 3).lenIn}&Prime; HDG + nut &amp; 2 washers, 2/post)`, MIDL.bolts, 'pcs', thruBoltSpec(5.5, 3).ea);
-    Object.entries(MIDL.braceBuy.byLen).forEach(([L, n]) => addBom(`Stair landing — diagonal post braces (2×6 PT, ${MIDL.braces.length} cut) — ${L}′ stock`, n, 'pcs', stockBoardPrice(FRAMING_PRICE_LF['2x6'], +L)));
+    Object.entries(MIDL.braceBuy.byLen).forEach(([L, n]) => addBom(`Stair landing — diagonal post braces (2×6 PT, ${MIDL.braces.length} cut) — ${L}′ stock`, n, 'pcs', stockBoardPrice(BOARD_PRICE['2x6'], +L)));
     MIDL.kickerBuy.lines.forEach(l =>
-      addBom(`Stair landing — kicker plate (2×4 PT, upper stringers bear &amp; toe-nail) — ${l.stock}′ stock${l.perBoard > 1 ? `, ${l.perBoard}/board` : ''}`, l.count, 'pcs', l.stock * RAILING_RAIL_PRICE));
+      addBom(`Stair landing — kicker plate (2×4 PT, upper stringers bear &amp; toe-nail) — ${l.stock}′ stock${l.perBoard > 1 ? `, ${l.perBoard}/board` : ''}`, l.count, 'pcs', stockBoardPrice(BOARD_PRICE['2x4'], l.stock)));
   }
   // Supports under stringers over 6'-9"
   if (SUPP) {
-    SUPP.beamBuy.lines.forEach(l => addBom(`Stringer mid-supports — 2-ply 2×8 PT beams (${SUPP.count}, stair-width) — ${l.stock}′ stock${l.perBoard > 1 ? `, ${l.perBoard}/board` : ''}`, l.count, 'pcs', l.stock * FRAMING_PRICE_LF['2x8']));
-    SUPP.postBuy.lines.forEach(l => addBom(`Stringer mid-supports — posts (6×6 PT, ${SUPP.posts} cut) — ${l.stock}′ stock${l.perBoard > 1 ? `, ${l.perBoard} cut/board` : ''}`, l.count, 'pcs', l.stock * POST_PER_LF));
+    SUPP.beamBuy.lines.forEach(l => addBom(`Stringer mid-supports — 2-ply 2×8 PT beams (${SUPP.count}, stair-width) — ${l.stock}′ stock${l.perBoard > 1 ? `, ${l.perBoard}/board` : ''}`, l.count, 'pcs', stockBoardPrice(BOARD_PRICE['2x8'], l.stock)));
+    SUPP.postBuy.lines.forEach(l => addBom(`Stringer mid-supports — posts (6×6 PT, ${SUPP.posts} cut) — ${l.stock}′ stock${l.perBoard > 1 ? `, ${l.perBoard} cut/board` : ''}`, l.count, 'pcs', stockBoardPrice(BOARD_PRICE['6x6'], l.stock)));
     addBom('Stringer mid-supports — post bases (ABA66Z)', SUPP.posts, 'pcs', HW.postBase);
     addBom(`Stringer mid-supports — through bolts (½&Prime; × ${thruBoltSpec(5.5, 3).lenIn}&Prime; HDG + nut &amp; 2 washers, 2/post)`, SUPP.bolts, 'pcs', thruBoltSpec(5.5, 3).ea);
   }
@@ -10089,20 +10072,18 @@ function render() {
     // Handrail newels: real 4×4 PT boards cut to length from the cheapest stock mix.
     if (HR.posts) (HR.postBuy.lines || []).forEach(l =>
       addBom(`Handrail newels (4×4 PT, ${HR.postLenFt}′ ea — cut from ${l.stock}′ stock${l.perBoard > 1 ? `, ${l.perBoard}/board` : ''})`,
-             l.count, 'pcs', l.stock * RAILING_POST_LF_PRICE));
+             l.count, 'pcs', stockBoardPrice(BOARD_PRICE['4x4'], l.stock)));
   }
-  // Stair guard (> 36" above grade) — same railing system as the deck. Decomposed
-  // into rail+infill (lf), newel posts (real pieces), and per-post mount hardware.
+  // Stair guard — same railing system as the deck, whole pieces.
   if (SG) {
-    if (SG.continuous)
-      addBom(`Stair railing (guard) — rail + cable infill (${SG.type}, by the foot)`, SG.railPurchLf, 'lf', SG.railLf);
-    else
-      Object.entries(SG.secs).forEach(([L, n]) => addBom(`Stair railing (guard) — rail + infill sections (${SG.type}, ${L}′ ea)`, n, n === 1 ? 'section' : 'sections', L * SG.railLf));
-    if (SG.woodPost) (SG.postBuy.lines || []).forEach(l =>
+    Object.entries(SG.rails.secs).forEach(([L, n]) => addBom(woodRail(railType) ? `Stair railing (guard) — rails (2×4 PT, top and bottom) — ${L}′ stock` : `Stair railing (guard) — ${cableRail(railType) ? 'top and bottom rail kits' : 'sections'} (${SG.type}, ${L}′ × 36&Prime;)`, n, 'pcs', SG.rails.eaOf(+L)));
+    if (SG.postBuys.buy) SG.postBuys.buy.lines.forEach(l =>
       addBom(`Stair railing newels (4×4 PT, ${SG.postLenFt}′ ea — cut from ${l.stock}′ stock${l.perBoard > 1 ? `, ${l.perBoard}/board` : ''})`,
-             l.count, 'pcs', l.stock * RAILING_POST_LF_PRICE));
-    else addBom(`Stair railing posts (${SG.type})`, SG.posts, 'pcs', SG.postEa);
-    addBom('Stair railing post mounts', SG.posts, 'pcs', SG.postMountEa);
+             l.count, 'pcs', stockBoardPrice(BOARD_PRICE['4x4'], l.stock)));
+    else {
+      addBom(`Stair railing posts (${SG.type})`, SG.posts, 'pcs', railType.postEa);
+      addBom('Stair railing post mounts', SG.posts, 'pcs', railType.postMountEa);
+    }
   }
   const bomTotal = bom.reduce((s, r) => s + r.total, 0);
 
@@ -10533,7 +10514,7 @@ function render() {
       : subline(`Beam-to-post thru-bolts (&frac12;&Prime; × ${H.boltSpec.lenIn}&Prime; HDG + nut &amp; 2 washers, 2/post${H.spliceBolts ? ` + ${H.spliceBolts} at beam splices` : ''})`, H.throughBolts)}
     ${H.toeNails ? subline(`Joists to beams: ${TOE_NAILS} toe-nails at each of ${H.beamJoints} bearings (8d threaded, HDG)`, `${H.toeNails} nails`) : subline('Hurricane ties (H2.5AZ — 1 per joist-to-beam bearing)', H.hurricaneTies)}
     ${H.lateralAnchors ? subline('Lateral-load hold-downs (Simpson DTT2Z — IRC R507.9.2)', `${H.lateralAnchors} pcs`) : ''}
-    ${H.flashingLf ? subline('Ledger flashing (continuous — IRC R507.2.4)', `${H.flashingLf} lf`) : ''}
+    ${H.flashingLf ? subline('Ledger flashing (continuous — IRC R507.2.4)', `${H.flashingN} × ${LEDGER_FLASH_FT}′ for ${H.flashingLf} lf`) : ''}
     ${H.lapNails ? subline(`Collated 3&Prime; nails — joist lap splices, gunned (3/lap × ${H.joistLaps} laps)`, `${H.lapNails} nails / ${(H.lapNails / COLLATED_NAIL_BOX).toFixed(2)} box`) : ''}
     ${BPF.nails ? subline(`Beam ply fastening — collated 3&Prime; nails, gunned, 2 rows @ ${BEAM_PLY_SPACING_IN}&Prime; o.c.${BPF.faces > 1 ? ', both faces → centre ply' : ''} (Fig. 15)`, `${BPF.nails} nails / ${(BPF.nails / COLLATED_NAIL_BOX).toFixed(2)} box`) : ''}
     ${line('Hardware cost', usd(H.cost + BPF.cost + OPEN.nailCost), 'cost')}
@@ -10541,10 +10522,10 @@ function render() {
     ${GPH ? subline('Guard-post hold-downs + through bolts (1 anchor + 2 bolts per wood guard post)', `${GPH.posts} + ${GPH.bolts} pcs`) : ''}
     ${R ? `
     <div class="section-title">Railing <small style="font-weight:400;color:var(--muted)">— ${R.type} · required ≥ 30" above grade · follows deck perimeter · ${R.perimLf} lf${noRailCells.length ? ` <span style="color:#ef4444">(${noRailCells.length} no-rail cell${noRailCells.length !== 1 ? 's' : ''})</span>` : ''}</small></div>
-    ${subline(`Rails + infill @ $${R.railLf}/lf · ${R.infill}`, `${R.purchasedLf} lf · ${usd(R.railMatCost)}`)}
-    ${R.continuous ? '' : subline(`&nbsp;&nbsp;↳ ${Object.entries(R.secs).map(([L, n]) => `${n} × ${L}&prime;`).join(' + ')} stock sections${R.wasteLf > 0 ? ` · ${R.wasteLf} lf offcut` : ' · exact fit'}`, '')}
-    ${subline(`Posts (${R.postCount} @ $${R.postEa}/ea)`, usd(R.postMatCost))}
-    ${subline(`Post mounting hardware ($${R.postMountEa}/post)`, usd(R.mountMatCost))}
+    ${subline(`${woodRail(railType) ? 'Rails (2×4 boards)' : cableRail(railType) ? 'Rail kits' : 'Sections'}: ${Object.entries(R.rails.secs).map(([L, n]) => `${n} × ${L}&prime;`).join(' + ')}`, usd(R.rails.cost))}
+    ${R.small.lines.map(([, n, unit, ea, buy]) => subline(unit === 'pcs' && R.need.bal ? `Balusters: ${n}` : unit === 'pcs' ? `Cable end fittings: ${n}` : `Cable: ${n} ${unit}`, usd(buy ? buy.cost : n * ea))).join('')}
+    ${subline(R.posts.buy ? `Posts: ${R.postCount} from ${R.posts.buy.lines.map(l => `${l.count} × ${l.stock}&prime;`).join(' + ')} 4×4` : `Posts (${R.postCount} @ ${usd(railType.postEa)})`, usd(R.posts.cost))}
+    ${R.posts.mount ? subline(`Post mounting hardware (${usd(railType.postMountEa)} a post)`, usd(R.posts.mount)) : ''}
     ${line('Railing material', usd(R.materialCost), 'cost')}
     ${line(`Install labor (${R.laborHours.toFixed(1)} man-hrs)`, `<span class="print-hide-cost">${usd(R.laborCost)}</span>`, 'cost')}
     <div class="print-hide-cost">${line('Railing total', usd(R.total), 'cost')}</div>${/* bundles labor → hidden on the client PDF */''}
@@ -10571,7 +10552,7 @@ function render() {
     ` : ''}
     ${MIDL ? `
     <div style="margin-top:4px;font-size:11px;color:#f97316">Mid-flight landing required — a single flight would rise more than 12&prime; (Fairfax p. 23) or outrun the longest 2×12 stringer stock; each tall flight is split with a framed landing platform</div>
-    ${subline(`Landing platform${MIDL.count > 1 ? `s ×${MIDL.count}` : ''} (stair-width × ${fmtFtIn(MIDL.dFt)}${MIDL.turn !== 'straight' ? ` · stairs turn ${MIDL.turn}` : ''} — 2 × ${MIDL.bPlies}-ply ${MIDL.bSize.replace('x', '×')} beams on the posts + ${MIDL.jSize.replace('x', '×')} joists @ ${MIDL.oc}&Prime; o.c. + rim joists (stringer attachment) + ${MIDL.ties ? `${MIDL.ties} hurricane ties` : `${MIDL.toeNails} toe-nails`} + ${ST.treadLabel} surface · 2×4 kicker at the upper-stringer feet, boards omitted there)`, `${MIDL.beamBuy.lines.concat(MIDL.joistBuy.lines).map(l => `${l.count}×${l.stock}′`).join(' + ')} + ${MIDL.deckLf} lf decking`)}
+    ${subline(`Landing platform${MIDL.count > 1 ? `s ×${MIDL.count}` : ''} (stair-width × ${fmtFtIn(MIDL.dFt)}${MIDL.turn !== 'straight' ? ` · stairs turn ${MIDL.turn}` : ''} — 2 × ${MIDL.bPlies}-ply ${MIDL.bSize.replace('x', '×')} beams on the posts + ${MIDL.jSize.replace('x', '×')} joists @ ${MIDL.oc}&Prime; o.c. + rim joists (stringer attachment) + ${MIDL.ties ? `${MIDL.ties} hurricane ties` : `${MIDL.toeNails} toe-nails`} + ${ST.treadLabel} surface · 2×4 kicker at the upper-stringer feet, boards omitted there)`, `${MIDL.beamBuy.lines.concat(MIDL.joistBuy.lines).map(l => `${l.count}×${l.stock}′`).join(' + ')} + ${MIDL.deckBuy.boards} decking boards`)}
     ${subline(`Landing support posts (${MIDL.posts} × 6×6 PT, ~${MIDL.postLen}′ — each on a Type ${MIDL.footing.tableType} footing: ${MIDL.footing.baseDim}&Prime; round × ${MIDL.footing.baseThkIn}&Prime; base + ${MIDL.footing.stemDiaIn}&Prime; stem, ${MIDL.footing.depthIn}&Prime; deep)`, `${MIDL.postBuy.lines.map(l => `${l.count}×${l.stock}′`).join(' + ')} stock · ${MIDL.concreteCf} cf pooled above`)}
     ${MIDL.braces.length ? subline('Landing post braces (2×6 diagonal, one on each face)', `${MIDL.braces.length} pcs · ${Object.entries(MIDL.braceBuy.byLen).map(([L, n]) => `${n}×${L}′`).join(' + ')} stock`) : ''}
     ${line('Landing platform material', usd(MIDL.lumberCost + MIDL.deckCost + MIDL.tubeCost + MIDL.baseCost), 'cost')}
@@ -10594,8 +10575,8 @@ function render() {
     ` : ''}
     ${SG ? `
     <div style="margin-top:4px;font-size:11px;color:#f97316">Stair railing (guard) required — the stair rises 30&Prime; or more · matches the deck railing · runs ${SG.angleDeg}° parallel to the stringers${SG.houseSide ? ' · skips house-side runs' : ''}</div>
-    ${subline(`${SG.type} stair railing, ${SG.runs} run${SG.runs === 1 ? '' : 's'} @ $${SG.priceLf}/lf · ${SG.angleDeg}° incline`, `${Math.round(SG.guardLf)} lf`)}
-    ${subline(`Stair railing posts${SG.woodPost ? ` (4×4 PT, ${SG.postLenFt}′ ea)` : ` (${SG.type})`}`, SG.woodPost ? `${SG.posts} posts · ${(SG.postBuy.lines || []).map(l => `${l.count}×${l.stock}′`).join(' + ')} stock` : `${SG.posts} posts`)}
+    ${subline(`${SG.type} stair railing, ${SG.runs} run${SG.runs === 1 ? '' : 's'} · ${SG.angleDeg}° incline`, `${Math.round(SG.guardLf)} lf`)}
+    ${subline(`Stair railing posts${SG.postBuys.buy ? ` (4×4 PT, ${SG.postLenFt}′ ea)` : ` (${SG.type})`}`, SG.postBuys.buy ? `${SG.posts} posts · ${SG.postBuys.buy.lines.map(l => `${l.count}×${l.stock}′`).join(' + ')} stock` : `${SG.posts} posts`)}
     ${line('Stair railing material', usd(SG.materialCost), 'cost')}
     ${line(`Stair railing labor (${SG.laborHours.toFixed(1)} man-hrs)`, `<span class="print-hide-cost">${usd(SG.laborCost)}</span>`, 'cost')}
     ` : ''}
@@ -10703,7 +10684,7 @@ const DEFAULT_LAYOUT = (() => {
       [14,23],[13,23],[12,23],[11,23],[10,23],[10,24],[10,25],[9,26],[8,26],[7,26],
       [6,26],[5,26],[5,27],[5,28],[5,29]],
     controls: { fillW:'30', fillH:'30', deckType:'freestanding', joistSize:'2x12',
-      joistSpacing:'16', beamDepth:'2x10', beamPlies:'2', beamExtra:'1', deckHeight:'84',
+      joistSpacing:'16', beamDepth:'2x10', beamPlies:'2', beamExtra:'1', framingSizes:'auto', stairTop:'board', deckHeight:'84',
       gradeTL:'0', gradeTR:'0', gradeBL:'0', gradeBR:'24',   // default = the test layout: tall (knee braces + guard) + a BR-corner slope (sloped stringers/posts/kicker)
       joistOverhang:'12', kneeBraceSize:'2x6', braceFastener:'auto', joistTie:'auto', ledgerFastener:'lag', bandBoard:'2x',
       deckLayAngle:'perp', deckAngleDir:'left', species:'4', deckFastener:'5', stainType:'0',
@@ -11175,15 +11156,16 @@ function updateRailingLengthOptions() {
   const rt  = RAILINGS[+document.getElementById('railingType').value] ?? RAILINGS[0];
   const sel = document.getElementById('railingLength');
   const prev = sel.value, lens = rt.sectionFt;
-  sel.innerHTML = (!lens || !lens.length)
-    ? '<option value="auto">By the foot (continuous)</option>'
-    : '<option value="auto">Auto — optimal length</option>'
-      + lens.map(L => `<option value="${L}">${L} ft sections</option>`).join('');
+  sel.innerHTML = '<option value="auto">Auto — cheapest lengths</option>'
+      + lens.map(L => `<option value="${L}">${L} ft ${woodRail(rt) ? 'boards' : 'sections'}</option>`).join('');
   sel.value = [...sel.options].some(o => o.value === prev) ? prev : 'auto';
 }
 updateRailingLengthOptions();
 document.getElementById('railingType').addEventListener('change', () => { updateRailingLengthOptions(); render(); });
 
+// A joist or beam size changed by hand stays as it is: Auto steps aside for this deck.
+const FRAME_IDS = ['joistSize', 'beamDepth', 'beamPlies', 'beamExtra'];
+FRAME_IDS.forEach(id => document.getElementById(id)?.addEventListener('input', () => { document.getElementById('framingSizes').value = 'manual'; }));
 document.querySelectorAll('input, select').forEach(el => {
   // layout controls don't re-estimate; the store/location/job-zip pickers + the relocated
   // sales-tax input have dedicated handlers (below) so they aren't double-wired here
@@ -11356,7 +11338,7 @@ function applyLayout(st) {
   noFootingCells.length = 0; (st.noFootingCells || []).forEach(([r, c]) => noFootingCells.push({ r, c }));
   doorCells.length = 0; (st.doorCells || []).forEach(([r, c]) => doorCells.push({ r, c }));
   zoneCells.length = 0; (st.zoneCells || []).forEach(([r, c, z]) => zoneCells.push({ r, c, z }));
-  Object.entries({ breakerStyle: '60', deckMaxBoard: 'auto', deckSpares: '2', buildSpares: '1', joistTie: 'auto', braceJoist: 'yes', braceFastener: 'auto', beamExtra: '0', stairTop: 'rim', ...(st.controls || {}) }).forEach(([id, val]) => {   // files from before a control existed get its default
+  Object.entries({ breakerStyle: '60', deckMaxBoard: 'auto', deckSpares: '2', buildSpares: '1', joistTie: 'auto', braceJoist: 'yes', braceFastener: 'auto', beamExtra: '0', ...(st.controls || {}), ...(st.controls?.framingSizes ? {} : { framingSizes: 'auto', stairTop: 'board' }) }).forEach(([id, val]) => {   // files from before a control existed get its default
     const el = document.getElementById(id);
     if (!el || el.id.startsWith('layout') || el.type === 'file') return;
     if (el.type === 'checkbox' || el.type === 'radio') el.checked = !!val; else el.value = val;
@@ -11851,32 +11833,34 @@ function renderPriceBook() {
   const nFlagged = Object.values(_storeAvail[storeKey] || {}).length;
   document.getElementById('pbUpdated').innerHTML =
     `Last updated <b style="color:var(--text)">${last}</b> · ${nOver} custom price${nOver === 1 ? '' : 's'}`
-    + ` · ${nFlagged} off-shelf @ ${storeLabel} · ${PRICE_CATALOG.length} materials`;
+    + ` · ${nFlagged} off-shelf @ ${storeLabel} · ${PRICE_CATALOG.filter(e => !e.group || _priceGroup[e.group][0] === e).length} materials`;
   let html = '<table class="pb-table"><thead><tr>'
     + '<th>Material</th><th style="text-align:right">Price</th><th>Unit</th><th>Price status</th>'
     + `<th>Availability @ ${storeLabel}</th><th></th></tr></thead><tbody>`;
   let shown = 0, cat = null;
   PRICE_CATALOG.forEach(e => {
-    const st = priceStatus(e.id);
+    const all = e.group ? _priceGroup[e.group] : [e];
+    if (all[0] !== e) return;                                  // one row for all lengths of a board
+    const st = all.map(q => priceStatus(q.id)).reduce((a, b) => a.kind === 'stale' || b.kind === 'default' ? a : b.kind === 'stale' || a.kind === 'default' ? b : a);
     const av = availStatus(e.id, storeKey);
     if (staleOnly && st.kind !== 'stale') return;
     if (availOnly && av === 'stock') return;
     if (q && !(e.item.toLowerCase().includes(q) || e.cat.toLowerCase().includes(q) || e.id.toLowerCase().includes(q))) return;
     if (e.cat !== cat) { cat = e.cat; html += `<tr class="pb-cat"><td colspan="6">${cat}</td></tr>`; }
     shown++;
-    const cur = _pbCurrent(e.id);
-    const changed = Object.prototype.hasOwnProperty.call(_pbEdits, e.id) && _pbEdits[e.id] !== pb(e.id);
+    const priceIn = q => { const edited = Object.prototype.hasOwnProperty.call(_pbEdits, q.id) && _pbEdits[q.id] !== pb(q.id);
+      return `<span style="display:inline-block;white-space:nowrap;margin:1px 0 1px 8px">${q.len ? `<span style="color:var(--muted);font-size:11px">${q.len}&prime;</span> ` : ''}<span style="color:var(--muted)">$</span>`
+        + `<input class="pb-price-in${edited ? ' changed' : ''}" type="number" min="0" step="0.01" value="${_pbCurrent(q.id)}" data-id="${q.id}"${q.len ? ` aria-label="${q.item}, ${q.len} ft"` : ''} oninput="onPriceEdit(this)"></span>`; };
     const sel = s => `<option value="${s}"${av === s ? ' selected' : ''}>${AVAIL[s].label}</option>`;
     html += `<tr class="${e.est === false ? 'pb-ref' : ''}${av === 'out' ? ' pb-out' : ''}">`
       + `<td><span class="pb-item">${e.item}</span>${e.note ? `<span class="pb-note">${e.note}</span>` : ''}`
       + `${e.packs && e.packs.length ? `<span class="pb-note">Bought in packs (cheapest combo): ${hwPacks(e.id) ? hwPacks(e.id).map(p => `${p.n === 1 ? 'ea' : p.n + '-pk'} ${usd(p.price)}`).join(' · ') : ''}</span>` : ''}</td>`
-      + `<td style="text-align:right;white-space:nowrap"><span style="color:var(--muted)">$</span>`
-      + `<input class="pb-price-in${changed ? ' changed' : ''}" type="number" min="0" step="0.01" value="${cur}" data-id="${e.id}" oninput="onPriceEdit(this)"></td>`
+      + `<td style="text-align:${all.length > 1 ? 'left' : 'right'}">${all.map(priceIn).join('')}</td>`
       + `<td class="pb-unit">${e.unit}</td>`
       + `<td class="pb-status" style="color:${st.color}">${st.label}</td>`
       + `<td><select class="pb-avail" style="color:${AVAIL[av].color}" data-id="${e.id}" onchange="onAvailEdit(this)">`
       + sel('stock') + sel('special') + sel('out') + `</select></td>`
-      + `<td>${_priceOverrides[e.id] ? `<button class="pb-reset1" title="Reset this item to catalog default" onclick="resetPriceItem('${e.id}')">↺</button>` : ''}</td></tr>`;
+      + `<td>${all.some(q => _priceOverrides[q.id]) ? `<button class="pb-reset1" title="Reset this item to catalog default" onclick="resetPriceItem('${e.id}')">↺</button>` : ''}</td></tr>`;
   });
   html += '</tbody></table>';
   wrap.innerHTML = shown ? html : '<p class="empty-msg">No materials match your filter.</p>';
@@ -12087,7 +12071,7 @@ function savePriceBook() {
   _pbFlash(changed ? `Saved ${changed} price update${changed === 1 ? '' : 's'} — estimate refreshed.` : 'No changes to save.');
 }
 function resetPriceItem(id) {
-  delete _priceOverrides[id]; delete _pbEdits[id];
+  (_priceIndex[id]?.group ? _priceGroup[_priceIndex[id].group] : [{ id }]).forEach(e => { delete _priceOverrides[e.id]; delete _pbEdits[e.id]; });
   _persistPriceBook(); _repriceAndRefresh();
   _pbFlash('Reset to catalog default.');
 }
@@ -12113,7 +12097,7 @@ function priceBookSnapshot() {
     availability: _storeAvail,
     items: PRICE_CATALOG.map(e => {
       const o = _priceOverrides[e.id];
-      return { id: e.id, category: e.cat, item: e.item, unit: e.unit,
+      return { id: e.id, category: e.cat, item: e.item + (e.len ? ` × ${e.len} ft` : ''), unit: e.unit,
                price: pb(e.id), default: e.price, custom: !!o,
                updatedAt: o ? new Date(o.updatedAt).toISOString() : null,
                inEstimate: e.est !== false, note: e.note || '' };
@@ -12166,8 +12150,11 @@ function importPriceBook(file) {
     if (!isSnapshot && !items.length) { _pbFlash('No price items found in that file.', false); return; }
     // ── Prices (additive per item) ──
     let applied = 0;
-    items.forEach(it => {
+    items.flatMap(it => {                                      // a file from when boards were priced per foot
+      const now = it && !(it.custom === false && it.price === it.default) && perFootSaved(it.id, parseFloat(it.price)); return now ? now.map(p => ({ ...it, ...p })) : [it];
+    }).forEach(it => {
       if (!it || !_priceIndex[it.id]) return;
+      if (it.custom === false && it.price === it.default) return;   // a catalog price of the day the file was made, not the person's own
       const v = parseFloat(it.price);
       if (!Number.isFinite(v) || v < 0) return;
       if (v === _priceIndex[it.id].price) { delete _priceOverrides[it.id]; }
@@ -12194,7 +12181,7 @@ function importPriceBook(file) {
         if (!validLoc.has(locId)) return;                 // skip unknown/removed locations
         const m = src[locId]; if (!m || typeof m !== 'object') return;
         Object.keys(m).forEach(id => {
-          if (_priceIndex[id] && (m[id] === 'special' || m[id] === 'out')) {
+          if ((_priceIndex[id] || _priceGroup[id]) && (m[id] === 'special' || m[id] === 'out')) {
             (next[locId] || (next[locId] = {}))[id] = m[id]; availApplied++;
           }
         });
@@ -14056,9 +14043,9 @@ function init3D() {
     }
   };
   // What a beam line has once its posts stand: joints, bolts, ply nails, labels. Joints lie ONLY over its posts, at
-  // the ones optimizeRun() picks for the bill. A post under a joint gets 4 bolts, others 2 (a 3-ply beam sits in caps).
+  // the ones beamRun() picks for the bill. A post under a joint gets 4 bolts, others 2 (a 3-ply beam sits in caps).
   const drawBeamJoints = (x0, x1, xs, bz, side) => {
-    const { bLen, breaks } = beamRowBreaks(x0, x1, xs), joints = bLen > 0.1 ? optimizeRun(breaks).joints : [];
+    const { bLen, breaks } = beamRowBreaks(x0, x1, xs), joints = bLen > 0.1 ? beamRun(breaks, document.getElementById('beamDepth').value, +document.getElementById('beamPlies').value || 2).joints : [];
     joints.forEach(ox => {
       // a thin full-height seam where two boards meet, proud of every face so it reads from any angle
       const sm = new THREE.Mesh(new THREE.BoxGeometry(0.025, beamH + 0.06, beamD + 0.06), spliceMat);
@@ -14179,14 +14166,14 @@ function init3D() {
   // ── Railing (required ≥ 30" above the lowest ground beside the deck) ──
   if (guardNeeded()) {
     const rPW  = 3.5 / 12;   // 4×4 post: 3½" ACTUAL face
-    const rT   = 1.5 / 12;   // 2×4 rail: 1½" ACTUAL thickness
+    const rT   = 1.5 / 12, rH = railHighFt(railType3d), AT = deckRailAt(railType3d);   // rails 1½" thick; a 2×4 stands on edge
     const GUARD_MIN_FT = 3;  // 36" — IRC R312.1.2 minimum guard height (deck > 30" above grade)
     const GUARD_FT = Math.max(3, GUARD_MIN_FT);   // top-rail height — never below the 36" minimum
-    const botY = heightFt + 0.25;                 // bottom rail centre, 3" above the deck
+    const botY = heightFt + AT.bot;               // bottom rail centre
     // Top rail (banister): its TOP surface sits flush at 36" above the deck surface.
-    const topY = heightFt + GUARD_FT - rT / 2;
+    const topY = heightFt + AT.top;
     // Balusters fill from the bottom-rail centre up to the banister underside.
-    const balH = (topY - rT / 2) - botY;          // baluster height
+    const balH = (topY - rH / 2) - botY;          // baluster height
     const balY = botY + balH / 2;                 // baluster centre
     // Posts run from the deck surface up to AT LEAST 36" above it (top flush with the
     // banister). Math.max enforces the code minimum so the post can never render shorter.
@@ -14194,35 +14181,38 @@ function init3D() {
     const postY     = heightFt + postFullH / 2;   // bottom at the deck, top ≥ 36"
 
     // Render one continuous rail segment: top rail, bottom rail, balusters.
-    function renderRailSeg(a, fixed, segFrom, segTo) {
+    function renderRailSeg(a, fixed, segFrom, segTo, gaps) {
       const len = segTo - segFrom;
       if (len <= 0.01) return;
       const mid = (segFrom + segTo) / 2;
       [topY, botY].forEach(y => {
         const m = new THREE.Mesh(
-          a === 'x' ? new THREE.BoxGeometry(len, rT, rT)
-                    : new THREE.BoxGeometry(rT, rT, len), railMat);
+          a === 'x' ? new THREE.BoxGeometry(len, rH, rT)
+                    : new THREE.BoxGeometry(rT, rH, len), railMat);
         m.position.set(a === 'x' ? mid : fixed, y, a === 'x' ? fixed : mid);
         scene.add(m);
       });
       if (railIsCable) {
-        // Cable rail: horizontal stainless cables @ ~3" OC between the rails.
-        const rC = 0.012;
-        for (let cy = botY + 3 / 12; cy < topY - 0.02; cy += 3 / 12) {
-          const geo = new THREE.CylinderGeometry(rC, rC, len, 8);
+        // Cable rail: horizontal stainless cables 3" apart between the rails, a fitting at each end.
+        const rC = 0.012, rod = (r, L, t, y) => {
+          const geo = new THREE.CylinderGeometry(r, r, L, 8);
           if (a === 'x') geo.rotateZ(Math.PI / 2); else geo.rotateX(Math.PI / 2);
           const m = new THREE.Mesh(geo, balMat);
-          m.position.set(a === 'x' ? mid : fixed, cy, a === 'x' ? fixed : mid);
+          m.position.set(a === 'x' ? t : fixed, y, a === 'x' ? fixed : t);
           scene.add(m);
-        }
+          return m;
+        };
+        cableRows(AT.bot, AT.top).forEach(h => {
+          rod(rC, len, mid, heightFt + h).userData.part = 'cable';
+          [segFrom + rPW / 2 + 0.12, segTo - rPW / 2 - 0.12].forEach(t => { rod(rC * 2.2, 0.24, t, heightFt + h).userData.part = 'cableEnd'; });
+        });
       } else {
-        const balSpacing = 4 / 12;
-        const balCount   = Math.floor(len / balSpacing) - 1;
-        for (let i = 1; i <= balCount; i++) {
-          const t = segFrom + balSpacing * i;
-          if (t >= segTo) continue;
-          const bm = new THREE.Mesh(new THREE.BoxGeometry(0.06, balH, 0.06), balMat);
+        const gap = len / gaps, n = balustersIn(gap) + 1, w = railType3d.baluster === 'railing.woodBaluster' ? 1.25 / 12 : 0.06;
+        for (let g = 0; g < gaps; g++) for (let i = 1; i < n; i++) {
+          const t = segFrom + gap * (g + i / n);
+          const bm = new THREE.Mesh(new THREE.BoxGeometry(w, balH, w), balMat);
           bm.position.set(a === 'x' ? t : fixed, balY, a === 'x' ? fixed : t);
+          bm.userData.part = 'baluster';
           scene.add(bm);
         }
       }
@@ -14230,7 +14220,7 @@ function init3D() {
 
     // Runs and posts are railingLayout()'s, the list the estimate bills.
     const RL = railingLayout();
-    RL.runs.forEach(r => renderRailSeg(r.a, r.fixed, r.from, r.to));
+    RL.runs.forEach(r => renderRailSeg(r.a, r.fixed, r.from, r.to, r.n));
     RL.posts.forEach(p => {
       if (p.stair) return;                                   // shared with a stair, which draws it at the height of its own rail
       const m = new THREE.Mesh(new THREE.BoxGeometry(rPW, postFullH, rPW), railMat);
@@ -14724,7 +14714,7 @@ function init3D() {
       // system's own infill. Raked sections run parallel to the stringers, their top level with the deck's
       // (or the landing's) 36" rail where they meet the head post; sections on a landing are level.
       {
-        const rT = 1.5 / 12, postW = RAIL_POST_ACTUAL_FT, GUARD_FT = 3, slope = stepRise / stepRun;
+        const rT = 1.5 / 12, rH = railHighFt(railType3d), postW = RAIL_POST_ACTUAL_FT, GUARD_FT = 3, slope = stepRise / stepRun;
         // The line of a flight's nosings at distance d.
         const line = sg => d => sg.top + stepRise - slope * (d - sg.d0);
         // a straight piece between two points of a run, `across` from its centre line
@@ -14733,22 +14723,27 @@ function init3D() {
           const along = F.edge + F.sign * (a + b) / 2, ac = F.centre + across, y = (ya + yb) / 2;
           if (F.horiz) { m.position.set(along, y, ac); m.rotation.z = -F.sign * ang; }
           else         { m.position.set(ac, y, along); m.rotation.x =  F.sign * ang; }
-          scene.add(m);
+          scene.add(m); return m;
         };
         const lumber = (w, h) => (L, hz) => hz ? new THREE.BoxGeometry(L, h, w) : new THREE.BoxGeometry(w, h, L);
-        const cable  = (L, hz) => { const g = new THREE.CylinderGeometry(0.012, 0.012, L, 8); if (hz) g.rotateZ(Math.PI / 2); else g.rotateX(Math.PI / 2); return g; };
+        const round = r => (L, hz) => { const g = new THREE.CylinderGeometry(r, r, L, 8); if (hz) g.rotateZ(Math.PI / 2); else g.rotateX(Math.PI / 2); return g; };
+        const cable = round(0.012), fitting = round(0.012 * 2.2);
         const upright = (F, d, across, y0, h, w, mat) => {
           const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), mat), along = F.edge + F.sign * d, ac = F.centre + across;
-          m.position.set(F.horiz ? along : ac, y0 + h / 2, F.horiz ? ac : along); scene.add(m);
+          m.position.set(F.horiz ? along : ac, y0 + h / 2, F.horiz ? ac : along); scene.add(m); return m;
         };
         // sg = the raked flight it stands on, or null for a level section at height y0
         const section = (F, across, s, sg, y0) => {
-          const yAt = sg ? line(sg) : () => y0, top = (sg ? sg.guardUp : GUARD_FT) - rT / 2, bot = (sg ? RP.railClear : 1.5 / 12) + rT / 2, { a, b } = s;
-          const a0 = s.head ? sg.d0 + sg.faceD - rT / 2 * RP.cosA * slope : a;      // at a head post its top corner meets the post's face, not the post's top
-          [top, bot].forEach(h => bar(F, across, a0, yAt(a0) + h, b, yAt(b) + h, lumber(rT, rT), railMat));
-          if (railIsCable) for (let h = bot + 3 / 12; h < top - 0.02; h += 3 / 12) bar(F, across, a0, yAt(a0) + h, b, yAt(b) + h, cable, balMat);
-          else for (let i = 1, n = Math.max(1, Math.ceil((b - a) / (4 / 12) - 1e-6)); i < n; i++) {
-            const d = a + (b - a) * i / n; upright(F, d, across, yAt(d) + bot, top - bot - rT / 2, 0.06, balMat);
+          const yAt = sg ? line(sg) : () => y0, { a, b, top, bot } = s;
+          const a0 = s.head ? sg.d0 + sg.faceD - rH / 2 * RP.cosA * slope : a;      // at a head post its top corner meets the post's face, not the post's top
+          [top, bot].forEach(h => bar(F, across, a0, yAt(a0) + h, b, yAt(b) + h, lumber(rT, rH), railMat));
+          s.rows.forEach(h => {
+            bar(F, across, a0, yAt(a0) + h, b, yAt(b) + h, cable, balMat).userData.part = 'cable';
+            const k = 0.24 * RP.cosA, off = postW / 2 + 0.01;             // a fitting where the cable ends
+            [[s.c0, a + off, a + off + k], [s.c1, b - off - k, b - off]].forEach(([on, p, q]) => { if (on) bar(F, across, p, yAt(p) + h, q, yAt(q) + h, fitting, balMat).userData.part = 'cableEnd'; });
+          });
+          for (let i = 1, n = s.bal + 1; i < n; i++) {
+            const d = a + (b - a) * i / n; upright(F, d, across, yAt(d) + bot, top - bot - rH / 2, railType3d.baluster === 'railing.woodBaluster' ? 1.25 / 12 : 0.06, balMat).userData.part = 'baluster';
           }
         };
         // Post tops: ½" over the raked rail where it meets the post's uphill face, so the rail and the
