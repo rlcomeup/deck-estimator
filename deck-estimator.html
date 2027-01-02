@@ -1321,6 +1321,14 @@
           </select>
         </div>
         <div class="field" style="margin-top:.4rem">
+          <label for="stairPad" title="The code asks for a floor or landing at the foot of every stair, as wide as the stair and at least 36 inches long.">Landing at the foot <span style="font-size:10px;color:var(--muted)">(as wide as the stairs, 3′ long)</span></label>
+          <select id="stairPad">
+            <option value="none" selected>Not included: a solid, level surface is there</option>
+            <option value="concrete">Concrete pad, 4″ thick</option>
+            <option value="pavers">Concrete pavers, 12″ × 12″</option>
+          </select>
+        </div>
+        <div class="field" style="margin-top:.4rem">
           <label title="When a tall flight splits at a mid landing, the lower flight can turn 90° at the platform. A turned landing is stair-width × stair-width (the flight needs a full-width face to exit).">Landing turn <span style="font-size:10px;color:var(--muted)">(split flights only)</span></label>
           <select id="stairLandingTurn">
             <option value="straight" selected>Straight through</option>
@@ -1433,6 +1441,11 @@ const PRICE_CATALOG = [
   { cat:'Concrete & footings', id:'concrete.tube10', item:'10" form tube (48" stick)', unit:'$/ea',  price:15.28 },
   { cat:'Concrete & footings', id:'concrete.tube12', item:'12" form tube (48" stick)', unit:'$/ea',  price:16.68 },
   { cat:'Concrete & footings', id:'concrete.tube16', item:'16" form tube (48" stick)', unit:'$/ea',  price:39.98 },
+  { cat:'Concrete & footings', id:'pad.joint',   item:'Expansion joint strip, ½" × 4" × 5′ (stair landing pad)', unit:'$/ea', price:3.67 },
+  { cat:'Concrete & footings', id:'pad.stone',   item:'Concrete paver, 12" × 12" × 1½" (stair landing)', unit:'$/ea', price:1.78 },
+  { cat:'Concrete & footings', id:'pad.base',    item:'Paver base, 0.5 cu ft bag', unit:'$/ea', price:6.47 },
+  { cat:'Concrete & footings', id:'pad.sand',    item:'Paver leveling sand, 0.5 cu ft bag', unit:'$/ea', price:5.97 },
+  { cat:'Concrete & footings', id:'pad.edging',  item:'Paver edging with spikes, 6′ 8″ piece', unit:'$/ea', price:10.10, packs:[{n:2,price:20.20}], note:'Sold in pairs' },
   { cat:'Concrete & footings', id:'footing.helical', item:'Helical screw pier',        unit:'$/ea',  price:95.00 },
   { cat:'Concrete & footings', id:'footing.deckblock', item:'Precast deck pier block', unit:'$/ea',  price:9.98 },
   { cat:'Concrete & footings', id:'footing.auger',   item:'Power auger rental (1 day)', unit:'$/day', price:125 },
@@ -1913,9 +1926,9 @@ function priceStatus(id) {
 const WOOD_DECK_LENS = [8, 10, 12, 14, 16];
 const COMP_DECK_LENS = [12, 16, 20];
 const SPECIES = [
-  { label: 'Pressure-Treated Pine',         lens: WOOD_DECK_LENS, prices: {}, treadOC: 12, deckHex: '#C89040', grainHex: '#7a5418' },
-  { label: 'Cedar',                         lens: WOOD_DECK_LENS, prices: {}, treadOC: 12, deckHex: '#BE8050', grainHex: '#7a5230' },
-  { label: 'Redwood',                       lens: WOOD_DECK_LENS, prices: {}, treadOC: 12, deckHex: '#A85638', grainHex: '#6e3820' },
+  { label: 'Pressure-Treated Pine',         lens: WOOD_DECK_LENS, prices: {}, treadOC: 12, deckHex: '#C2A272', grainHex: '#8A6536' },
+  { label: 'Cedar',                         lens: WOOD_DECK_LENS, prices: {}, treadOC: 12, deckHex: '#B98459', grainHex: '#79472A' },
+  { label: 'Redwood',                       lens: WOOD_DECK_LENS, prices: {}, treadOC: 12, deckHex: '#9C6A50', grainHex: '#6B4130' },
   { label: 'Composite (Trex-style)',        lens: COMP_DECK_LENS, prices: {}, treadOC: 12, deckHex: '#8A7B67', grainHex: '#5c5044' },   // capped composite, warm greige
   { label: 'TimberTech EDGE (composite)',   lens: COMP_DECK_LENS, prices: {}, treadOC: 12, deckHex: '#9C958B', grainHex: '#6c665c' },   // capped composite, light grey
   { label: 'TimberTech PRO (composite)',    lens: COMP_DECK_LENS, prices: {}, treadOC: 12, deckHex: '#7C6A57', grainHex: '#514438' },   // capped composite, mocha
@@ -4971,9 +4984,10 @@ function breakerSegmentsOf(breakers, length) {
   return segs;
 }
 // The scored terms, in feature-vector order. rail / stair / door / zone come from
-// the survey of built decks: breakers that end AT a guard post, line up with the
-// stair opening or a house door, and divide use zones (dining | lounge) recur
-// across builders. Doors and zones are marked on the grid by the user.
+// the survey of built decks: breakers that end AT a guard post, line up with a house
+// door, and divide use zones (dining | lounge) recur across builders. Doors and zones
+// are marked on the grid by the user. A stair is the opposite: a breaker that ends where
+// one begins draws the eye there, so it stays clear of the opening (user rule).
 const BRK_TERMS = ['waste', 'sym', 'uniform', 'feature', 'extraBreaker', 'rail', 'stair', 'door', 'zone'];
 // Slider position t (0 = COST … 1 = LOOKS) → the optimizer's score weights.
 // Single source for the live #breakerStyle slider, the Breaker Lab's candidate
@@ -5046,11 +5060,13 @@ function deckFeetPerPiece(s, stock) {
 //   feature — distance from each corner/shared-plane feature to its nearest breaker (cap 4 ft)
 //   extraBreaker — breakers BEYOND the fewest this region can have (`extra.kMin`)
 //   rail    — mean distance from each breaker to the nearest guard post it could meet (cap 1 ft)
-//   stair   — distance from the stair opening (centre / edges) to the nearest breaker (cap 3 ft)
+//   stair   — 1 where a breaker runs into a stair opening, falling to 0 once it is 2 ft clear; the worst one counts
 //   door    — per door: a breaker ON its centre or jamb = 0; a NEAR MISS (≤ 2.5 ft off) = 1,
 //             it reads as a mistake; clear of the door = 0.4. Averaged over the doors.
 //   zone    — mean distance from each zone boundary to its nearest breaker (cap 2 ft)
-// `extra` = { railXs, stairXs, doors: [[jamb, centre, jamb]…], zoneXs, trim, stock, kMin }.
+// `extra` = { railXs, stairs: [[from, to]…], doors: [[jamb, centre, jamb]…], zoneXs, trim, stock, kMin }.
+const STAIR_CLEAR_FT = 1;                       // the least a breaker keeps from a stair opening
+const stairClearFt = (x, [from, to]) => Math.max(from - x, x - to);   // how far x lies outside it (negative: inside)
 function breakerFeatures(breakers, length, features, extra) {
   const x = extra || {}, trim = x.trim || 0, stock = x.stock || deckStockLengths();
   const segs = breakerSegmentsOf(breakers, length);
@@ -5076,7 +5092,7 @@ function breakerFeatures(breakers, length, features, extra) {
     for (const f of features) acc += Math.min(nearest(f, breakers), CAP) / CAP;
     feature = acc / features.length;
   } else if (features.length && !breakers.length) feature = 1;
-  const railXs = x.railXs || [], stairXs = x.stairXs || [], doors = x.doors || [], zoneXs = x.zoneXs || [];
+  const railXs = x.railXs || [], stairs = x.stairs || [], doors = x.doors || [], zoneXs = x.zoneXs || [];
   let rail = 0;
   if (railXs.length && breakers.length) {
     let acc = 0;
@@ -5084,10 +5100,7 @@ function breakerFeatures(breakers, length, features, extra) {
     rail = acc / breakers.length;
   }
   let stair = 0;
-  if (stairXs.length) {
-    if (!breakers.length) stair = 1;
-    else { let d = Infinity; for (const s of stairXs) d = Math.min(d, nearest(s, breakers)); stair = Math.min(d, 3) / 3; }
-  }
+  for (const b of breakers) for (const st of stairs) stair = Math.max(stair, 1 - Math.max(0, stairClearFt(b, st)) / 2);
   let door = 0;
   if (doors.length && breakers.length) {
     for (const lines of doors) {
@@ -5123,7 +5136,7 @@ const brkDeckScore = (weights, phis) => phis.reduce((s, phi) => s + brkScore(wei
 // The network's share grows with the number of picks. No weight may go negative, and the
 // breaker count keeps at least half its starting weight and is hidden from the hidden
 // layer, so picks can never teach "more breakers is better".
-const BRK_TERMS_VERSION = 3;                         // bump when a term is added or changes meaning → stored picks are re-measured
+const BRK_TERMS_VERSION = 4;                         // bump when a term is added or changes meaning → stored picks are re-measured
 const BRK_IX = BRK_TERMS.indexOf('extraBreaker');
 const BRK_FLOOR = 0.01;
 const brkPrior = () => { const p = breakerWeightsFromT(0.6); return BRK_TERMS.map(k => p[k]); };
@@ -5599,11 +5612,9 @@ function _computeDeckingLayout() {
   // Guard posts on the edges a breaker runs into (posts on side runs sit parallel to
   // breakers), the stair openings on those edges, and the user's door / zone marks.
   const railAbsXs = railingPostPositions().filter(p => p.a === 'x').map(p => p.x);
-  const stairAbsXs = (() => {
-    const g = stairGapsForSides({ minR, maxR, minC, maxC }, document.getElementById('deckType')?.value === 'freestanding');
-    const xs = [];
-    [...g.top, ...g.bottom].forEach(({ from, to }) => xs.push(from, (from + to) / 2, to));
-    return xs;
+  const stairSpans = (() => {
+    const g = stairGapsForSides({ minR, maxR, minC, maxC }, true);
+    return [...g.top, ...g.bottom].map(({ from, to }) => [from, to]);
   })();
   // Doors: each horizontal run of door cells → [jamb, centre, jamb].
   // Zones: every X where two side-by-side cells carry different zones (a zone next to
@@ -5642,7 +5653,8 @@ function _computeDeckingLayout() {
   // between joists is fine: computeBlocking backs whatever the board ends need.
   // Two passes: every layout is screened on its term vector, then the best few are
   // re-scored with the real cutting plan. Layouts that leave a field piece under 2 ft on
-  // any row, or a breaker that close to an inside corner, are only used when nothing else fits.
+  // any row, or a breaker that close to an inside corner, are only used when nothing else fits,
+  // and one with a breaker where a stair begins last of all: an extra breaker goes before that.
   const MIN_PIECE = 2, FINALISTS = 32;
   const weights = breakerWeightsNow(), forced = window._breakerForce || null;
   const chosenXs = [], phisOut = [];
@@ -5660,7 +5672,7 @@ function _computeDeckingLayout() {
       if (len <= maxBoard + 1e-6) return;
       const rel = (xs, m = 0.3) => xs.filter(x => x > pL + m && x < pR - m).map(x => +(x - pL).toFixed(4));
       const features = rel([...cornerXs, ...chosenXs]);
-      const extra = { railXs: rel(railAbsXs), stairXs: rel(stairAbsXs), zoneXs: rel(zoneAbsXs),
+      const extra = { railXs: rel(railAbsXs), stairs: stairSpans.filter(([a, b]) => b > pL - 2 && a < pR + 2).map(([a, b]) => [+(a - pL).toFixed(4), +(b - pL).toFixed(4)]), zoneXs: rel(zoneAbsXs),
                       doors: doorLines.map(d => rel(d)).filter(d => d.length), trim: TRIM, stock };
       const abs = b => b.map(v => v + pL);
       const score = phi => brkScore(weights, phi);
@@ -5676,8 +5688,8 @@ function _computeDeckingLayout() {
         // dropped, so a breaker lands ON a line or well clear of it, never just beside it.
         const pos = [...new Set(exact)];
         const addClear = (list, d) => { const kept = pos.slice(); list.forEach(x => { if (!kept.some(y => Math.abs(x - y) < d)) pos.push(x); }); };
-        addClear(extra.stairXs, 0.46);
         addClear(extra.railXs, 0.46);
+        addClear(extra.stairs.flatMap(([a, b]) => [+(a - STAIR_CLEAR_FT).toFixed(4), +(b + STAIR_CLEAR_FT).toFixed(4)]), 0.3);      // as near to a stair as one may come
         addClear(even, 0.12);
         addClear(joistXs.map(x => +(x - pL).toFixed(4)).filter(x => x > 0 && x < len), 0.3);
         const uniq = [...new Set(pos)].filter(x => x >= MIN_PIECE && x <= len - MIN_PIECE).sort((a, b) => a - b);
@@ -5695,13 +5707,13 @@ function _computeDeckingLayout() {
       } else if (cand.layouts.length) {
         const S = Float64Array.from(cand.phis, p => p ? score(p) : Infinity);
         const order = Array.from(S.keys()).sort((a, b) => S[a] - S[b] || a - b);
-        const grade = i => {                                 // 0 = every row fine · 1 = leaves a stub · 2 = a piece longer than a board
+        const grade = i => {                                 // 0 = every row fine · 1 = leaves a stub · 2 = runs into a stair · 3 = a piece longer than a board
           if (cand.ok[i] === undefined) {
             const planes = [...chosenXs, ...abs(cand.layouts[i])].sort((a, b) => a - b);
             let g2 = 0;
             for (const g of rows) {
               const ps = rowPieces(g, planes);
-              if (ps.some(([a, b]) => b - a > maxBoard + 1e-4 && a < pR && b > pL && long.includes(g))) { g2 = 2; break; }
+              if (ps.some(([a, b]) => b - a > maxBoard + 1e-4 && a < pR && b > pL && long.includes(g))) { g2 = 3; break; }
               if (ps.length > 1 && ps.some(([a, b]) => b - a < MIN_PIECE - 1e-6)) g2 = 1;
               // A breaker goes on an inside corner's line or well clear of it, never just beside it.
               if (g.corners.length && planes.some(p => { const d = Math.min(...g.corners.map(c => Math.abs(p - c))); return d > 0.05 && d < MIN_PIECE + TRIM - 1e-6 && cutsRow(p, g); })) g2 = 1;
@@ -5709,11 +5721,12 @@ function _computeDeckingLayout() {
             // Nor a couple of inches beside any corner's line, if the same breakers fit with it on the line.
             const snap = planes.map(p => cornerXs.find(c => Math.abs(c - p) > 0.05 && Math.abs(c - p) < 0.46) ?? p);
             if (!g2 && snap.some((p, k) => p !== planes[k]) && long.every(g => rowPieces(g, snap).every(([a, b]) => b - a <= maxBoard + 1e-4 || a >= pR || b <= pL))) g2 = 1;
+            if (g2 < 2 && abs(cand.layouts[i]).some(p => stairSpans.some(st => stairClearFt(p, st) < STAIR_CLEAR_FT - 1e-3))) g2 = 2;
             cand.ok[i] = g2;
           }
           return cand.ok[i];
         };
-        for (const allow of [0, 1, 2]) {
+        for (const allow of [0, 1, 2, 3]) {
           let seen = 0, bestS = Infinity;
           for (let q = 0; q < order.length && seen < FINALISTS && q < 6000; q++) {
             const i = order[q];
@@ -8116,12 +8129,40 @@ function calcStairs(heightIn, widthIn, includeRisers, riseIn, runIn, composite =
 }
 
 // ─── Concrete stair landing ─────────────────────────────────────────
-// Code (IRC R311.7.6): a landing at the foot of each flight, at least as
-// wide as the stair and 36" deep in the direction of travel. 4" slab with
-// wire mesh; stringers bear on a PT kicker plate fastened down to the footing
-// with concrete screws.
-const LANDING_DEPTH_FT   = 3;     // 36" min depth of travel (IRC R311.7.6)
-const LANDING_THK_IN     = 4;     // landing slab thickness
+// ─── The landing at the foot of the stairs (#stairPad) ───────────────
+// IRC R311.7.6: a floor or landing at the foot of each stair, at least as wide as the stair and 36" long the way you
+// walk; R311.7.7: it may fall ¼" per foot at most. Its top is level with the ground the stair was worked out for, so
+// the last step is as high as the others. The stringers stand on their own, deeper footing (Fig. 40), which a strip
+// of joint filler keeps apart from the pad: the national guide allows no stringers on a shallow slab.
+//   concrete  a 4" slab on 4" of the same #57 stone that goes under the deck, poured in 2×4 forms
+//   pavers    12" stones on 1" of sand over 4" of paver base that reaches 4" past their edging
+const PAD = { lenFt: 3, thkIn: 4, baseIn: 4, jointIn: 0.5, fallInPerFt: 1 / 8, stoneFt: 1, stoneIn: 1.5, sandIn: 1, pastIn: 4, edgeFt: 80 / 12, bagCf: 0.5, stripFt: 5, cutFt: 5 };
+const padKind = () => document.getElementById('stairPad')?.value || 'none';
+const padStones = wFt => ({ across: Math.ceil(wFt / PAD.stoneFt - 1e-6), rows: Math.ceil(PAD.lenFt / PAD.stoneFt - 1e-6) });
+function calcStairPads(widthsFt) {
+  const kind = padKind(), n = widthsFt.length;
+  if (kind === 'none' || !n) return null;
+  const sum = f => +widthsFt.reduce((t, w) => t + f(w), 0).toFixed(3), area = sum(w => w * PAD.lenFt), L = PAD.lenFt;
+  const o = { kind, n, area, cf: 0, stoneCf: 0, lines: [], name: kind === 'concrete' ? `concrete pad, ${PAD.thkIn}″ thick` : 'concrete pavers, 12″ × 12″' };
+  if (kind === 'concrete') {
+    o.cf = +(area * PAD.thkIn / 12).toFixed(2); o.stoneCf = area * PAD.baseIn / 12;
+    // One set of forms, used for one pad after the other: two sides, the front past both of them, six 12" stakes.
+    const w = Math.max(...widthsFt), forms = boardsFor([L, L, w + 0.25, 1, 1, 1, 1, 1, 1], BOARD_PRICE['2x4']);
+    Object.entries(forms.byLen).forEach(([len, q]) => o.lines.push([`Stair landing pad — forms and stakes (2×4) — ${len}′ stock`, q, 'pcs', stockBoardPrice(BOARD_PRICE['2x4'], +len)]));
+    o.lines.push(['Stair landing pad — expansion joint strip (½&Prime; × 4&Prime; × 5′, against the stringer footing)', sum(w => Math.ceil(w / PAD.stripFt - 1e-6)), 'pcs', pb('pad.joint')]);
+    o.hours = +(n * 1 + area * (PAD.thkIn + PAD.baseIn) / 12 * 0.08 + o.cf * 0.3 + area * 0.04).toFixed(2);          // forms, digging, mixing and pouring, finishing
+  } else {
+    const past = PAD.pastIn / 12, bags = cf => Math.ceil(cf / PAD.bagCf - 1e-6), baseCf = sum(w => (w + 2 * past) * (L + past)) * PAD.baseIn / 12, deep = PAD.baseIn + PAD.sandIn + PAD.stoneIn;
+    o.lines.push(['Stair landing — concrete pavers (12&Prime; × 12&Prime; × 1½&Prime;)', sum(w => { const q = padStones(w); return q.across * q.rows; }), 'pcs', pb('pad.stone')],
+      [`Stair landing — paver base (0.5 cu ft bags, ${PAD.baseIn}&Prime; deep)`, bags(baseCf), 'bags', pb('pad.base')],
+      [`Stair landing — leveling sand (0.5 cu ft bags, ${PAD.sandIn}&Prime; deep)`, bags(area * PAD.sandIn / 12), 'bags', pb('pad.sand')]);
+    const edge = sum(w => Math.ceil((2 * L + w) / PAD.edgeFt - 1e-6));
+    o.lines.push(['Stair landing — paver edging with spikes (6′ 8&Prime;, three sides)', edge, 'pcs', pb('pad.edging'), cheapestPackBuy(hwPacks('pad.edging'), edge)]);
+    o.hours = +(n * 0.5 + area * deep / 12 * 0.08 + baseCf * 0.1 + area * 0.1).toFixed(2);                          // edging, digging, base, laying
+  }
+  o.cost = +o.lines.reduce((t, [, q, , ea, pack]) => t + (pack ? pack.cost : q * ea), 0).toFixed(2);
+  return o;
+}
 const STRINGER_FOOT_DEEP_IN = 12; // stringer-bearing footing depth (Fairfax Fig 40)
 const STRINGER_FOOT_RUN_IN  = 14; // bearing-footing run beneath the stringer ends: the whole level seat of a cut 2×12
 const STRINGER_FOOT_UP_FT   = 0.5 / 12;   // its top stands this far above the ground (Fig. 40)
@@ -8211,10 +8252,20 @@ function splitFlightSteps(riseIn, stepRiseIn, stepRunIn = 11, railType = null) {
   return { N, U: N - L, L };
 }
 // Landing platform depth in the direction of travel. A STRAIGHT-through landing is
-// LANDING_TRAVEL_FT deep; a TURNED landing must be stair-width × stair-width — the
-// lower flight exits through a side face, which has to be a full stair width wide.
+// LANDING_TRAVEL_FT deep; on a TURNED one the lower flight leaves through a side face, `near` ft from
+// the landing's near edge and `far` ft from its far one.
 function landingDepthFt(widthIn, turn) {
-  return (turn && turn !== 'straight') ? Math.max(LANDING_TRAVEL_FT, widthIn / 12) : LANDING_TRAVEL_FT;
+  if (!turn || turn === 'straight') return LANDING_TRAVEL_FT;
+  const { near, far } = turnOffsets(widthIn / 12);
+  return near + widthIn / 12 + far;
+}
+// The two flights of a turned stair share ONE post at the inside corner (user rule: no gap there). It stands on
+// the landing, 1/8" past the upper flight's last tread, `post` ft past its last riser; the lower flight lies where
+// its near rail starts from that post. `far`: what a narrow stair's landing needs to leave 3' to walk on.
+function turnOffsets(wFt) {
+  const { riser, nose } = treadLayout((+document.getElementById('stairRunIn')?.value || 11) / 12);
+  const post = riser + nose + DECK_GAP_FT + RAIL_POST_ACTUAL_FT / 2, near = LANDING_STRINGER_BEAR_FT + post - RAIL_CENTER_INSET_FT;
+  return { post, near, far: Math.max(0, 3 + LANDING_STRINGER_BEAR_FT - near - wFt) };
 }
 // Landing frame sized by the SAME rules as the main deck — the deck's own joist OC
 // and the code span tables (Fairfax TABLE 2/3) — but for the landing's OWN small
@@ -8257,8 +8308,7 @@ function landingBraces(wFt, dFt, postHt, IN = landingInsets(wFt, dFt, false, 0))
 //   d = [near, far] along the way down, a = [−, +] across it
 function landingInsets(wFt, dFt, turned, exitSo) {
   if (!turned) return { d: [0.5, 0.625], a: [0.5, 0.5] };
-  const i = (dFt - wFt) / 2 < 5 / 12 ? 8.5 / 12 : 0.5;
-  return { d: [i, i], a: [exitSo < 0 ? 0.625 : 0.5, exitSo > 0 ? 0.625 : 0.5] };
+  return { d: [0.5, turnOffsets(wFt).far + 8.5 / 12], a: [exitSo < 0 ? 0.625 : 0.5, exitSo > 0 ? 0.625 : 0.5] };
 }
 // The landing platform: stair-width × LANDING_TRAVEL_FT mini-deck — PT beams +
 // joists (landingFraming sizes) + RIM JOISTS capping the joist ends (the flight
@@ -8404,7 +8454,8 @@ function stairPlan(riseIn, widthIn, side = 'back', noRail = {}, railType = RAILI
   // The upper flight's last post stands between the landing's first two boards, clear of the bottom
   // step. The lower flight's rails start from the post at the landing's far edge, as at the deck.
   const knee1 = sp ? nUp * run + seam : 0;
-  const knee2 = sp ? lowAt - RAIL_CENTER_INSET_FT : 0;                 // far end of the landing's guard
+  const off2 = turned ? turnOffsets(wFt) : { near: 0, far: 0, post: 0 }, knee2 = sp ? lowAt - off2.far - RAIL_CENTER_INSET_FT : 0;
+  const mid2 = nUp * run - LANDING_STRINGER_BEAR_FT + off2.near + wFt / 2;      // turned: where the lower flight's middle lies along the first axis                 // far end of the landing's guard
   const guard = riseIn >= 30;                                          // p. 25, taken at 30" like the deck's
   // ── Guard posts, on the seam between two boards of a tread ──
   const seams = (n, at) => Array.from({ length: n }, (_, s) => at + s * run + seam);
@@ -8432,20 +8483,17 @@ function stairPlan(riseIn, widthIn, side = 'back', noRail = {}, railType = RAILI
   const flat  = sp ? place(knee1, knee2, null, maxFlat) : [];
   const sLow  = sp ? seams(nLow, low0) : [], lowEnd = sLow[sLow.length - 1];
   const lower = sp ? place(low0 - RAIL_CENTER_INSET_FT, lowEnd, sLow, maxRake) : [];
-  // On a turned stair the side next to the upper flight has no room for a head post: its first post
-  // stands on the first tread, 4.3" at most from the landing.
-  const near0 = Math.min(seam, 4.3 / 12 + RAIL_POST_ACTUAL_FT / 2), nearBy = !sp ? [] : lowEnd > near0 + 0.5 ? place(near0, lowEnd, sLow, maxRake) : [lowEnd];
   const horiz = side === 'left' || side === 'right';
   const dx = horiz ? (side === 'right' ? 1 : -1) : 0, dz = horiz ? 0 : (side === 'back' ? 1 : -1);
   const [tx, tz] = turn === 'left' ? [dz, -dx] : [-dz, dx];
   const exitSo = turned ? (tx === 1 || tz === 1 ? 1 : -1) : 0;         // side of the landing a turned stair leaves by
-  const corner = turned && (landD - wFt) / 2 > 0.15;                   // landing deeper than the stair is wide → its own corner post
   const aMax = wFt / 2 - RAIL_CENTER_INSET_FT;
-  // On the side a turned stair leaves by, the upper guard ends on the last tread and leaves the way open.
-  const upExit = sp ? place(headD, s0[s0.length - 1], s0, maxRake) : upper;
+  // On the side a turned stair leaves by, the upper guard ends at the post of the inside corner, where the lower
+  // flight's near guard starts.
+  const inCorner = nUp * run + off2.post, upExit = turned ? place(headD, inCorner, s0, maxRake) : upper;
   const sides = !guard ? [] : [-1, 1].filter(so => !(so < 0 ? noRail.neg : noRail.pos)).map(so => {
     const head = isHead(so);                                           // the first post is the deck railing's
-    return so === exitSo ? { so, head, ds: [...upExit, ...(corner ? [knee2] : [])], secs: pairs(upExit, false, 0, true) }
+    return so === exitSo ? { so, head, ds: upExit, secs: pairs(upExit, false, 0, true) }
       : { so, head, ds: [...new Set([...upper, ...flat, ...(turned ? [] : lower)])],
           secs: [...pairs(upper, false, 0, true), ...pairs(flat, true), ...(turned ? [] : pairs(lower, false, 1, true))] };
   });
@@ -8456,18 +8504,18 @@ function stairPlan(riseIn, widthIn, side = 'back', noRail = {}, railType = RAILI
   const railClear = Math.max(clearMin, Math.min(1.5 / 12, 0.5 / kBall - triFt)), ballIn = +((triFt + railClear) * kBall * 12).toFixed(2);
   // Turned: both sides of the lower flight (far = the side of the landing's far edge, whose head post
   // stands at that corner), and the landing's far edge (positions across, + toward the exit).
-  const low = guard && turned ? { sides: [{ so: dx + dz, us: lower, secs: pairs(lower, false, 1, true) }, { so: -dx - dz, us: nearBy, secs: pairs(nearBy, false, 1) }] } : null;
+  const low = guard && turned ? { sides: [{ so: dx + dz, us: lower, secs: pairs(lower, false, 1, true) }, { so: -dx - dz, us: lower, secs: pairs(lower, false, 1, true), shared: sides.some(q => q.so === exitSo) }] } : null;
   const rim = guard && turned ? (() => { const as = place(-aMax, aMax, null, maxFlat);
     return { d: knee2, as, mids: as.slice(1, -1), secs: pairs(as, true) }; })() : null;
   const secs  = [...sides.flatMap(s => s.secs), ...(low ? low.sides.flatMap(s => s.secs) : []), ...(rim ? rim.secs : [])];
-  const posts = sides.reduce((n, s) => n + s.ds.length - (s.head ? 1 : 0), 0) + (low ? low.sides.reduce((n, s) => n + s.us.length, 0) : 0) + (rim ? rim.mids.length : 0);
+  const posts = sides.reduce((n, s) => n + s.ds.length - (s.head ? 1 : 0), 0) + (low ? low.sides.reduce((n, s) => n + s.us.length - (s.shared ? 1 : 0), 0) : 0) + (rim ? rim.mids.length : 0);
   // ── Flight segments: handrail (4+ risers, one side) and stringer supports ──
   const topFt = num('deckHeight', 36) / 12, dropFt = riseIn / 12 - topFt, slope = rise / run;
   const treadH = 1 / 12, beamH = LUMBER_DEPTH_FT['2x8'], pathLen = lowAt + (sp ? nLow : nUp) * run;
   // Lowest ground across the stair's width at distance d (`turned2`: along the lower flight of a turned stair).
   const groundAt = (d, turned2) => !at ? -dropFt * Math.min(1, d / pathLen)
     : -Math.max(...[-0.5, 0, 0.5].map(k => k * wFt).map(a => {
-        const [e, f] = turned2 ? [nUp * run - 1 + landD / 2 + a, wFt / 2 + d] : [d, a];     // along the first axis, across it
+        const [e, f] = turned2 ? [mid2 + a, wFt / 2 + d] : [d, a];     // along the first axis, across it
         return turned2 ? groundDropFt(at.x + dx * e + tx * f, at.z + dz * e + tz * f) : groundDropFt(at.x + dx * e + (dx ? 0 : f), at.z + dz * e + (dx ? f : 0));
       }));
   //   n treads, the first at height top; from = the face the stringers hang on; board = a riser board on that face
@@ -8535,10 +8583,16 @@ function stairPlan(riseIn, widthIn, side = 'back', noRail = {}, railType = RAILI
   }
   if (sp) {
     const LF = landingFraming(widthIn, landD);
-    hang.push({ land: true, turned, exitSo, wFt, landD, rise, run, back: 0, face: low0, jSize: LF.jSize, bDepthFt: LF.bDepthFt, nJoist: LF.nJoist, upFt: topFt - sp.U * rise - groundAt(turned ? 0 : lowAt, turned) });
+    hang.push({ land: true, turned, exitSo, wFt, landD, mid: (dx + dz) * (off2.far - off2.near) / 2, rise, run, back: 0, face: low0, jSize: LF.jSize, bDepthFt: LF.bDepthFt, nJoist: LF.nJoist, upFt: topFt - sp.U * rise - groundAt(turned ? 0 : lowAt, turned) });
   }
-  return { sp, risers, rise, run, wFt, cosA, angleDeg: +(Math.atan2(rise, run) * 180 / Math.PI).toFixed(1), turn, turned, landD, shift, off, topNose: top.nose, knee1, knee2, lowAt,
-           exitSo, corner, guard, sides, low, rim, secs, posts, segs, land, hang, railClear, ballIn };
+  // The ground under the landing at the foot, at its corners and the middle of its ends, measured from its top.
+  const footD = turned ? nLow * run : sp ? lowAt + nLow * run : nUp * run;
+  const padOff = !at ? [0] : [0, PAD.lenFt].flatMap(k => [-0.5, 0, 0.5].map(q => {
+    const [e, f] = turned ? [mid2 + q * wFt, wFt / 2 + footD + k] : [footD + k, q * wFt];
+    return dropFt + k * PAD.fallInPerFt / 12 - (turned ? groundDropFt(at.x + dx * e + tx * f, at.z + dz * e + tz * f) : groundDropFt(at.x + dx * e + (dx ? 0 : f), at.z + dz * e + (dx ? f : 0)));
+  }));
+  return { sp, risers, rise, run, wFt, cosA, padOff, angleDeg: +(Math.atan2(rise, run) * 180 / Math.PI).toFixed(1), turn, turned, landD, mid2, inCorner, shift, off, topNose: top.nose, knee1, knee2, lowAt,
+           exitSo, guard, sides, low, rim, secs, posts, segs, land, hang, railClear, ballIn };
 }
 
 // ─── What the stringers hang on ─────────────────────────────────────
@@ -8643,13 +8697,13 @@ function stairTopBill(hang, FP, joistSize, JB, RIM) {
       const depth = LUMBER_DEPTH_FT[h.jSize], L = { h, depth, len: h.turned ? h.landD : h.wFt, blocks: [], blockLen: 0, screws: [], nScrews: h.nJoist * 2 * RIM_SCREWS_PER_JOIST_END };
       if (h.turned) {                                                      // over the side: a second board from corner to corner, blocks behind it
         L.blocks = stairBlocksAt(h.wFt); L.blockLen = (h.wFt - jT) / (h.nJoist - 1) - 2 * jT;
-        L.screws = faceScrews(-h.landD / 2 + jT, h.landD / 2 - jT, stringersAt(h.wFt), [], depth);
+        L.screws = faceScrews(h.mid - h.landD / 2 + jT, h.mid + h.landD / 2 - jT, stringersAt(h.wFt), [], depth);      // (h.mid: its middle, from the flight's)
         L.nScrews += L.screws.length + 2 * RIM_SCREWS_PER_JOIST_END + L.blocks.length * BLOCK_SCREWS_PER_BLOCK;
         add(h.jSize, ...L.blocks.map(() => L.blockLen));
       }
       L.angles = h.turned ? 2 * L.blocks.length : h.nJoist;
       add(h.jSize, L.len); out.lands.push(L); out.nAngles += L.angles; out.screws += L.nScrews;
-      return rate(null, L.len / 2 - half < CONN_PAST_FT - 1e-6);
+      return rate(null, L.len / 2 - Math.abs(h.turned ? h.mid : 0) - half < CONN_PAST_FT - 1e-6);
     }
     if (hold.way === 'foot') return rate(null, false);
     const side = h.side === 'left' || h.side === 'right', f = side && out.faces.find(f => f.sign === h.sign && Math.abs(f.edge - h.edge) < 1e-6 && h.c > f.a && h.c < f.b);
@@ -8774,8 +8828,8 @@ let GRAVEL_DELIVERY_PER_LOAD = 150.00; // tandem dump truck
 const GRAVEL_TON_PER_LOAD      = 16;     // tandem capacity
 const GRAVEL_SPREAD_HRS_PER_CY = 1.0;    // wheelbarrow + rake by hand
 
-function calcGravel(sqFt) {
-  const cf    = sqFt * (GRAVEL_DEPTH_IN / 12);
+function calcGravel(sqFt, padCf = 0) {                // padCf: the bed of concrete stair landings, the same stone
+  const cf    = sqFt * (GRAVEL_DEPTH_IN / 12) + padCf;
   const cy    = cf / 27;
   const tons  = Math.ceil(cy * GRAVEL_TON_PER_CY * 10 - 1e-6) / 10;   // ordered by the tenth of a ton
   const loads = Math.max(1, Math.ceil(tons / GRAVEL_TON_PER_LOAD));
@@ -9650,12 +9704,13 @@ function render() {
     materialCost:  LDs.reduce((s, l) => s + l.materialCost, 0),
     laborHours:    LDs.reduce((s, l) => s + l.laborHours, 0),
   } : null;
+  const PADS = calcStairPads(stairWidthsIn.map(w => w / 12));          // the landings at their feet
   // ── Concrete (≥3000 psi): POOL every footing's volume, then buy the cheapest mix ──
   // Total ft³ = deck footings (code spread base + stem, from calcFootings) + every
   // stair-stringer footing. Bags are optimized ONCE over the pooled volume, so a
   // partial bag isn't wasted per footing-group.
   const concreteCfDeck  = +(C.cf || 0);                       // deck base + stem (0 for helical/block)
-  const concreteCfStair = (LAND ? LAND.cf : 0) + (MIDL ? MIDL.concreteCf : 0) + (SUPP ? SUPP.cf : 0);   // stringer, landing-post and mid-support footings
+  const concreteCfStair = (LAND ? LAND.cf : 0) + (MIDL ? MIDL.concreteCf : 0) + (SUPP ? SUPP.cf : 0) + (PADS ? PADS.cf : 0);   // stringer, landing-post and mid-support footings, and the pads at the foot
   const concreteCfTotal = +(concreteCfDeck + concreteCfStair).toFixed(2);
   const CONC = optimizeConcreteBags(concreteCfTotal, 3000);
   // The stairs' own lumber, for the spares, and the blocks under their guard posts (one each, in the
@@ -9740,7 +9795,7 @@ function render() {
   const LAY = calcLayout(countFootprintCorners(), posts, !atHouse);
   const L = calcLabor(sqFt, posts, F.joists + OPEN.boards, rate, digMethod, stainHrs, H.joint, CUT, H.throughBolts, LAY, heightIn);
 
-  const GV = calcGravel(sqFt);   // drainage gravel under the deck footprint
+  const GV = calcGravel(sqFt, PADS ? PADS.stoneCf : 0);   // drainage gravel under the deck footprint
   const CN = calcCopperNap(posts);  // field treatment at post-to-footing
   // Existing-deck demolition (optional): tear-off crew hours + roll-off dumpster(s)
   const DEMO = document.getElementById('demoEnabled')?.checked
@@ -9795,6 +9850,7 @@ function render() {
   // per-group bag costs are removed and replaced by CONC.cost).
   const matConcrete = (C.cost - deckBagCost) + (LAND ? LAND.materialCost - stairBagCost : 0) + CONC.cost
                     + (SPARE.bag ? SPARE.bag.count * SPARE.bag.price : 0)
+                    + (PADS ? PADS.cost : 0)                    // landing at the foot: forms and joint, or pavers and their bed
                     + (MIDL ? MIDL.tubeCost : 0);               // landing post form tubes (the concrete itself pools into CONC)
   // ── Cheapest-pack hardware purchasing ──────────────────────────────────────
   // Count-based fasteners are bought in whole retail PACKS (PRICE_CATALOG/DECK_FASTENERS
@@ -9877,6 +9933,7 @@ function render() {
   if (R)    addRaw('railing',   R.laborHours);
   if (ST)   addRaw('stairs',    ST.laborHours);
   if (LAND) addRaw('stairs',    LAND.laborHours);
+  if (PADS) addRaw('stairs',    PADS.hours);
   if (MIDL) addRaw('stairs',    MIDL.laborHours);
   if (SUPP) addRaw('stairs',    SUPP.laborHours);
   if (HR)   addRaw('stairrail', HR.laborHours);
@@ -9889,7 +9946,7 @@ function render() {
   const laborTotal = Lcost
     + cF('sitework')  * GV.hours * rate
     + cF('railing')   * (R ? R.laborCost : 0)
-    + cF('stairs')    * ((ST ? ST.laborHours * rate : 0) + (LAND ? LAND.laborHours * rate : 0) + (MIDL ? MIDL.laborHours * rate : 0) + (SUPP ? SUPP.laborHours * rate : 0))
+    + cF('stairs')    * ((ST ? ST.laborHours * rate : 0) + (LAND ? LAND.laborHours * rate : 0) + (PADS ? PADS.hours * rate : 0) + (MIDL ? MIDL.laborHours * rate : 0) + (SUPP ? SUPP.laborHours * rate : 0))
     + cF('stairrail') * ((HR ? HR.laborCost : 0) + (SG ? SG.laborCost : 0))
     + cF('demo')      * (DEMO ? DEMO.laborCost : 0);
   // Sales tax on the purchased GOODS (materials + delivery; labor/services aren't
@@ -9903,7 +9960,7 @@ function render() {
   // Total man-hours across all work (each part scaled by its calibration factor).
   const totalManHours = Lhours
     + cF('sitework')  * GV.hours
-    + cF('stairs')    * ((ST ? ST.laborHours : 0) + (LAND ? LAND.laborHours : 0) + (MIDL ? MIDL.laborHours : 0) + (SUPP ? SUPP.laborHours : 0))
+    + cF('stairs')    * ((ST ? ST.laborHours : 0) + (LAND ? LAND.laborHours : 0) + (PADS ? PADS.hours : 0) + (MIDL ? MIDL.laborHours : 0) + (SUPP ? SUPP.laborHours : 0))
     + cF('stairrail') * ((HR ? HR.laborHours : 0) + (SG ? SG.laborHours : 0))
     + cF('railing')   * (R ? R.laborHours : 0)
     + cF('demo')      * (DEMO ? DEMO.hours : 0);
@@ -9977,7 +10034,7 @@ function render() {
   addBom('2×4×8 batter boards & stakes', LAY.boards, 'pcs', STUD_2X4X8_PRICE);
   addBom("Mason's string line (500′ spool)", LAY.lineSpools, 'spool', MASON_LINE_PRICE);
   // Drainage gravel
-  addBom(`#57 stone (${GV.depthIn}&Prime; drainage layer)`, +GV.tons.toFixed(1), 'tons', GRAVEL_PRICE_TON);
+  addBom(`#57 stone (${GV.depthIn}&Prime; drainage layer${PADS && PADS.stoneCf ? ' + under the stair landing pad' : ''})`, +GV.tons.toFixed(1), 'tons', GRAVEL_PRICE_TON);
   addBom('Gravel delivery (tandem truck)', GV.loads, 'loads', GRAVEL_DELIVERY_PER_LOAD);
   // Demolition disposal (existing-deck removal) — one row per dumpster size in the mix
   if (DEMO) Object.keys(DEMO.mix).map(Number).sort((a, b) => b - a).forEach(yd =>
@@ -10088,6 +10145,7 @@ function render() {
     LAND.kickerBuy.lines.forEach(l => addBom(`Kicker plates (2×4 PT) — ${l.stock}′ stock${l.perBoard > 1 ? `, ${l.perBoard}/board` : ''}`, l.count, 'pcs', stockBoardPrice(BOARD_PRICE['2x4'], l.stock)));
     addBom('Kicker-plate concrete screws (Tapcon ¼&Prime; × 2¾&Prime;)', LAND.kickerScrews, 'pcs', KICKER_SCREW_EA, HWPACK.kicker);
   }
+  if (PADS) PADS.lines.forEach(l => addBom(...l));
   // Mid-flight stair LANDING platform (tall flight split — concrete pooled above)
   if (MIDL) {
     MIDL.beamBuy.lines.forEach(l =>
@@ -10226,6 +10284,9 @@ function render() {
     return `<div class="cc-row${ok ? '' : ' bad'}"><span class="ck">${ok ? '✓' : '!'}</span><span class="cl">${label}</span><span class="cv">${String(value).replace(/^[✓⚠]\s*/, '')}</span></div>`;
   }
 
+  // A line that says what to look at on site: neither passed nor failed, and not counted.
+  const noteRow = (label, value) => `<div class="cc-row"><span class="ck" style="color:var(--muted)">–</span><span class="cl">${label}</span><span class="cv">${value}</span></div>`;
+
   // ── New compliance flags (Tables 1, 6, 8 + overhang + stairs) ────
   const layAngle     = document.getElementById('deckLayAngle')?.value || 'perp';
   const deckSpaceCap = maxDeckingSpacing(species.label, layAngle);
@@ -10289,13 +10350,20 @@ function render() {
       return cRow('Stair top', top + text + (HEAD.list.some(q => q.near) ? ' · the outer connectors sit closer than 3½&Prime; to the end of that board, so confirm them with Simpson or the county' : '')
         + (HEAD.list.some(q => q.few) ? ' · one stringer has no room for its own upright' : ''), ok);
     };
+    const padRow = () => {
+      const want = 'as wide as the stairs and at least 36&Prime; long, falling no more than ¼&Prime; per foot (IRC R311.7.6–7)';
+      if (!PADS) return noteRow('Landing at the foot', `not priced · the code asks for a solid, level surface ${want}. Check what is there, or choose one under Stairs`);
+      const offs = PLANS.flatMap(p => p.padOff), cut = Math.max(0, ...offs) * 12, fill = Math.max(0, ...offs.map(o => -o)) * 12, level = [cut >= 2 ? `up to ${Math.round(cut)}&Prime; of soil to dig away` : '', fill >= 2 ? `up to ${Math.round(fill)}&Prime; of packed fill` : ''].filter(Boolean);
+      return cRow('Landing at the foot', `${PADS.name} · ${[...new Set(PLANS.map(p => fmtFtIn(p.wFt)))].join(' / ')} wide × ${PAD.lenFt * 12}&Prime; long (min: stair width × 36&Prime;) · falls ${PAD.fallInPerFt === 1 / 8 ? '⅛' : PAD.fallInPerFt}&Prime; per foot (max ¼) · last step as high as the others${level.length ? ` · ⚠ sloping ground: ${level.join(' and ')}, not priced` : ''}`, PAD.lenFt >= 3 && PAD.fallInPerFt <= 0.25);
+    };
     return cRow('Stair rise / run', `${+maxRise.toFixed(2)}&Prime; rise (max 8¼) · ${stairRun}&Prime; run (min 9) · ${wMin}&Prime; wide (min 36)`, geoOk)
       + cRow('Stair nosing', `${inFrac(noseIn)}&Prime; past the ${stairRis ? 'riser' : 'stringer cut'} below${noseIn >= 0.75 - 1e-6 ? ' (¾ to 1¼)' : ' — none needed on treads 11&Prime; or deeper (IRC R311.7.5.3); a 10½&Prime; run gives the guide\'s ¾&Prime;'} · deck edge ${[...new Set(topNose.map(inFrac))].join(' / ')}&Prime; (within ⅜ of the treads)`, noseIn <= 1.25 + 1e-6 && noseIn >= (stairRun >= 11 ? 0 : 0.75) - 1e-6 && topOff <= 0.376)
       + holdRow()
       + cRow('Stair risers', stairRis ? '✓ closed' : `open — ${open.toFixed(1)}&Prime; gap ${open <= 4 ? '≤' : '&gt;'} 4&Prime; max${open <= 4 ? '' : ' · ⚠ add risers'}`, open <= 4)
       + cRow('Stringer span', `${fmtFtIn(clear)} between bearings (max 6′-9″)${SUPP ? ` · ${SUPP.count} mid-support${SUPP.count === 1 ? '' : 's'} added` : ''}`, clear <= STRINGER_SPAN_FT + 0.01)
       + cRow('Stringer cut', `${throat.toFixed(2)}&Prime; left behind the notches (min 5¼)${throat < STRINGER_THROAT_IN - 0.005 ? ' · ⚠ use a lower rise or shorter run' : ''}`, throat >= STRINGER_THROAT_IN - 0.005)
-      + cRow('Stair landing', `${MIDL ? '✓ landing built as its own free-standing deck' : 'not needed'} · tallest flight ${fmtFtIn(risesMost / 12)} (max 12′)${long > 16 ? ' · ⚠ a flight is longer than 16′ stringer stock — it needs a second landing' : ''}`, risesMost <= 144.5 && long <= 16.01)
+      + padRow()
+      + cRow('Landing partway up', `${MIDL ? '✓ landing built as its own free-standing deck' : 'not needed'} · tallest flight ${fmtFtIn(risesMost / 12)} (max 12′)${long > 16 ? ' · ⚠ a flight is longer than 16′ stringer stock — it needs a second landing' : ''}`, risesMost <= 144.5 && long <= 16.01)
       + (MIDL ? cRow('Landing bracing', MIDL.braces.length ? `${MIDL.braces.length} diagonal 2×6s on posts ${fmtFtIn(MIDL.postHt)} tall`
           : MIDL.postHt <= 2.5 ? `none needed (posts ${fmtFtIn(MIDL.postHt)}, 2′ 6″ or less)`
           : `none — posts ${fmtFtIn(MIDL.postHt)}, held by the stair above and below; the guide braces free-standing decks over 2′ 6″, so confirm with the county`,
@@ -10347,13 +10415,13 @@ function render() {
       `Pressure-treated framing: ${sizeNice(joistSize)} joists at ${spacing}&Prime; on center, ${beamPlies}-ply ${sizeNice(beamDepth)} beams, ${posts} posts on ${footWord}`,
     ];
     if (R)  scope.push(`${railType.label} guard railing${R.perimLf ? `, about ${Math.round(R.perimLf)} linear ft` : ''}`);
-    if (ST) scope.push(`${stairFlights > 1 ? `${stairFlights} stair flights` : 'Stairs'} to grade${HR ? ' with handrail' : ''}${SG ? ' and stair guards' : ''}`);
+    if (ST) scope.push(`${stairFlights > 1 ? `${stairFlights} stair flights` : 'Stairs'} to grade${HR ? ' with handrail' : ''}${SG ? ' and stair guards' : ''}${PADS ? `, landing on ${PADS.kind === 'concrete' ? `a concrete pad${PADS.n > 1 ? ' each' : ''}` : 'concrete pavers'}` : ''}`);
     if (staining) scope.push(`${stain.label} on the finished deck`);
     if (DEMO) scope.push(`Tear-off and haul-away of the existing ${DEMO.sqft} sq ft deck`);
     const mats = [
       { label: 'Decking boards', amt: matDecking * mf('decking') },
       { label: (parts => parts.length > 2 ? `${parts[0]}, ${parts[1]} and ${parts[2]}` : parts.join(' and '))(['Framing lumber', ...(R ? ['railing'] : []), ...(ST || SG ? ['stairs'] : [])]), amt: matLumber * mf('lumber') },
-      { label: 'Footings and concrete', amt: matConcrete * mf('concrete') },
+      { label: PADS && PADS.kind === 'pavers' ? 'Footings, concrete and pavers' : 'Footings and concrete', amt: matConcrete * mf('concrete') },
       { label: 'Hardware, connectors and fasteners', amt: matHardware * mf('hardware') },
       { label: `Gravel, flashing${staining ? ', stain' : ''} and treatment`, amt: matOther * mf('other') },
       { label: 'Material delivery', amt: delivery },
@@ -10534,7 +10602,7 @@ function render() {
     ${concreteCfTotal > 0 ? `
     <div class="section-title">Concrete <small style="font-weight:400;color:var(--muted)">— ≥3000 psi mix · pooled across every footing · whole 80-lb bags, rounded up</small></div>
     ${subline(`Deck footings — ${C.count} × ~${C.cfEa} cf each (code base + stem)`, `${concreteCfDeck.toFixed(2)} cf`)}
-    ${LAND ? subline(`Stair stringer footing${stairFlights > 1 ? 's' : ''}`, `${concreteCfStair.toFixed(2)} cf`) : ''}
+    ${LAND ? subline(`Stair stringer footing${stairFlights > 1 ? 's' : ''}${PADS && PADS.cf ? ' and landing pad' + (PADS.n > 1 ? 's' : '') : ''}`, `${concreteCfStair.toFixed(2)} cf`) : ''}
     ${subline(`<b>Total concrete needed</b>`, `<b>${concreteCfTotal.toFixed(2)} cf</b>`)}
     ${CONC.lines.map(l => subline(`&nbsp;&nbsp;↳ ${l.lb} lb bag (${l.psi} psi ≥ 3000) @ ${usd(l.price)}`, `${l.count} × = ${(l.count * l.yieldCf).toFixed(2)} cf`)).join('')}
     ${subline(`Purchase — ${CONC.totalBags} bag${CONC.totalBags !== 1 ? 's' : ''} yielding ${CONC.yieldCf} cf (rounded up${CONC.yieldCf - concreteCfTotal > 0.01 ? ` · ${(CONC.yieldCf - concreteCfTotal).toFixed(2)} cf leftover pour buffer` : ''})`, `covers ${concreteCfTotal.toFixed(2)} cf`)}
@@ -10548,7 +10616,7 @@ function render() {
     ${SPARE.hw.some(h => h.left) ? subline('Already left over in the packs', SPARE.hw.filter(h => h.left).map(h => `${h.left} ${h.item}`).join(' + ')) : ''}
     ${line('Spares cost', usd(SPARE.total), 'cost')}` : ''}
 
-    <div class="section-title">Drainage Gravel <small style="font-weight:400;color:var(--muted)">— ${GV.depthIn}&Prime; layer of #57 stone under ${sqFt} sq ft</small></div>
+    <div class="section-title">Drainage Gravel <small style="font-weight:400;color:var(--muted)">— ${GV.depthIn}&Prime; layer of #57 stone under ${sqFt} sq ft${PADS && PADS.stoneCf ? ` of deck and ${+PADS.area.toFixed(1)} sq ft of stair landing` : ''}</small></div>
     ${subline(`#57 crushed stone (${GV.cy.toFixed(1)} cy)`, `${GV.tons.toFixed(1)} tons`)}
     ${subline(`Delivery (${GV.loads} tandem load${GV.loads !== 1 ? 's' : ''})`, usd(GV.deliveryCost))}
     ${line('Material cost', usd(GV.cost), 'cost')}
@@ -10601,8 +10669,13 @@ function render() {
     ${subline(`Stringer footing${stairFlights > 1 ? 's' : ''} (concrete, ${LAND.footDeepIn}&Prime; deep × ${LAND.footRunIn}&Prime; run × stair-width — stringers bear, Fairfax Fig 40)`, `${LAND.cf} cf · pooled above`)}
     ${subline('Kicker plates (2×4 PT) — stringers bear & toe-nail', `${LAND.kickerBuy.lines.map(l => `${l.count}×${l.stock}′`).join(' + ')}`)}
     ${subline('Kicker-plate concrete screws (Tapcon ¼&Prime;×2¾&Prime; @ 16&Prime; o.c.)', `${LAND.kickerScrews} pcs &nbsp;·&nbsp; ${usd(LAND.kickerScrewCost)}`)}
-    ${line('Landing material (kicker plate)', usd(LAND.materialCost - stairBagCost), 'cost')}
-    ${line(`Landing labor (${LAND.laborHours.toFixed(1)} man-hrs)`, `<span class="print-hide-cost">${usd(LAND.laborHours * rate)}</span>`, 'cost')}
+    ${line('Footing material (kicker plate)', usd(LAND.materialCost - stairBagCost), 'cost')}
+    ${line(`Footing labor (${LAND.laborHours.toFixed(1)} man-hrs)`, `<span class="print-hide-cost">${usd(LAND.laborHours * rate)}</span>`, 'cost')}
+    ` : ''}
+    ${PADS ? `
+    ${subline(`Landing${PADS.n > 1 ? `s ×${PADS.n}` : ''} at the foot (${PADS.name}, stair-width × ${PAD.lenFt}′)`, PADS.cf ? `${PADS.cf} cf of concrete · pooled above` : `${+PADS.area.toFixed(1)} sq ft`)}
+    ${line('Landing material' + (PADS.cf ? ' (forms and joint)' : ''), usd(PADS.cost), 'cost')}
+    ${line(`Landing labor (${PADS.hours.toFixed(1)} man-hrs)`, `<span class="print-hide-cost">${usd(PADS.hours * rate)}</span>`, 'cost')}
     ` : ''}
     ${MIDL ? `
     <div style="margin-top:4px;font-size:11px;color:#f97316">Mid-flight landing required — a single flight would rise more than 12&prime; (Fairfax p. 23) or outrun the longest 2×12 stringer stock; each tall flight is split with a framed landing platform</div>
@@ -10670,6 +10743,7 @@ function render() {
     ${L.augerCost ? line('Power auger rental (equipment)', `<span class="print-hide-cost">${usd(L.augerCost)}</span>`, 'cost') : ''}
     ${line('Gravel spread (wheelbarrow + rake)', `${GV.hours.toFixed(1)} man-hrs<span class="print-hide-cost"> &nbsp; ${usd(GV.hours * rate)}</span>`, 'cost')}
     ${ST ? line(`Stair install${stairFlights > 1 ? ` ×${stairFlights}` : ''}`, `${ST.laborHours.toFixed(1)} man-hrs<span class="print-hide-cost"> &nbsp; ${usd(ST.laborHours * rate)}</span>`, 'cost') : ''}
+    ${PADS ? line(`Stair landing${PADS.n > 1 ? 's' : ''} at the foot (${PADS.kind === 'concrete' ? 'dig, form and pour' : 'dig, bed and lay'})`, `${PADS.hours.toFixed(1)} man-hrs<span class="print-hide-cost"> &nbsp; ${usd(PADS.hours * rate)}</span>`, 'cost') : ''}
     ${LAND ? line('Stringer footings (form + pour)', `${LAND.laborHours.toFixed(1)} man-hrs<span class="print-hide-cost"> &nbsp; ${usd(LAND.laborHours * rate)}</span>`, 'cost') : ''}
     ${MIDL ? line(`Stair landing platform${MIDL.count > 1 ? `s ×${MIDL.count}` : ''} (posts + frame + deck)`, `${MIDL.laborHours.toFixed(1)} man-hrs<span class="print-hide-cost"> &nbsp; ${usd(MIDL.laborHours * rate)}</span>`, 'cost') : ''}
     ${SUPP ? line('Stringer mid-supports (footings, posts + beams)', `${SUPP.laborHours.toFixed(1)} man-hrs<span class="print-hide-cost"> &nbsp; ${usd(SUPP.laborHours * rate)}</span>`, 'cost') : ''}
@@ -11390,7 +11464,7 @@ function applyLayout(st) {
   noFootingCells.length = 0; (st.noFootingCells || []).forEach(([r, c]) => noFootingCells.push({ r, c }));
   doorCells.length = 0; (st.doorCells || []).forEach(([r, c]) => doorCells.push({ r, c }));
   zoneCells.length = 0; (st.zoneCells || []).forEach(([r, c, z]) => zoneCells.push({ r, c, z }));
-  Object.entries({ breakerStyle: '60', deckMaxBoard: 'auto', deckSpares: '2', buildSpares: '1', joistTie: 'auto', braceJoist: 'yes', braceFastener: 'auto', beamExtra: '0', ...(st.controls || {}), ...(st.controls?.framingSizes ? {} : { framingSizes: 'auto', stairTop: 'board' }) }).forEach(([id, val]) => {   // files from before a control existed get its default
+  Object.entries({ breakerStyle: '60', deckMaxBoard: 'auto', deckSpares: '2', buildSpares: '1', joistTie: 'auto', braceJoist: 'yes', braceFastener: 'auto', beamExtra: '0', stairPad: 'none', ...(st.controls || {}), ...(st.controls?.framingSizes ? {} : { framingSizes: 'auto', stairTop: 'board' }) }).forEach(([id, val]) => {   // files from before a control existed get its default
     const el = document.getElementById(id);
     if (!el || el.id.startsWith('layout') || el.type === 'file') return;
     if (el.type === 'checkbox' || el.type === 'radio') el.checked = !!val; else el.value = val;
@@ -12391,7 +12465,7 @@ function labelCat(t) {
   if (t.startsWith('beam span'))   return 'beamSpan';   // checked before 'beam '
   if (t.startsWith('beam '))       return 'beam';
   if (t.startsWith('helix') || t.startsWith('pier ') || t.startsWith('footing ') ||
-      t.startsWith('stem ') || t.startsWith('cast collar') || t.startsWith('post buried')) return 'footing';
+      t.startsWith('stem ') || t.startsWith('landing pad ') || t.startsWith('cast collar') || t.startsWith('post buried')) return 'footing';
   if (t.startsWith('post ') || t.startsWith('exposed ')) return 'post';
   if (t.startsWith('deck height')) return 'deckHeight';
   if (t.indexOf('joist') !== -1)   return 'joist';
@@ -12978,86 +13052,106 @@ function shadeHex(hex, amt) {
   };
   return '#' + [ch(16), ch(8), ch(0)].map(c => c.toString(16).padStart(2, '0')).join('');
 }
-// PT lumber: base fill + wavy long-grain streaks + a couple of knots + fine
-// noise. `vertical` runs the grain along Y (posts/balusters); default along X
-// (deck boards, joists, beams, rails — whose long axis maps to face U).
-function woodTexture(baseHex, grainHex, vertical = false) {
-  return _cachedTex(`wood:${baseHex}:${grainHex}:${vertical}`, () => {
-    const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
-    const g = c.getContext('2d');
-    g.fillStyle = baseHex; g.fillRect(0, 0, S, S);
-    if (vertical) { g.translate(S / 2, S / 2); g.rotate(Math.PI / 2); g.translate(-S / 2, -S / 2); }
-    for (let i = 0; i < 46; i++) {                 // long grain streaks
-      const y = Math.random() * S;
-      g.strokeStyle = grainHex;
-      g.globalAlpha = 0.04 + Math.random() * 0.13;
-      g.lineWidth = 0.4 + Math.random() * 1.8;
-      g.beginPath(); g.moveTo(-4, y);
-      for (let x = 0; x <= S; x += 14)
-        g.lineTo(x, y + Math.sin(x * 0.025 + i) * 2.2 + (Math.random() - 0.5) * 1.4);
-      g.stroke();
+// ── Material textures ──
+// Each one is drawn once from smooth noise and covers a real size (`feet`, [along, across]);
+// scaleTextures() then lays it on every piece at that size, along the piece's length, from a place of its own.
+const _noiseAt = (() => {
+  const N = 256, T = new Float32Array(N * N); let q = 20270102;
+  for (let i = 0; i < T.length; i++) { q = Math.imul(q ^ q >>> 15, 0x2c1b3c6d); q = Math.imul(q + 0x6D2B79F5 ^ q >>> 12, 0x297a2d39) ^ i; T[i] = (q >>> 0) / 4294967296; }
+  return (x, y) => {                                   // 0…1, smooth between whole numbers
+    const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g);
+    const p = (j & 255) << 8, r = (j + 1 & 255) << 8, a = i & 255, b = i + 1 & 255;
+    return (T[p + a] * (1 - u) + T[p + b] * u) * (1 - v) + (T[r + a] * (1 - u) + T[r + b] * u) * v;
+  };
+})();
+const _rgbOf = hex => { const n = parseInt(hex.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+// paint(x, y) → [r, g, b] for every pixel; `feet` = the size the picture covers.
+function _paintTexture(W, H, feet, paint) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), img = g.createImageData(W, H), d = img.data;
+  for (let y = 0, o = 0; y < H; y++) for (let x = 0; x < W; x++, o += 4) { const q = paint(x, y); d[o] = q[0]; d[o + 1] = q[1]; d[o + 2] = q[2]; d[o + 3] = 255; }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.anisotropy = 8; t.feet = feet;
+  return t;
+}
+// Sawn lumber, 4' × 1' of it: a flat cut through the yearly rings of a log (straight lines at the
+// edges, long arches in the middle), the rings bending round a few knots, fine fibres along it.
+let _grain = null;
+const GRAIN_W = 1024, GRAIN_H = 512;
+function woodGrain() {
+  if (_grain) return _grain;
+  const n = GRAIN_W * GRAIN_H, ring = new Uint8Array(n), fibre = new Uint8Array(n), knot = new Uint8Array(n);
+  const knots = [[7, 3.1, 0.42], [21, 8.7, 0.3], [30.5, 1.6, 0.24], [41, 6.2, 0.5]];     // inches: along, across, radius
+  for (let y = 0, o = 0; y < GRAIN_H; y++) for (let x = 0; x < GRAIN_W; x++, o++) {
+    const X = x / GRAIN_W * 48, Y = y / GRAIN_H * 12;
+    let bend = 0, k = 0;
+    for (const [kx, ky, kr] of knots) {
+      const dx = (X - kx) / 2.4, dy = Y - ky, r = Math.hypot(dx, dy);
+      if (r < 7 * kr) bend += Math.sign(dy || 1) * kr * 1.5 * Math.exp(-((r / (2.2 * kr)) ** 2));
+      const e = Math.hypot((X - kx) / 1.35, dy) / kr;
+      if (e < 1.25) k = Math.max(k, Math.min(1, (1.25 - e) * 4) * (0.7 + 0.3 * Math.sin(e * 16)));
     }
-    g.globalAlpha = 1;
-    for (let k = 0; k < 2; k++) {                  // knots
-      const kx = 30 + Math.random() * (S - 60), ky = 30 + Math.random() * (S - 60);
-      const rad = 4 + Math.random() * 6;
-      for (let rr = rad; rr > 0; rr -= 1.1) {
-        g.strokeStyle = grainHex; g.globalAlpha = 0.10 + (rad - rr) / rad * 0.16;
-        g.beginPath(); g.ellipse(kx, ky, rr, rr * 1.6, 0, 0, Math.PI * 2); g.stroke();
-      }
-    }
-    g.globalAlpha = 1;
-    const img = g.getImageData(0, 0, S, S), d = img.data;
-    for (let i = 0; i < d.length; i += 4) {
-      const n = (Math.random() - 0.5) * 26; d[i] += n; d[i + 1] += n; d[i + 2] += n;
-    }
-    g.putImageData(img, 0, 0);
-    const t = new THREE.CanvasTexture(c);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
-    return t;
+    const mid = 6 + 3.6 * (_noiseAt(X / 26, 7.3) - 0.5), deep = 0.6 + 3.2 * _noiseAt(X / 19, 3.1);
+    const r = Math.hypot(Y - mid - bend, deep) / 0.24 + 0.9 * (_noiseAt(X / 7, Y / 1.3) - 0.5), p = r - Math.floor(r);
+    ring[o] = 255 * (p < 0.82 ? 0.08 + 0.92 * (p / 0.82) ** 2.6 : 1 - (p - 0.82) / 0.18);       // pale early wood into a dark line
+    fibre[o] = 255 * (0.55 * _noiseAt(X * 0.9, Y * 24) + 0.45 * _noiseAt(X * 3, Y * 52 + 40));
+    knot[o] = 255 * k;
+  }
+  return _grain = { ring, fibre, knot };
+}
+function woodTexture(baseHex, grainHex) {
+  return _cachedTex(`wood:${baseHex}:${grainHex}`, () => {
+    const G = woodGrain(), A = _rgbOf(baseHex), B = _rgbOf(grainHex), K = B.map(v => v * 0.5), out = [0, 0, 0];
+    return _paintTexture(GRAIN_W, GRAIN_H, [4, 1], (x, y) => {
+      const o = y * GRAIN_W + x, tone = _noiseAt(x / 210, y / 90), t = G.ring[o] / 255 * (0.42 + 0.4 * tone), k = G.knot[o] / 255 * 0.85, l = 0.9 + 0.13 * G.fibre[o] / 255 + 0.09 * tone;
+      for (let i = 0; i < 3; i++) out[i] = ((A[i] + (B[i] - A[i]) * t) * (1 - k) + K[i] * k) * l;
+      return out;
+    });
   });
 }
-// Concrete / cardboard tube: aggregate speckle + broad mottling.
+// Capped composite and PVC boards: no knots or rings, a brushed cap with soft streaks of a second tone.
+function compositeTexture(baseHex, grainHex) {
+  return _cachedTex(`comp:${baseHex}:${grainHex}`, () => {
+    const A = _rgbOf(baseHex), B = _rgbOf(grainHex), out = [0, 0, 0];
+    return _paintTexture(1024, 256, [8, 1], (x, y) => {
+      const wave = y + 9 * _noiseAt(x / 150, y / 60), streak = _noiseAt(x / 260, wave / 7) * 0.6 + _noiseAt(x / 90 + 50, wave / 2.4) * 0.4;
+      const t = Math.max(0, streak - 0.42) * 0.85, l = 0.95 + 0.09 * _noiseAt(x / 14, y * 0.9);
+      for (let i = 0; i < 3; i++) out[i] = (A[i] + (B[i] - A[i]) * t) * l;
+      return out;
+    });
+  });
+}
+// Concrete, pavers, form tubes and soil, 2' square: cloudy tones, sand grain, a few pinholes.
 function concreteTexture(baseHex) {
   return _cachedTex(`conc:${baseHex}`, () => {
-    const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
-    const g = c.getContext('2d');
-    g.fillStyle = baseHex; g.fillRect(0, 0, S, S);
-    for (let i = 0; i < 1400; i++) {               // aggregate
-      const x = Math.random() * S, y = Math.random() * S, r = Math.random() * 1.6;
-      g.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.12)';
-      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
-    }
-    const img = g.getImageData(0, 0, S, S), d = img.data;
-    for (let i = 0; i < d.length; i += 4) {
-      const n = (Math.random() - 0.5) * 18; d[i] += n; d[i + 1] += n; d[i + 2] += n;
-    }
-    g.putImageData(img, 0, 0);
-    const t = new THREE.CanvasTexture(c);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
-    return t;
+    const A = _rgbOf(baseHex), out = [0, 0, 0];
+    return _paintTexture(512, 512, [2, 2], (x, y) => {
+      const cloud = _noiseAt(x / 120, y / 120) * 0.5 + _noiseAt(x / 38, y / 38) * 0.3 + _noiseAt(x / 11, y / 11) * 0.2, grit = _noiseAt(x * 0.9, y * 0.9 + 77), hole = _noiseAt(x / 3.1 + 9, y / 3.1) > 0.965 ? 0.8 : 1;
+      const l = (0.84 + 0.22 * cloud + 0.1 * grit) * hole;
+      for (let i = 0; i < 3; i++) out[i] = A[i] * l;
+      return out;
+    });
   });
 }
-// Galvanized steel: fine brushed streaks + spangle blotches.
+// Hot-dipped galvanized steel, 6" square: the patches its zinc sets in, each a shade of its own.
 function metalTexture(baseHex) {
   return _cachedTex(`metal:${baseHex}`, () => {
-    const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
-    const g = c.getContext('2d');
-    g.fillStyle = baseHex; g.fillRect(0, 0, S, S);
-    for (let i = 0; i < 220; i++) {                // brushed lines
-      const y = Math.random() * S;
-      g.strokeStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.10)';
-      g.lineWidth = 0.5;
-      g.beginPath(); g.moveTo(0, y); g.lineTo(S, y + (Math.random() - 0.5)); g.stroke();
-    }
-    for (let i = 0; i < 44; i++) {                 // spangles
-      const x = Math.random() * S, y = Math.random() * S, r = 3 + Math.random() * 7;
-      g.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
-      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
-    }
-    const t = new THREE.CanvasTexture(c);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
-    return t;
+    const A = _rgbOf(baseHex), out = [0, 0, 0], S = 256, N = 9, P = [];
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) P.push([(i + _noiseAt(i * 3.7 + 0.5, j * 5.3 + 0.5)) * S / N, (j + _noiseAt(i * 7.1 + 0.5, j * 2.9 + 90.5)) * S / N, _noiseAt(i * 11.3 + 0.5, j * 13.7 + 40.5)]);
+    return _paintTexture(S, S, [0.5, 0.5], (x, y) => {
+      let d = 1e9, v = 0; for (const p of P) { const e = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (e < d) { d = e; v = p[2]; } }
+      const l = 0.9 + 0.14 * v + 0.04 * _noiseAt(x * 0.8, y * 0.8);
+      for (let i = 0; i < 3; i++) out[i] = A[i] * l;
+      return out;
+    });
+  });
+}
+// Powder-coated rails: one even colour with the faint orange peel of the coat.
+function coatTexture(baseHex) {
+  return _cachedTex(`coat:${baseHex}`, () => {
+    const A = _rgbOf(baseHex), out = [0, 0, 0];
+    return _paintTexture(128, 128, [0.5, 0.5], (x, y) => { const l = 0.975 + 0.04 * _noiseAt(x / 2.3, y / 2.3); for (let i = 0; i < 3; i++) out[i] = A[i] * l; return out; });
   });
 }
 // Lawn: green base + mottled tone + faint blade flecks.
@@ -13075,6 +13169,38 @@ function grassTexture(baseHex) {
     const t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(24, 24); t.anisotropy = 4;
     return t;
+  });
+}
+// Lays those pictures on the pieces at their real size. Grain runs along the longest side; every piece
+// starts somewhere else on it, so no two boards look alike. End faces show the rings cut across.
+function scaleTextures(scene) {
+  const spot = m => { const h = (x, y, z) => { const v = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return v - Math.floor(v); }, p = m.position; return [h(p.x, p.y, p.z), h(p.z + 3, p.x, p.y)]; };
+  scene.traverse(m => {
+    const map = m.isMesh && ![].concat(m.material)[0].wireframe && [].concat(m.material)[0].map;
+    if (!map || !map.feet || m.geometry.type === 'PlaneGeometry') return;
+    const g = m.geometry, kind = g.type, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv; if (!P || !N || !U) return;
+    const [fa, fb] = map.feet, [ou, ov] = spot(m), at = (i, k) => k === 0 ? P.getX(i) : k === 1 ? P.getY(i) : P.getZ(i);
+    if (kind === 'BoxGeometry') {
+      const q = g.parameters, size = [q.width, q.height, q.depth], L = size.indexOf(Math.max(...size));
+      for (let i = 0; i < P.count; i++) {
+        const n = [Math.abs(N.getX(i)), Math.abs(N.getY(i)), Math.abs(N.getZ(i))], f = n.indexOf(Math.max(...n)), [a, b] = [0, 1, 2].filter(k => k !== f);
+        const along = f === L ? null : L, over = f === L ? (size[a] > size[b] ? a : b) : a === L ? b : a;
+        U.setXY(i, along === null ? ou + at(i, over === a ? b : a) * 0.15 / fa : ou + at(i, along) / fa, ov + at(i, over) / fb);
+      }
+    } else if (kind === 'ExtrudeGeometry') {                 // drawn flat and given a thickness: its length is the long axis of the outline
+      let mx = 0, my = 0, xx = 0, yy = 0, xy = 0; const n = P.count;
+      for (let i = 0; i < n; i++) { mx += P.getX(i) / n; my += P.getY(i) / n; }
+      for (let i = 0; i < n; i++) { const x = P.getX(i) - mx, y = P.getY(i) - my; xx += x * x; yy += y * y; xy += x * y; }
+      const t = Math.atan2(2 * xy, xx - yy) / 2, c = Math.cos(t), s = Math.sin(t);
+      for (let i = 0; i < n; i++) {
+        const x = P.getX(i), y = P.getY(i), side = Math.abs(N.getZ(i)) < 0.5;
+        U.setXY(i, ou + (x * c + y * s) / fa, ov + (side ? P.getZ(i) : y * c - x * s) / fb);
+      }
+    } else if (kind === 'CylinderGeometry') {
+      const q = g.parameters, r = Math.max(q.radiusTop, q.radiusBottom);
+      for (let i = 0; i < P.count; i++) { const cap = Math.abs(N.getY(i)) > 0.5; U.setXY(i, ou + (cap ? P.getX(i) : U.getX(i) * 2 * Math.PI * r) / fa, ov + (cap ? P.getZ(i) : P.getY(i)) / fb); }
+    } else return;
+    U.needsUpdate = true;
   });
 }
 // Sand: a flat muted base with very fine grain — faint lighter/darker single-pixel
@@ -13155,15 +13281,15 @@ function init3D() {
   const sp3d     = SPECIES[+document.getElementById('species').value] ?? SPECIES[0];
   const deckHex  = sp3d.deckHex  || '#C89040';
   const grainHex = sp3d.grainHex || '#7a5418';
-  const deckMat  = new THREE.MeshLambertMaterial({ map: woodTexture(deckHex, grainHex) });
+  const deckMat  = new THREE.MeshLambertMaterial({ map: (sp3d.lens === COMP_DECK_LENS ? compositeTexture : woodTexture)(deckHex, grainHex) });
   const seamMat  = new THREE.MeshLambertMaterial({ color: 0x3a2608 });   // butt-joint mark on long runs
   // Joists, rim joists, board-end joists and blocking are PT framing LUMBER — give
   // them their own wood texture so they always read as wood, NOT the decking color.
   // (Previously they took the decking species' grainHex, so a composite/grey deck
   // rendered its wood framing in a grey composite tone.) Lighter than the darker
   // beamMat so a joist resting on a beam still reads as two distinct members.
-  const frameMat = new THREE.MeshLambertMaterial({ map: woodTexture('#8B5E10', '#583c0a') });
-  const postMat  = new THREE.MeshLambertMaterial({ map: woodTexture('#5C3D10', '#3a2608', true) });
+  const frameMat = new THREE.MeshLambertMaterial({ map: woodTexture('#B99A68', '#846236') });
+  const postMat  = new THREE.MeshLambertMaterial({ map: woodTexture('#9C7F52', '#6E5230') });
   const groundMat= new THREE.MeshLambertMaterial({ map: grassTexture('#6a8050'), side: THREE.DoubleSide }); // light green grass
   // Railing posts/rails (railMat) and infill (balMat) track the SELECTED railing
   // SYSTEM so the render shows the billed product — wood, aluminum, vinyl,
@@ -13173,20 +13299,20 @@ function init3D() {
   const railIsCable = /cable/i.test(railType3d.label);
   let railMat, balMat;
   if (railIsCable || /^aluminum/i.test(railType3d.label)) {            // aluminum / cable: brushed metal
-    railMat = new THREE.MeshLambertMaterial({ map: metalTexture('#A6ABB2') });
-    balMat  = new THREE.MeshLambertMaterial({ map: metalTexture('#8F96A0') });
+    railMat = new THREE.MeshPhongMaterial({ map: coatTexture('#A3A7AC'), specular: 0x3a3d40, shininess: 38 });
+    balMat  = new THREE.MeshPhongMaterial({ map: coatTexture('#979BA1'), specular: 0x3a3d40, shininess: 38 });
   } else if (/vinyl/i.test(railType3d.label)) {                       // vinyl: white
-    railMat = new THREE.MeshLambertMaterial({ color: 0xEDEDE7 });
-    balMat  = new THREE.MeshLambertMaterial({ color: 0xE2E2DC });
+    railMat = new THREE.MeshPhongMaterial({ color: 0xEDEDE7, specular: 0x222222, shininess: 30 });
+    balMat  = new THREE.MeshPhongMaterial({ color: 0xE8E8E2, specular: 0x222222, shininess: 30 });
   } else if (/composite/i.test(railType3d.label)) {                   // composite: capped grey-brown
-    railMat = new THREE.MeshLambertMaterial({ map: woodTexture('#7C6A57', '#52463a') });
-    balMat  = new THREE.MeshLambertMaterial({ map: woodTexture('#6E5D4C', '#473d31', true) });
+    railMat = new THREE.MeshLambertMaterial({ map: compositeTexture('#7C6A57', '#52463a') });
+    balMat  = new THREE.MeshLambertMaterial({ map: compositeTexture('#6E5D4C', '#473d31') });
   } else if (/aluminum/i.test(railType3d.label)) {                    // wood rails + aluminum balusters
-    railMat = new THREE.MeshLambertMaterial({ map: woodTexture('#D4A040', '#9a6f1e') });
-    balMat  = new THREE.MeshLambertMaterial({ map: metalTexture('#8F96A0') });
+    railMat = new THREE.MeshLambertMaterial({ map: woodTexture('#C6A878', '#8F6B3B') });
+    balMat  = new THREE.MeshPhongMaterial({ map: coatTexture('#979BA1'), specular: 0x3a3d40, shininess: 38 });
   } else {                                                            // pressure-treated wood
-    railMat = new THREE.MeshLambertMaterial({ map: woodTexture('#D4A040', '#9a6f1e') });
-    balMat  = new THREE.MeshLambertMaterial({ map: woodTexture('#BE902E', '#866119', true) });
+    railMat = new THREE.MeshLambertMaterial({ map: woodTexture('#C6A878', '#8F6B3B') });
+    balMat  = new THREE.MeshLambertMaterial({ map: woodTexture('#C6A878', '#8F6B3B') });
   }
 
   // ── Ground ──────────────────────────────────────────────────
@@ -13206,6 +13332,14 @@ function init3D() {
   gnd.rotation.x = -Math.PI / 2;
   gnd.position.set(cx, 0, cz);
   scene.add(gnd);
+  const padHoles = [];                                               // stair landings: the grass is cut out there
+  groundMat.customProgramCacheKey = () => JSON.stringify(padHoles);
+  groundMat.onBeforeCompile = sh => {
+    if (!padHoles.length) return;
+    const f = v => v.toFixed(4);
+    sh.vertexShader = 'varying vec2 vPadAt;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vPadAt = (modelMatrix * vec4(transformed, 1.0)).xz;');
+    sh.fragmentShader = 'varying vec2 vPadAt;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n' + padHoles.map(([x0, x1, z0, z1]) => `  if (vPadAt.x > ${f(x0)} && vPadAt.x < ${f(x1)} && vPadAt.y > ${f(z0)} && vPadAt.y < ${f(z1)}) discard;`).join('\n'));
+  };
   const groundYNear = (x, z) => { const at = v => Math.max(0, Math.min(60, Math.round((v + 50) * 0.6))); return gPos.getZ(at(z - cz) * 61 + at(x - cx)); };
 
   // ── Deck boards (SHARED layout) ──────────────────────────────
@@ -13463,7 +13597,7 @@ function init3D() {
   const BEAM_DEPTH_FT = { '2x6': 5.5/12, '2x8': 7.25/12, '2x10': 9.25/12, '2x12': 11.25/12 };
   const beamH = BEAM_DEPTH_FT[beamDepth3d] ?? (9.25/12);   // actual depth (vertical)
   const beamD = (beamPlies3d * 1.5 + 0.25) / 12;           // actual thickness (horizontal)
-  const beamMat = new THREE.MeshLambertMaterial({ map: woodTexture('#7A4E18', '#4e3110') });
+  const beamMat = new THREE.MeshLambertMaterial({ map: woodTexture('#A88959', '#75572F') });
   const beamY   = heightFt - boardH - jH - beamH / 2; // beam top flush with joist bottom
   // A 3-PLY beam can't be notched into a 6×6 (only a 1" leg would remain), so it
   // bears on a METAL POST CAP — full post, cap on top, no notch leg, no thru-bolts.
@@ -13497,7 +13631,7 @@ function init3D() {
   // (beam splice positions are computed per beam row, from that row's actual posts)
 
   // Hardware materials: galvanized steel + dark splice joint line
-  const hwMat     = new THREE.MeshLambertMaterial({ map: metalTexture('#C9CDD4') });
+  const hwMat     = new THREE.MeshPhongMaterial({ map: metalTexture('#BFC4CA'), specular: 0x44484c, shininess: 30 });
   const spliceMat = new THREE.MeshLambertMaterial({ color: 0x12151b });   // dark butt-joint seam
 
   // ── Dimension labels (canvas-texture sprites, always face camera) ──
@@ -13883,8 +14017,8 @@ function init3D() {
   const baseRad3dFt  = baseDim3dFt / 2;
   // Stem rises from the base top to 1" above grade
   const stem3dFt     = Math.max(0, footDepthFt - baseThk3dFt + STEM_ABOVE_GRADE_IN / 12);
-  const concreteMat = new THREE.MeshLambertMaterial({ map: concreteTexture('#9A9690') });
-  const sonoMat     = new THREE.MeshLambertMaterial({ map: concreteTexture('#D4C890') });
+  const concreteMat = new THREE.MeshLambertMaterial({ map: concreteTexture('#B4B1AA') });
+  const sonoMat     = new THREE.MeshLambertMaterial({ map: concreteTexture('#C6AE84') });
   // Concrete around a post that is set in it: the footing's own width, seen through.
   const collarMat   = new THREE.MeshLambertMaterial({ map: concreteTexture('#CBBF98'), transparent: true, opacity: 0.55 });
 
@@ -14003,7 +14137,7 @@ function init3D() {
   const braceHead = alongX => { const r = nailed ? 0.2 / 12 : 0.29 / 12, g = new THREE.CylinderGeometry(r, r, 0.02, nailed ? 12 : 6); return alongX ? g.rotateZ(Math.PI / 2) : g.rotateX(Math.PI / 2); };
   {
     const thick = BRACES3D.size === '6x6' ? 5.5 / 12 : 1.5 / 12, dd = (5.5 / 12) * Math.SQRT2;
-    const kneeMat = new THREE.MeshLambertMaterial({ map: woodTexture('#6E4A16', '#3f2c0d'), side: THREE.DoubleSide });
+    const kneeMat = new THREE.MeshLambertMaterial({ map: woodTexture('#A0835A', '#6F5433'), side: THREE.DoubleSide });
     const beamUnderY = beamY - beamH / 2;                  // beam underside = top of post
     // Drawn as bracePlan lays them out: a plumb cut at the foot, a level cut at the head, parallel 45°
     // edges between. u runs level from the post's face, v up from the beam's underside.
@@ -14299,12 +14433,12 @@ function init3D() {
     const TB           = treadLayout(stepRun);   // boards of one tread, as calcStairs bills
     // (graspable handrail + its posts use the SELECTED railing material `railMat`,
     //  so the stair railing matches the deck railing and stair guard.)
-    const riserMat = new THREE.MeshLambertMaterial({ map: woodTexture('#8B6010', '#5a3d0a') });
+    const riserMat = new THREE.MeshLambertMaterial({ map: woodTexture('#BC9E6D', '#87663A') });
     // Kicker plate (PT 2×4 laid FLAT on the stringer footing): the stringers' notched seats rest
     // on TOP of it and toe-nail to it; concrete screws anchor it down into the footing.
     const KICKER_W   = 3.5 / 12;   // 3½" along the run (2×4 flat)
     const KICKER_H   = 1.5 / 12;   // 1½" tall — raises the stringer seats one notch off the footing
-    const kickerMat  = new THREE.MeshLambertMaterial({ map: woodTexture('#7A8456', '#4D5636') });  // PT green
+    const kickerMat  = new THREE.MeshLambertMaterial({ map: woodTexture('#9A9A6C', '#66683F') });  // PT green
 
     // A beam across a stair or its landing, let into notched 6×6 posts. F = the run's axis, dd = the
     // posts' distance along it, leg = the side (±1 along the run) the rest of each post stands on.
@@ -14386,7 +14520,7 @@ function init3D() {
         const acrossC = fHoriz ? sCZ : sCX;                          // platform centre on the across axis
         return { side2, horiz2, sign2,
                  edge2:   acrossC + sign2 * stairWFt / 2,             // the platform side face the flight exits
-                 centre2: flightEdge + flightSign * (PLAT0 + LAND_D / 2),   // lower flight's across-centre = platform travel-centre
+                 centre2: flightEdge + flightSign * RP.mid2,   // lower flight's across-centre
                  exitSo:  sign2 };                                   // which so-side of frame1 the exit opens
       })() : null;
       // Each flight's own axis: F1 from the deck's edge, F2 from a turned landing's exit face.
@@ -14422,11 +14556,11 @@ function init3D() {
         const F = T2 ? F2 : F1, t = 1.5 / 12, top = platTopY - treadH, face = LTOP.h.face, yM = top - LTOP.depth / 2, heads = [];
         const pt = (d, a) => F.horiz ? [F.edge + F.sign * d, F.centre + a] : [F.centre + a, F.edge + F.sign * d], ax = F.horiz ? 'x' : 'z';
         const angle = (d, a, sd, sa) => { const [x, z] = pt(d, a); F.horiz ? drawAngle(x, yM, z, F.sign * sd, sa) : drawAngle(x, yM, z, sa, F.sign * sd); };
-        slab(F, face - t / 2, yM, t, LTOP.depth, LTOP.len, frameMat).userData.part = 'stairFace';
+        slab(F, face - t / 2, yM, t, LTOP.depth, LTOP.len, frameMat, T2 ? LTOP.h.mid : 0).userData.part = 'stairFace';
         const head = (a, y) => { const [x, z] = pt(face + 0.004, a); heads.push([x, top - y, z, ax]); }, rows = [0.14, 0.5, 0.86].map(k => k * LTOP.depth);
         LTOP.screws.forEach(([a, y]) => head(a, y));
         if (T2) {
-          [-1, 1].forEach(s => rows.forEach(y => head(s * (LTOP.len / 2 - t / 2), y)));
+          [-1, 1].forEach(s => rows.forEach(y => head(LTOP.h.mid + s * (LTOP.len / 2 - t / 2), y)));
           LTOP.blocks.forEach(a => { slab(F, face - 2 * t - LTOP.blockLen / 2, yM, LTOP.blockLen, LTOP.depth, t, frameMat, a).userData.part = 'stairBlock';
             angle(face - 2 * t, a + t / 2, -1, 1); angle(face - 2 * t - LTOP.blockLen, a + t / 2, 1, 1); });
         } else for (let j = 0, n = LTOP.h.nJoist; j < n; j++) {
@@ -14499,7 +14633,7 @@ function init3D() {
           }
           return out;
         };
-        const strMat  = new THREE.MeshLambertMaterial({ map: woodTexture('#8B5E10', '#583c0a'), side: THREE.DoubleSide });
+        const strMat  = new THREE.MeshLambertMaterial({ map: woodTexture('#B99A68', '#846236'), side: THREE.DoubleSide });
         // Notch the bottom END of a clipped stringer for the kicker: cut KICKER_W(run)×KICKER_H(tall)
         // from the front-bottom corner of the seat so the kicker plate insets FLUSH — the stringer
         // bears on the footing beside it, the notch top rests on the kicker top (flush in x AND y).
@@ -14763,6 +14897,48 @@ function init3D() {
           else       { shaft.position.set(acrossC + a, sy, kickAlong);  head.position.set(acrossC + a, kickTop + 0.01, kickAlong); }
           scene.add(shaft); scene.add(head);
         }
+
+        // The landing at the foot (#stairPad), as calcStairPads bills it. In the group, x runs on from the last riser,
+        // z across the stair, and y = 0 is the landing's top: the level the steps were worked out for.
+        const kind = padKind();
+        if (kind !== 'none') {
+          const i = 1 / 12, L = PAD.lenFt, gap = PAD.jointIn * i, end = gap + L, W = padW, atX = horiz ? edge + dirSign * totalRun : acrossC, atZ = horiz ? acrossC : edge + dirSign * totalRun, top = -flightDropFt;
+          const pad = new THREE.Group(); pad.position.set(atX, top, atZ);
+          pad.rotation.y = horiz ? (dirSign > 0 ? 0 : Math.PI) : (dirSign > 0 ? -Math.PI / 2 : Math.PI / 2);
+          const bed = new THREE.Group(); bed.rotation.z = -Math.atan(PAD.fallInPerFt * i); pad.add(bed); scene.add(pad);
+          const mat = color => new THREE.MeshLambertMaterial({ map: concreteTexture('#' + color.toString(16).padStart(6, '0')) }), box = (part, x0, x1, y1, high, wide, m, z = 0) => {
+            const b = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, high, wide), m); b.position.set((x0 + x1) / 2, y1 - high / 2, z); b.userData.part = part; bed.add(b); };
+          let deep;
+          if (kind === 'concrete') {
+            const slabMat = concreteMat, dark = mat(0x3a3a38), cuts = Math.ceil(W / PAD.cutFt - 1e-6);
+            deep = (PAD.thkIn + PAD.baseIn) * i;
+            box('padJoint', 0, gap, 0, PAD.thkIn * i, W, dark);
+            box('padSlab', gap, end, 0, PAD.thkIn * i, W, slabMat);
+            for (let k = 1; k < cuts; k++) box('padCut', gap, end, 0.003, 0.004, 0.25 * i, dark, -W / 2 + W * k / cuts);        // joints tooled into a wide pad
+            box('padBase', gap, end, -PAD.thkIn * i, PAD.baseIn * i, W, mat(0x8d8b85));
+          } else {
+            const q = padStones(W), stone = [mat(0x85837d), mat(0x77756f)], g = 1 / 16 * i, sw = W / q.across, past = PAD.pastIn * i, black = mat(0x222222), sandTop = -PAD.stoneIn * i, baseTop = sandTop - PAD.sandIn * i;
+            deep = (PAD.stoneIn + PAD.sandIn + PAD.baseIn) * i;
+            for (let r = 0; r < q.rows; r++) for (let c = 0; c < q.across; c++) box('padStone', gap + r * PAD.stoneFt + g, gap + (r + 1) * PAD.stoneFt - g, 0, PAD.stoneIn * i, sw - 2 * g, stone[(r + c) % 2], -W / 2 + sw * (c + 0.5));
+            box('padSand', gap, end, sandTop, PAD.sandIn * i, W, mat(0xc9b88a));
+            box('padBase', gap, end + past, baseTop, PAD.baseIn * i, W + 2 * past, mat(0x8d8b85));
+            [-1, 1].forEach(sd => box('padEdge', gap, end, -0.25 * i, 2 * i, 0.3 * i, black, sd * (W / 2 + 0.15 * i)));
+            box('padEdge', end, end + 0.3 * i, -0.25 * i, 2 * i, W + 0.6 * i, black);
+          }
+          // Cut the grass out over it, and show the soil where sloping ground stands over the landing or falls away under it.
+          const wx = (x, z) => horiz ? atX + dirSign * x : atX + z, wz = (x, z) => horiz ? atZ + z : atZ + dirSign * x, half = W / 2;
+          padHoles.push([Math.min(wx(0, -half), wx(end, half)), Math.max(wx(0, -half), wx(end, half)), Math.min(wz(0, -half), wz(end, half)), Math.max(wz(0, -half), wz(end, half))]);
+          const at = (x, z) => { const g = -groundDropFt(wx(x, z), wz(x, z)), t = top - x * PAD.fallInPerFt * i; return [g, g > t ? t : Math.max(g, t - deep)]; };
+          [[0, -half, end, -half], [0, half, end, half], [end, -half, end, half]].forEach(([x0, z0, x1, z1]) => {
+            const [g0, e0] = at(x0, z0), [g1, e1] = at(x1, z1);
+            if (Math.abs(g0 - e0) + Math.abs(g1 - e1) < 0.03) return;
+            const p = (x, y, z) => [wx(x, z), y, wz(x, z)], geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute([...p(x0, g0, z0), ...p(x1, g1, z1), ...p(x1, e1, z1), ...p(x0, g0, z0), ...p(x1, e1, z1), ...p(x0, e0, z0)], 3));
+            geo.computeVertexNormals();
+            const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: concreteTexture('#6b5236'), side: THREE.DoubleSide })); m.userData.part = 'padSoil'; scene.add(m);
+          });
+          addLabel(`landing pad ${ftInTxt(W)} × ${ftInTxt(L)}`, wx(end / 2, 0), top + 0.25, wz(end / 2, 0), '#d8c9a3');
+        }
       }
 
       // ── Guard + handrail, exactly as stairPlan lays them out (the list the estimate bills) ──
@@ -14773,6 +14949,7 @@ function init3D() {
         const rT = 1.5 / 12, rH = railHighFt(railType3d), postW = RAIL_POST_ACTUAL_FT, GUARD_FT = 3, slope = stepRise / stepRun;
         // The line of a flight's nosings at distance d.
         const line = sg => d => sg.top + stepRise - slope * (d - sg.d0);
+        const treadTop = (sg, d) => sg.top - Math.floor((d - sg.d0) / stepRun + 1e-6) * stepRise;      // what a post at d stands on
         // a straight piece between two points of a run, `across` from its centre line
         const bar = (F, across, a, ya, b, yb, geo, mat) => {
           const m = new THREE.Mesh(geo(Math.hypot(b - a, yb - ya), F.horiz), mat), ang = Math.atan2(ya - yb, Math.max(0.001, b - a));
@@ -14805,7 +14982,7 @@ function init3D() {
         // Post tops: ½" over the raked rail where it meets the post's uphill face, so the rail and the
         // handrail both end against the post, not over it.
         const over = slope * postW / 2 + 0.5 / 12;
-        const newel = (F, d, across, sg) => upright(F, d, across, line(sg)(d) - stepRise, stepRise + sg.guardUp + over, postW, railMat);
+        const newel = (F, d, across, sg) => { const y0 = treadTop(sg, d); return upright(F, d, across, y0, line(sg)(d) + sg.guardUp + over - y0, postW, railMat); };
         // The post at the head of a flight stands on the deck or the landing, as high as its level rail.
         const headPost = (F, across, d, sg, y0) => upright(F, d, across, y0, Math.max(GUARD_FT, line(sg)(sg.d0 + sg.faceD) + sg.guardUp - y0), postW, railMat);
         // Support BLOCKING — one per newel (== the BOM's stairNewelBlocks), between the two outer
@@ -14842,10 +15019,10 @@ function init3D() {
           });
         });
         // Turned landing: both sides of the lower flight, and the landing's far edge.
-        if (RP.low) RP.low.sides.forEach(({ so, us, secs }) => {
+        if (RP.low) RP.low.sides.forEach(({ so, us, secs, shared }, i) => {
           secs.forEach(s => section(F2, so * aMax, s, S2));
-          us.forEach(u => {
-            if (u < 0) { headPost(F2, so * aMax, u, S2, platTopY); landBlock(RP.knee2, RP.exitSo); }
+          us.slice(shared ? 1 : 0).forEach(u => {                        // the near side starts at the upper flight's last post
+            if (u < 0) { headPost(F2, so * aMax, u, S2, platTopY); landBlock(i ? RP.inCorner : RP.knee2, RP.exitSo); }
             else { newel(F2, u, so * aMax, S2); treadBlock(F2, u, so, S2); }
           });
         });
@@ -14893,7 +15070,7 @@ function init3D() {
           const at = (d, across) => [d, h.so * across, top(d)], a = h.wall ? h.a : sg.d0 + sg.faceD - HP.half;   // it turns into the head post at that post's downhill edge
           const m = sweep(F, [at(a, face), at(a, mid), at(h.b, mid), at(h.b, face)], outline, 2 * inch, handMat);
           m.userData.part = 'handrail';
-          if (h.free) h.on.forEach((d, i) => i ? upright(F, d, h.so * aMax, nose(d) - stepRise, stepRise + h.up + over, postW, railMat)
+          if (h.free) h.on.forEach((d, i) => i ? upright(F, d, h.so * aMax, treadTop(sg, d), nose(d) + h.up + over - treadTop(sg, d), postW, railMat)
             : upright(F, d, h.so * aMax, heightFt, top(a) + 0.5 / 12 - heightFt, postW, railMat));
           h.brackets.forEach(({ d, post }) => {                        // from the post, or from the guard's top rail between posts
             const f = post ? face : aMax - rT / 2, y = top(d) - HP.high, y0 = post ? y - 2.2 * inch : nose(d) + sg.guardUp - rT / 2;
@@ -14905,12 +15082,14 @@ function init3D() {
   }
 
   drawToeNails();
+  scaleTextures(scene);
   // ── Lighting ─────────────────────────────────────────────────
-  scene.add(new THREE.AmbientLight(0xffffff, 0.55));
-  const sun = new THREE.DirectionalLight(0xFFF5DC, 1.1);
+  // Together they give a surface facing the sky its texture's own colour and no more, so nothing burns out.
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xb9b09a, 0.5));
+  const sun = new THREE.DirectionalLight(0xFFF6E6, 0.55);
   sun.position.set(30, 60, 25);
   scene.add(sun);
-  const fill = new THREE.DirectionalLight(0xCCE0FF, 0.3);
+  const fill = new THREE.DirectionalLight(0xDCE8FF, 0.28);
   fill.position.set(-20, 15, -20);
   scene.add(fill);
 
