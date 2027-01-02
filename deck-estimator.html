@@ -889,28 +889,34 @@
           </select>
         </div>
       </div>
-      <div class="row2" id="ledgerRow" style="margin-bottom:.65rem">
-        <div class="field">
-          <label>Ledger Fastener <span style="font-size:10px;color:var(--muted)">(Table 6 · attached)</span></label>
-          <select id="ledgerFastener">
-            <option value="lag" selected>½″ lag screws</option>
-            <option value="thru">½″ through-bolts</option>
-            <option value="ledgerlok">FastenMaster LedgerLOK ¼″</option>
-            <option value="mitek">MiTek WS-EXT ¼″</option>
-            <option value="simpson">Simpson SDWS ¼″</option>
-            <option value="spax">Spax HCR PowerLags 5/16″</option>
-            <option value="expansion">Expansion anchors (masonry)</option>
-            <option value="adhesive">Adhesive anchors (masonry)</option>
-          </select>
+      <div id="ledgerRow" style="margin-bottom:.65rem">
+        <div class="row2">
+          <div class="field">
+            <label>House Wall <span style="font-size:10px;color:var(--muted)">(behind the ledger board)</span></label>
+            <select id="bandBoard">
+              <option value="2x" selected>Wood frame, 2× band board</option>
+              <option value="EWP">Wood frame, 1″ engineered band board</option>
+              <option value="masonry">Poured concrete or solid masonry</option>
+              <option value="block">Hollow concrete block</option>
+              <option value="veneer">Brick or stone veneer</option>
+              <option value="truss">Floor trusses, overhang or bay window</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Ledger Fastener <span style="font-size:10px;color:var(--muted)">(Table 6)</span></label>
+            <select id="ledgerFastener">
+              <option value="lag" selected>½″ lag screws</option>
+              <option value="thru">½″ through-bolts</option>
+              <option value="ledgerlok">FastenMaster LedgerLOK ¼″</option>
+              <option value="mitek">MiTek WS-EXT ¼″</option>
+              <option value="simpson">Simpson SDWS ¼″</option>
+              <option value="spax">Spax HCR PowerLags 5/16″</option>
+              <option value="expansion">½″ expansion anchors</option>
+              <option value="adhesive">½″ adhesive anchors</option>
+            </select>
+          </div>
         </div>
-        <div class="field">
-          <label>House Band Board</label>
-          <select id="bandBoard">
-            <option value="2x" selected>2x lumber band</option>
-            <option value="EWP">1″ EWP (I-joist) band</option>
-            <option value="masonry">Concrete / masonry wall</option>
-          </select>
-        </div>
+        <div id="wallNote" style="font-size:11px;color:var(--muted);margin-top:4px"></div>
       </div>
       <!-- ── Lumber sizing table ── -->
       <table class="lumber-table">
@@ -1448,6 +1454,13 @@ const PRICE_CATALOG = [
   { cat:'Structural hardware', id:'hw.sdScrew25',     item:'SD structural screw (#9 × 2½" — joist hangers, into the joist)', unit:'$/ea', price:0.21, packs:[{n:100,price:20.57}] },
   { cat:'Structural hardware', id:'hw.postBase',      item:'Post base (ABA66Z, 6×6)',      unit:'$/ea', price:26.98, packs:[{n:1,price:26.98}] },
   { cat:'Structural hardware', id:'hw.ledgerBolt',    item:'Ledger bolt (½" lag/structural)', unit:'$/ea', price:2.75, packs:[{n:1,price:2.75},{n:25,price:59.00}] },
+  { cat:'Structural hardware', id:'hw.ledgerWedge',   item:'½" × 5½" galvanized wedge anchor (ledger on concrete)', unit:'$/ea', price:5.05, packs:[{n:1,price:5.05},{n:10,price:29.98},{n:25,price:54.76}] },
+  { cat:'Structural hardware', id:'hw.ledgerRod',     item:'½" × 6" HDG threaded rod with nut and washer (RFB#4x6HDG — adhesive anchors)', unit:'$/ea', price:5.76, packs:[{n:1,price:5.76}] },
+  { cat:'Structural hardware', id:'hw.anchorGlue',    item:'Anchor adhesive, 9.5 oz cartridge with nozzle (Red Head A7+)', unit:'$/ea', price:21.97, packs:[{n:1,price:21.97}] },
+  { cat:'Structural hardware', id:'hw.screenTube',    item:'Screen tube for a ½" rod (hollow block)', unit:'$/ea', price:3.95, packs:[{n:1,price:3.95}] },
+  { cat:'Structural hardware', id:'hw.tieWedge',      item:'½" × 7" galvanized wedge anchor (hold-downs on concrete)', unit:'$/ea', price:6.78, packs:[{n:1,price:6.78},{n:10,price:26.99}] },
+  { cat:'Structural hardware', id:'hw.tieWedge38',    item:'⅜" × 7" galvanized wedge anchor (tension ties on concrete)', unit:'$/ea', price:4.93, packs:[{n:1,price:4.93}] },
+  { cat:'Structural hardware', id:'hw.wallSealant',   item:'Polyurethane sealant, 10.1 oz tube (ledger on concrete or block)', unit:'$/ea', price:8.65, packs:[{n:1,price:8.65}] },
   { cat:'Structural hardware', id:'hw.throughBolt',   item:'Through-bolt ½"×8" HDG (assembly)', unit:'$/ea', price:4.75 },
   { cat:'Structural hardware', id:'hw.hurricaneTie',  item:'Hurricane/seismic tie (H2.5A)', unit:'$/ea', price:0.98, packs:[{n:1,price:0.98},{n:50,price:44.00},{n:100,price:83.00}] },
   { cat:'Structural hardware', id:'hw.toeNail',       item:'8d × 2½" HDG threaded deck nail (joist toe-nails)', unit:'$/ea', price:0.08, packs:[{n:106,price:8.23},{n:650,price:27.99}] },
@@ -1842,6 +1855,8 @@ function applyPriceBook() {
   HW.toeNail         = pb('hw.toeNail');
   CODE_LEDGER_FASTENER.ledgerlok.priceEa = pb('hw.braceScrew');
   CODE_LEDGER_FASTENER.lag.priceEa = pb('hw.ledgerBolt');
+  CODE_LEDGER_FASTENER.thru.priceEa = pb('hw.throughBolt');
+  ['expansion', 'adhesive'].forEach(t => { CODE_LEDGER_FASTENER[t].priceEa = pb(CODE_LEDGER_FASTENER[t].id); });
   HW.collatedNail3in = pb('hw.collatedNail3in');
   POST_CAP_EA        = pb('hw.postCap');
   TENSION_TIE_EA     = pb('hw.tensionTie');
@@ -2089,18 +2104,48 @@ const CODE_LEDGER_FASTENER = {
                EWP:[14,10,8,7,6,5,5],     '2x':[22,16,13,11,9,8,7] },
   spax:      { label: 'Spax 5/16″ HCR PowerLags',         priceEa: 1.85, r: 0.156, past: 2.5, flange: true,
                EWP:[23,17,16,13,12,11,9], '2x':[30,22,18,12,10,9,8] },
-  expansion: { label: '½″ expansion anchors (masonry)',   priceEa: 3.25, r: 0.25, past: 3.5,
+  expansion: { label: '½″ × 5½″ expansion anchors',       priceEa: 5.05, r: 0.25, past: 3.35, id: 'hw.ledgerWedge',
                masonry:[36,36,34,29,24,21,19] },
-  adhesive:  { label: '½″ adhesive anchors (masonry)',    priceEa: 4.50, r: 0.25, past: 4.5,
+  adhesive:  { label: '½″ × 6″ adhesive anchors',         priceEa: 5.76, r: 0.25, past: 3.85, id: 'hw.ledgerRod',
                masonry:[32,32,32,24,24,16,16] },
 };
+// What the ledger is fastened to (Figs. 22–25). fits = the fasteners Table 6 allows there, the usual one first; none =
+// no ledger allowed, and the deck is built freestanding. masonry: the joint is sealed (Figs. 23, 24) in place of the
+// flashing of a wood wall, and the hold-downs need masonry anchors, which go in concrete or solid masonry only
+// (Table 9, note 1): noTies.
+const WOOD_LEDGER_FASTENERS = ['lag', 'thru', 'ledgerlok', 'mitek', 'simpson', 'spax'];
+const HOUSE_WALLS = {
+  '2x':    { name: 'Wood frame, 2× band board', fits: WOOD_LEDGER_FASTENERS, note: 'Siding, stucco or other cladding comes off where the ledger goes. Flashing is included.' },
+  EWP:     { name: 'Wood frame, 1″ engineered band board', fits: WOOD_LEDGER_FASTENERS, note: 'For houses with wood I-joists. The band board must be at least 1″ thick. Siding comes off where the ledger goes. Flashing is included.' },
+  masonry: { name: 'Poured concrete or solid masonry', fits: ['expansion', 'adhesive'], masonry: true, note: 'Masonry anchors only. The joint above the ledger is sealed in place of flashing.' },
+  block:   { name: 'Hollow concrete block', fits: ['adhesive'], masonry: true, noTies: true, note: 'The block must be at least 8″ thick. Only adhesive anchors with screen tubes are allowed. The national guide advises a freestanding deck here, so ask the county first.' },
+  veneer:  { name: 'Brick or stone veneer', fits: [], note: 'A ledger isn’t allowed on or through veneer, so this deck is worked out as freestanding. The house side still has no railing.' },
+  truss:   { name: 'Floor trusses, overhang or bay window', fits: [], note: 'A ledger isn’t allowed here without an engineer, so this deck is worked out as freestanding. The house side still has no railing.' } };
+function houseWall() { return HOUSE_WALLS[document.getElementById('bandBoard')?.value] || HOUSE_WALLS['2x']; }
+// Does the deck stand beside the house (attached or not: no railing and no stair on that side), and does it carry itself?
+function deckAtHouse() { return document.getElementById('deckType')?.value !== 'freestanding'; }
+function deckStandsFree() { return !deckAtHouse() || !houseWall().fits.length; }
+// The chosen fastener, or the usual one for this wall where the chosen one isn't allowed on it.
+function ledgerType() { const t = document.getElementById('ledgerFastener')?.value, { fits } = houseWall(); return fits.includes(t) ? t : fits[0] || 'lag'; }
+// What masonry asks for beside the ledger's own anchors: → [{ key, id, n, ea, label, unit }]
+// GLUE: ½″ rods one 9.5 oz cartridge (17 in³) sets, about ¾ in³ each in a solid wall and 2 in³ in a screen tube, waste included.
+const GLUE_SETS = { solid: 20, hollow: 8 }, SEALANT_FT = 24;             // ft of ¼″ bead from one 10.1 oz tube
+function wallParts(FP, type, count) {
+  const W = houseWall();
+  if (!W.masonry || !count) return [];
+  const ties = lateralTieCount(FP), four = bracePlan(FP).methods.includes(1), part = (key, id, n, unit, label) => ({ key, id, n, unit, label, ea: pb(id) });
+  return [type === 'adhesive' && part('anchorGlue', 'hw.anchorGlue', Math.ceil(count / GLUE_SETS[W.noTies ? 'hollow' : 'solid']), 'cartridges', `Anchor adhesive for ${count} ledger anchors (Red Head A7+, 9.5 oz — Table 7)`),
+    W.noTies && part('screenTube', 'hw.screenTube', count, 'pcs', 'Screen tubes for the ledger anchors (hollow block)'),
+    ties && part('tieWedge', four ? 'hw.tieWedge38' : 'hw.tieWedge', ties, 'pcs', `Wedge anchors for the ${four ? 'tension ties (⅜&Prime;' : 'hold-downs (½&Prime;'} × 7&Prime; — at least 750 lb each)`),
+    part('wallSealant', 'hw.wallSealant', Math.ceil(ledgerFt(FP) / SEALANT_FT - 1e-6), 'tubes', 'Sealant along the top of the ledger (polyurethane, 10.1 oz — Figs. 23, 24)')].filter(Boolean);
+}
 // Spacing (in o.c.) for a fastener type, band-board type ('2x' | 'EWP' |
-// 'masonry'), and joist span (ft). null if the type can't carry that band.
+// 'masonry' | 'block'), and joist span (ft). null if the type can't carry that band.
 function ledgerFastenerSpacing(type, band, joistSpanFt) {
   const f = CODE_LEDGER_FASTENER[type] || CODE_LEDGER_FASTENER.lag;
   // Match the band explicitly: a non-masonry fastener (no .masonry column) against a
   // masonry wall must fall through to null (flagged invalid), NOT silently use 2x.
-  const col = band === 'masonry' ? f.masonry : (band === 'EWP' ? f.EWP : f['2x']);
+  const col = band === 'masonry' || band === 'block' ? f.masonry : (band === 'EWP' ? f.EWP : f['2x']);
   if (!col) return null;
   let sp = col[col.length - 1];
   for (let i = 0; i < CODE_LEDGER_SPANS.length; i++) {
@@ -2129,13 +2174,14 @@ const SINGLE_SPAN_11_METHOD = 1;
 // (ft) and deck class: 'single' | 'multi' | 'free'. [] when none required.
 // Footnote ¹ (Method 2 may be omitted from the beam nearest the house when Method
 // 1 is used there) is surfaced as a note by the caller, not removed from the set.
-function requiredLateral(postHtFt, deckClass) {
+// noTies: the house wall can't hold tension ties, so where there is a choice it is Method 2.
+function requiredLateral(postHtFt, deckClass, noTies = false) {
   if (postHtFt <= 2.5) return [];
   const tall = postHtFt > 11;                       // ≤14 ft bracket (and beyond)
   if (deckClass === 'free')  return tall ? [1, 2, 3] : [2, 3];
   if (deckClass === 'multi') return tall ? [1, 2]    : [2];
   /* single-span (attached) */
-  return tall ? [1, 2] : [SINGLE_SPAN_11_METHOD];
+  return tall ? [1, 2] : [noTies ? 2 : SINGLE_SPAN_11_METHOD];
 }
 
 // The beams a regular joist really crosses (z, in order, the deck's own and a supplemental one under it),
@@ -2426,7 +2472,7 @@ function bracePlan(FP) {
   const under = (+val('deckHeight', '36')) / 12 - DECK_BOARD_THK_FT - jH - beamH;      // beam underside above the high corner
   const postHt = Math.max(0.5, under) + maxPostDropFt(FP);                             // tallest post
   const deckClass = FP.freestanding ? 'free' : (FP.beamZs.length >= 2 ? 'multi' : 'single');
-  const methods = requiredLateral(postHt, deckClass);
+  const methods = requiredLateral(postHt, deckClass, !!houseWall().noTies);
   const out = { size, def, methods, deckClass, postHt, list: [], short: 0, none: 0, noLap: 0, noLapJ: 0, skipped3: methods.includes(3) && val('braceJoist', 'yes') === 'no' };
   const rows = FP.lines, m2 = methods.includes(2), m3 = methods.includes(3) && !out.skipped3;   // rows: every beam line { z, x0, x1, xs }
   const boards = m3 ? joistBoards(FP).all : [];
@@ -3287,7 +3333,8 @@ function joistHangers(FP, hung = hungJoists(FP)) {
 // and into the joist: #9 × 1½", but those with flanges have 2½" joist screws, which go through the joist into the
 // ledger. load = lb it carries (Simpson's catalogue C-C-2024, pages 108–109). `insetTwo` and `insetThree` hold the
 // joists beside a notch at the house, which stand at the ledger's very end, flanges turned in. All their screws
-// are 2½" ones: through the ledger into the house, as the American Wood Council guide asks there (page 23).
+// are 2½" ones: through the ledger into the house, as the American Wood Council guide asks there (page 23); on
+// concrete or block those into the ledger are 1½" ones.
 const LUC26 = { name: 'LUC26Z', h: 4.75, led: 6, jst: 4, id: 'hw.insetHanger8' }, LUC210 = { name: 'LUC210Z', h: 7.75, led: 10, jst: 6, id: 'hw.insetHanger12' };
 const HUC = (name, h, led, jst, load, id) => ({ name, h, led, jst, load, id });
 const HANGERS = {
@@ -3331,8 +3378,9 @@ function hangerPlan(FP, joistSize, headIn = 0.7) {
   onHead.forEach(j => { if (j.n < 2 && !j.why && onHead.some(k => k !== j && k.head === j.head && k.dz === j.dz && Math.abs(k.x - j.x) < (half(j) + half(k) - 0.01) / 12)) j.why = 'close'; });
   all.forEach(j => { j.inset = !!j.why; });
   const num = (n, inset) => all.filter(j => j.n === n && j.inset === inset).length, out = num(1, false), inset = num(1, true), two = num(2, false), three = num(3, false), insetTwo = num(2, true), insetThree = num(3, true);
-  const screws = out * kind.out.led + inset * (kind.inset.led + kind.inset.jst) + two * kind.two.led + three * kind.three.led;
-  const long = out * kind.out.jst + two * kind.two.jst + three * kind.three.jst + insetTwo * (kind.insetTwo.led + kind.insetTwo.jst) + insetThree * (kind.insetThree.led + kind.insetThree.jst);
+  const wide = insetTwo * kind.insetTwo.led + insetThree * kind.insetThree.led, stone = !!houseWall().masonry;
+  const screws = out * kind.out.led + inset * (kind.inset.led + kind.inset.jst) + two * kind.two.led + three * kind.three.led + (stone ? wide : 0);
+  const long = out * kind.out.jst + two * kind.two.jst + three * kind.three.jst + insetTwo * kind.insetTwo.jst + insetThree * kind.insetThree.jst + (stone ? 0 : wide);
   return { list: all, house: list, out, inset, two, three, insetTwo, insetThree, kind, screws, long, cost: +(out * HW.joistHanger + inset * pb(kind.inset.id) + two * HW.joistHanger2 + three * HW.joistHanger3
     + insetTwo * pb(kind.insetTwo.id) + insetThree * pb(kind.insetThree.id) + screws * SD_SCREW_EA + long * pb('hw.sdScrew25')).toFixed(2) };
 }
@@ -3405,18 +3453,17 @@ function spreadBolts(p, q, sp, zone) {
   }
   return out;
 }
-// TABLE 6: the ledger's fasteners (attached decks only). Masonry-only anchors force the masonry column.
+// TABLE 6: the ledger's fasteners (attached decks only), as the house wall allows.
 function ledgerBill(FP, joistSize) {
-  const type = document.getElementById('ledgerFastener')?.value || 'lag', def = CODE_LEDGER_FASTENER[type] || CODE_LEDGER_FASTENER.lag;
-  const band = def.masonry ? 'masonry' : document.getElementById('bandBoard')?.value || '2x';
+  const type = ledgerType(), def = CODE_LEDGER_FASTENER[type], band = document.getElementById('bandBoard')?.value || '2x';
   const spacingIn = ledgerFastenerSpacing(type, band, FP.maxJoistSpan);
   const head = def.flange ? 0.35 : 0.7, hangers = hangerPlan(FP, joistSize, head);
   const list = FP.freestanding || !spacingIn ? [] : ledgerLayout(FP, joistSize, spacingIn, head, hangers.house), count = list.length;
-  return { type, band, spacingIn, count, list, hangers, priceEa: def.priceEa, minDepth: joistSize === '2x6' ? '2x8' : joistSize,
+  return { type, band, spacingIn, count, list, hangers, priceEa: def.priceEa, packId: def.id || '', sealed: !!houseWall().masonry, parts: wallParts(FP, type, count), minDepth: joistSize === '2x6' ? '2x8' : joistSize,
     name: def.label, label: `${def.label} — ${spacingIn ?? '—'}″ o.c. (Table 6)` };
 }
 // Lateral ties: 4 where Table 8 asks for Method 1, else the 2 hold-downs of an attached deck.
-const lateralTieCount = FP => bracePlan(FP).methods.includes(1) ? 4 : FP.freestanding ? 0 : LATERAL_ANCHORS;
+const lateralTieCount = FP => houseWall().noTies && !FP.freestanding ? 0 : bracePlan(FP).methods.includes(1) ? 4 : FP.freestanding ? 0 : LATERAL_ANCHORS;
 // What holds the knee braces' ends: Figs. 32 and 33 take two 20d nails or two ¼" structural screws at every
 // connection. "Auto" is what costs less in whole packs for all n of them on the job, a stair landing's and the
 // spares too. The screws are the ledger's LedgerLOK (lok of them there): one purchase. cost = both, spares included.
@@ -3433,7 +3480,7 @@ function braceJoint(n, lok = 0, want = document.getElementById('braceFastener')?
 // The ways whose fastener is on the shelf at this store, or all of them if none is.
 const inStock = ways => { const on = ways.filter(w => availStatus(w.id) !== 'out'); return on.length ? on : ways; };
 // Spares in one spare set, by the item's key in HWPACK.
-const SPARE_PER = { hangers: 2, insetHangers: 2, hangers2: 2, hangers3: 2, hurricane: 2, toeNail: 6, capNail: 4, braceFast: 4, lok: 2, nut: 2, washer: 4, blockScrew: 10, deckFast: 10 };
+const SPARE_PER = { hangers: 2, insetHangers: 2, hangers2: 2, hangers3: 2, hurricane: 2, toeNail: 6, capNail: 4, braceFast: 4, lok: 2, ledgerAnchor: 2, nut: 2, washer: 4, blockScrew: 10, deckFast: 10 };
 // The connectors whose number depends on the framing sizes, by that key: [catalog id, how many, price each].
 // H = calcHardware(); x = the stairs' share and what else the framing adds, bought together with them.
 const framingHw = (H, x) => ({
@@ -3449,6 +3496,8 @@ const framingHw = (H, x) => ({
   insetHangers2: H.insetHangers2 ? [H.hangerKind.insetTwo.id, H.insetHangers2, pb(H.hangerKind.insetTwo.id)] : ['', 0, 0],
   insetHangers3: H.insetHangers3 ? [H.hangerKind.insetThree.id, H.insetHangers3, pb(H.hangerKind.insetThree.id)] : ['', 0, 0],
   sdScrew25: ['hw.sdScrew25', H.hangerLong, pb('hw.sdScrew25')],
+  ledgerAnchor: H.ledgerPack ? [H.ledgerPack, H.ledgerBolts, H.ledgerEa] : ['', 0, 0],
+  ...Object.fromEntries((H.wallParts || []).map(p => [p.key, [p.id, p.n, p.ea]])),
   postBase: ['hw.postBase', H.bases, HW.postBase],
   postCap: ['hw.postCap', H.postCaps, POST_CAP_EA],
   capNail: ['hw.nail16d', H.postCapNails || 0, pb('hw.nail16d')],
@@ -3486,6 +3535,7 @@ function lateralBill(FP) {
     braceSizeLabel: def.size, braceCount, braceBuy, boardPrice, braceLumberLf: braceBuy.lf, braceLumberCost,
     knees: B.list, toJoist: B.list.filter(b => b.plane === 'joist').length, short: B.short, none: B.none, noLap: B.noLap, noLapJ: B.noLapJ, skipped3: B.skipped3,
     braceFast: B.list.reduce((s, b) => s + b.fast.length, 0), braceBolts, braceBolt, braceBoltCost: +(braceBolts * braceBolt.ea).toFixed(2),
+    noWall: m1 && deckAtHouse() && (houseWall().noTies || !houseWall().fits.length),      // ties required that the wall can't hold
     tieCount: lateralTieCount(FP), tieEa: m1 ? TENSION_TIE_EA : HW.lateralAnchor,
     tieLabel: m1 ? 'Tension ties (Method 1 — DTT1Z/LTS ≥750 lb · 4 per section)' : 'Lateral-load hold-downs (Simpson DTT2Z — IRC R507.9.2)',
     note: m1 && methods.includes(2) && !FP.freestanding
@@ -3921,7 +3971,7 @@ function deckHoles() {
 // The rectangular notches in an attached deck at the house, with deck and ledger on both sides: the same, from the
 // house (z0) out to the header (z1), and house: true. Not one a stair goes down into.
 function houseNotches() {
-  const top = document.getElementById('deckType')?.value === 'freestanding' ? -1 : grid.findIndex(row => row.some(Boolean)), out = [];
+  const top = deckStandsFree() ? -1 : grid.findIndex(row => row.some(Boolean)), out = [];
   if (top < 0) return out;
   const on = (r, c) => !!grid[r]?.[c];
   for (let c = 1; c < COLS - 1; c++) {
@@ -4173,7 +4223,7 @@ function boardEndSupportJoists(spacingFt, jTft, beamOffsets = [], beamDepthFt = 
     return beamsW.filter(bz => bz > z0 - 0.02 && bz < z1 + 0.02 && onDeck(x, bz));
   };
   const comp = [];
-  const attached = document.getElementById('deckType')?.value !== 'freestanding';
+  const attached = !deckStandsFree();
   // The boards that double or triple the joists beside an opening with headers, where no regular joist stands.
   openingHeaders().forEach((h, hole) => [-1, 1].forEach(s => {
     const T = h.plies && trimmerAt(h, s, beamsW, attached ? zBase : null, beamDepthFt), has = k => reg.some(j => Math.abs(j.x - trimmerX(h, s, k)) < 0.02 && goesPast(h, j.z0w, j.z1w));
@@ -4362,7 +4412,7 @@ function framingPlanAt(overhangIn, keepLines = false, draft = false, jointBeams 
   const joistSize    = document.getElementById('joistSize')?.value || '2x8';
   const beamDepth    = document.getElementById('beamDepth')?.value || '2x10';
   const beamPlies    = +document.getElementById('beamPlies')?.value || 2;
-  const freestanding = document.getElementById('deckType').value === 'freestanding';
+  const freestanding = deckStandsFree();
   const spacingIn    = +document.getElementById('joistSpacing').value || 16;
   const codeIdx      = [12, 16, 24].indexOf(spacingIn);
   let   maxSpan      = (CODE_JOIST_SPAN[joistSize] ?? CODE_JOIST_SPAN['2x8'])[codeIdx === -1 ? 1 : codeIdx];
@@ -5182,7 +5232,7 @@ function _deckGeomKey() {
   let g = '';
   for (let r = 0; r < ROWS; r++) { let row = 0, any = false; let s = ''; for (let c = 0; c < COLS; c++) { row = row * 2 + (grid[r][c] ? 1 : 0); if (grid[r][c]) any = true; if (c % 30 === 29) { s += row.toString(36) + '.'; row = 0; } } if (any) g += r + ':' + s + row.toString(36) + ';'; }
   const v = id => { const e = document.getElementById(id); return e ? (e.type === 'checkbox' ? !!e.checked : e.value) : ''; };
-  return [g, cellSize, ...['joistSpacing', 'species', 'deckMaxBoard', 'deckType', 'deckHeight', 'gradeTL', 'gradeTR', 'gradeBL', 'gradeBR', 'stairRunIn', 'stairRisers', 'deckLayAngle', 'deckAngleDir'].map(v),
+  return [g, cellSize, ...['joistSpacing', 'species', 'deckMaxBoard', 'deckType', 'bandBoard', 'deckHeight', 'gradeTL', 'gradeTR', 'gradeBL', 'gradeBR', 'stairRunIn', 'stairRisers', 'deckLayAngle', 'deckAngleDir'].map(v),
           JSON.stringify([stairCells, noRailCells, doorCells, zoneCells])].join('~');
 }
 // ── Picture-frame border ─────────────────────────────────────────
@@ -7012,6 +7062,16 @@ function dropBuriedStairs() {
   stairCells.splice(0, stairCells.length, ...stairCells.filter(open));
 }
 // The marks are the only switch for stairs: their settings show while there is one.
+// The house-wall box is there for a deck at the house; the fasteners listed are those the wall allows.
+function showHouseWall() {
+  const W = houseWall(), sel = document.getElementById('ledgerFastener'), note = document.getElementById('wallNote');
+  document.getElementById('ledgerRow').style.display = deckAtHouse() ? 'block' : 'none';
+  [...sel.options].forEach(o => { o.hidden = o.disabled = !W.fits.includes(o.value); });
+  sel.disabled = !W.fits.length;
+  if (W.fits.length) sel.value = ledgerType(); else sel.selectedIndex = -1;
+  note.textContent = W.note;
+  note.style.color = W.fits.length ? 'var(--muted)' : '#f97316';
+}
 function showStairOptions() {
   document.getElementById('stairOptions').style.display = stairCells.length ? 'block' : 'none';
   document.getElementById('stairNone').hidden = stairCells.length > 0;
@@ -7975,14 +8035,15 @@ function calcHardware(sqFt, joists, posts, ledgerLf, freestanding = false, beamS
   const lateralCost    = lateralAnchors * lateralEa;
   // Continuous corrosion-resistant ledger flashing (IRC R507.2.4), in whole pieces
   // lapped 4" at each joint. Attached decks only — keeps water off the house band joist.
-  const flashingLf   = freestanding ? 0 : Math.ceil(ledgerLf);
+  // On concrete or block the joint is sealed instead: that and what else the wall needs is in wallParts.
+  const flashingLf   = freestanding || ledgerOverride?.sealed ? 0 : Math.ceil(ledgerLf), wall = (!freestanding && ledgerOverride?.parts) || [];
   const flashingN    = flashingLf ? Math.max(1, Math.ceil((ledgerLf - LEDGER_FLASH_LAP_FT) / (LEDGER_FLASH_FT - LEDGER_FLASH_LAP_FT) - 1e-6)) : 0;
   const flashingCost = +(flashingN * LEDGER_FLASH_EA).toFixed(2);
   const cost = (HG ? HG.cost : 0) +
                bases * HW.postBase + ledgerBolts * ledgerEa +
                boltCost + capCost + hurricaneTies * HW.hurricaneTie +
-               lapNailCost + lateralCost + flashingCost + tieNailCost + toeNails * HW.toeNail;
-  return { beamJoints, toeNails, joint: { way: JW.way, hours: beamJoints * JW.hr, label: JW.way === 'tie' ? `${beamJoints} hurricane ties` : `toe-nailing ${beamJoints} joist bearings` }, hangers, insetHangers, hangers2, hangers3, insetHangers2, insetHangers3, hangerScrews, hangerLong, hangerKind: HG && HG.kind, bases, ledgerBolts, ledgerEa, ledgerLabel, throughBolts, spliceBolts, boltSpec, boltCost,
+               lapNailCost + lateralCost + flashingCost + tieNailCost + toeNails * HW.toeNail + wall.reduce((s, p) => s + p.n * p.ea, 0);
+  return { beamJoints, toeNails, joint: { way: JW.way, hours: beamJoints * JW.hr, label: JW.way === 'tie' ? `${beamJoints} hurricane ties` : `toe-nailing ${beamJoints} joist bearings` }, hangers, insetHangers, hangers2, hangers3, insetHangers2, insetHangers3, hangerScrews, hangerLong, hangerKind: HG && HG.kind, bases, ledgerBolts, ledgerEa, ledgerLabel, ledgerPack: (!freestanding && ledgerOverride?.packId) || '', wallParts: wall, throughBolts, spliceBolts, boltSpec, boltCost,
            postCaps, postCapNails, capCost, useCaps,
            rimJoistEnds, rimScrews, rimScrewCost,
            hurricaneTies, tieNails, tieNailCost, joistLaps, lapNails, lapNailCost,
@@ -8834,7 +8895,7 @@ function countFootprintCorners() {
 }
 const MARK_HR_PER_POST = 0.15;   // plumb and mark one footing
 function calcLayout(corners, footings, freestanding) {
-  // Attached decks reference the ledger wall for the back edge, so those two
+  // Decks at the house reference its wall for the back edge, so those two
   // corners need no batter board.
   const effCorners = Math.max(2, freestanding ? corners : corners - 2);
   // ~2 studs per corner: stakes + a cross ledger for each of the two string runs.
@@ -9217,7 +9278,7 @@ function quoteDeck(swap) {
   }
 }
 function render() {
-  if (!_quoteOnly) { window.liveSoon?.(); showStairOptions(); }
+  if (!_quoteOnly) { window.liveSoon?.(); showStairOptions(); showHouseWall(); }
   const { sqFt, spanW, spanH } = getGridStats();
   const report = document.getElementById('report');
 
@@ -9240,8 +9301,7 @@ function render() {
   const beamPlies  = +document.getElementById('beamPlies').value || 2;
   // Rim (band) joists ALWAYS match the field joist size (only their length differs).
   const rimSize    = joistSize;
-  const deckType      = document.getElementById('deckType').value;
-  const freestanding  = deckType === 'freestanding';
+  const freestanding  = deckStandsFree(), atHouse = deckAtHouse();
   // Post spacing + count are auto-derived for Fairfax compliance after the
   // beam layout (below) — no manual input.
   const spIdx     = +document.getElementById('species').value;
@@ -9445,7 +9505,7 @@ function render() {
           screws: hiddenBraceScrews, screwCost: hiddenBraceScrewCost } = hiddenBraceBill(FPLAN, DF.sideClip, LATERAL);
 
   const H = calcHardware(sqFt, F.joists, posts, FPLAN ? ledgerFt(FPLAN) : spanW, freestanding, beamSplices, fieldJoistBoards, needsPostBase, joistTies(FPLAN, joistBoards(FPLAN)).length, postWidthIn, beamThickIn, beamPlies,
-    freestanding ? null : { count: LEDGER.count, priceEa: LEDGER.priceEa, label: 'Ledger fasteners — ' + LEDGER.label },
+    freestanding ? null : { ...LEDGER, label: 'Ledger fasteners — ' + LEDGER.label },
     { count: LATERAL.tieCount, priceEa: LATERAL.tieEa, label: LATERAL.tieLabel }, FPLAN ? rimEnds(FPLAN, joistBoards(FPLAN), RIM) : 0, HANG);
   // Built-up beam ply fastening (Fairfax Fig. 15) — total length of all beam lines
   const BPF = calcBeamPlyFasteners(FPLAN.lines.reduce((s, l) => s + l.x1 - l.x0, 0), beamPlies);
@@ -9485,7 +9545,7 @@ function render() {
   }
   const _sBB = { minR: _sMnR, maxR: _sMxR, minC: _sMnC, maxC: _sMxC };
   // The flights the 3D draws: one per run of stair cells. An attached deck's house side can't have one.
-  const stairs = stairFlightList(_sBB).filter(s => freestanding || s.side !== 'front');
+  const stairs = stairFlightList(_sBB).filter(s => !atHouse || s.side !== 'front');
   const stairWidthsIn = stairs.map(s => Math.round(s.wFt * 96) / 8);   // to 1/8", as drawn
   const stairFlights = stairWidthsIn.length;
   // ST holds TOTALS across all flights (widths can differ per flight).
@@ -9677,7 +9737,7 @@ function render() {
   const beamBoardCount = Object.values(LUMBER[1].byLen).reduce((s, n) => s + n, 0);
   const CUT = calcCutting(LUMBER[0].totalBoards, beamBoardCount);
   // Site layout: 2×4×8 batter boards + string lines to fix corners & footings.
-  const LAY = calcLayout(countFootprintCorners(), posts, freestanding);
+  const LAY = calcLayout(countFootprintCorners(), posts, !atHouse);
   const L = calcLabor(sqFt, posts, F.joists + OPEN.boards, rate, digMethod, stainHrs, H.joint, CUT, H.throughBolts, LAY, heightIn);
 
   const GV = calcGravel(sqFt);   // drainage gravel under the deck footprint
@@ -9770,7 +9830,7 @@ function render() {
   SPARE.hw = !SPARE.n ? [] : [
     ['joist hangers', SPARE_PER.hangers, H.hangers, HW.joistHanger, 'hangers'], ['inset joist hangers', SPARE_PER.insetHangers, H.insetHangers, H.insetHangers ? pb(H.hangerKind.inset.id) : 0, 'insetHangers'], ['double joist hangers', SPARE_PER.hangers2, H.hangers2, HW.joistHanger2, 'hangers2'], ['triple joist hangers', SPARE_PER.hangers3, H.hangers3, HW.joistHanger3, 'hangers3'], ['hurricane ties', SPARE_PER.hurricane, H.hurricaneTies + stairTies, HW.hurricaneTie, 'hurricane'],
     ['8d threaded nails', SPARE_PER.toeNail, toeNails, HW.toeNail, 'toeNail'], ['16d post-cap nails', SPARE_PER.capNail, H.postCapNails || 0, pb('hw.nail16d'), 'capNail'], [BRACEJ.name, SPARE_PER.braceFast, HWPACK.braceFast ? braceFastN : 0, BRACEJ.ea, 'braceFast'],
-    [lokN > ledgerLok ? BRACEJ.name : 'ledger ' + LEDGER.name, SPARE_PER.lok, lokN, pb('hw.braceScrew'), 'lok'], [LEDGER.count && !ledgerLok ? 'ledger ' + LEDGER.name : '', 2, H.ledgerBolts, H.ledgerEa], ['½″ through bolts', 2, H.throughBolts, H.boltSpec && H.boltSpec.boltEa],
+    [lokN > ledgerLok ? BRACEJ.name : 'ledger ' + LEDGER.name, SPARE_PER.lok, lokN, pb('hw.braceScrew'), 'lok'], [LEDGER.count && !ledgerLok ? 'ledger ' + LEDGER.name : '', 2, H.ledgerBolts, H.ledgerEa, H.ledgerPack ? 'ledgerAnchor' : undefined], ['½″ through bolts', 2, H.throughBolts, H.boltSpec && H.boltSpec.boltEa],
     ['½″ nuts', SPARE_PER.nut, H.throughBolts, H.boltSpec && H.boltSpec.nutEa, 'nut'], ['½″ washers', SPARE_PER.washer, H.throughBolts * 2, H.boltSpec && H.boltSpec.washerEa, 'washer'],
     ['framing angles', 2, stairAngles, HW.framingAngle], ['sloped hangers', 2, ST ? ST.lowHangers : 0, HW.slopedHanger], ['#10 × 3″ exterior screws', SPARE_PER.blockScrew, HWPACK.blockScrew ? 1 : 0, BLOCK_SCREW_EA, 'blockScrew'], ['deck-board fasteners', SPARE_PER.deckFast, HWPACK.deckFast ? 1 : 0, deckFastener.price, 'deckFast'],
   ].filter(([item, , used]) => item && used > 0).map(([item, per, , ea, key]) => {
@@ -9941,10 +10001,11 @@ function render() {
   if (H.hangers2)     addBom(`Double joist hangers (Simpson ${H.hangerKind.two.name} — ends of the headers, doubled joists)`, H.hangers2, 'pcs', HW.joistHanger2, HWPACK.hangers2);
   if (H.hangers3)     addBom(`Triple joist hangers (Simpson ${H.hangerKind.three.name} — tripled joists)`, H.hangers3, 'pcs', HW.joistHanger3, HWPACK.hangers3);
   if (H.hangerScrews) addBom(`Joist-hanger screws (SD #9 × 1½&Prime;, into the ${OPEN.n ? 'board it hangs on' : 'ledger'}; inset ones into the joist too)`, H.hangerScrews, 'pcs', SD_SCREW_EA, _sdBuy());
-  if (H.hangerLong)   addBom(OPEN.n ? `Joist-hanger screws (SD #9 × 2½&Prime;, through each joist into the board it hangs on${wideInset ? '; all of the double and triple inset ones' : ''})` : `Joist-hanger screws (SD #9 × 2½&Prime;, ${H.hangerKind.out.jst} through each joist into the ledger)`, H.hangerLong, 'pcs', pb('hw.sdScrew25'), HWPACK.sdScrew25);
+  if (H.hangerLong)   addBom(OPEN.n ? `Joist-hanger screws (SD #9 × 2½&Prime;, through each joist into the board it hangs on${wideInset && !LEDGER.sealed ? '; all of the double and triple inset ones' : ''})` : `Joist-hanger screws (SD #9 × 2½&Prime;, ${H.hangerKind.out.jst} through each joist into the ledger)`, H.hangerLong, 'pcs', pb('hw.sdScrew25'), HWPACK.sdScrew25);
   if (H.bases)       addBom('Post bases (ABA66Z)', H.bases, 'pcs', HW.postBase, HWPACK.postBase);
   const _lokBuy = () => ledgerLok && lokN > ledgerLok ? { cost: 0, lines: [], pooled: 'LedgerLOK' } : HWPACK.lok;
-  if (H.ledgerBolts) addBom(H.ledgerLabel, H.ledgerBolts, 'pcs', H.ledgerEa, ledgerLok ? _lokBuy() : undefined);
+  if (H.ledgerBolts) addBom(H.ledgerLabel, H.ledgerBolts, 'pcs', H.ledgerEa, ledgerLok ? _lokBuy() : HWPACK.ledgerAnchor);
+  H.wallParts.forEach(p => addBom(p.label, p.n, p.unit, p.ea, HWPACK[p.key]));
   if (H.throughBolts) {
     addBom(`Thru-bolts (&frac12;&Prime; × ${H.boltSpec.lenIn}&Prime; HDG hex)`, H.throughBolts, 'pcs', H.boltSpec.boltEa);
     addBom('&frac12;&Prime; HDG hex nuts (thru-bolts)', H.throughBolts, 'pcs', H.boltSpec.nutEa, HWPACK.nut);
@@ -10119,6 +10180,7 @@ function render() {
     nIn ? `the joists cut by ${nIn === 1 ? 'the opening' : `${nIn} openings`} hang on two-board headers between ${openPlies} joists (Fairfax Fig. 10)`
     + ` · each hanger of a header has to carry ${Math.ceil(Math.max(0, ...OH3.filter(h => !h.house).map(h => h.load)) / 10) * 10} lb (${HANG.kind.two.name}: ${HANG.kind.two.load.toLocaleString('en-US')} lb)`
     + ' · Fig. 10 draws this for a projection within 3′ of the house, so get the county&#39;s OK before building' : '',
+    worst && LEDGER.sealed ? 'on concrete or block the hangers beside the notch can’t be screwed through the ledger into the house, as the national guide asks there, so get the county&#39;s OK' : '',
     crossed ? `a beam runs across ${crossed === 1 ? 'an opening' : `${crossed} openings`}: the deck beside it is too narrow for a beam of its own. For a tree, make the opening shorter or the deck beside it 3′ wide` : ''].filter(Boolean).join(' · ');
   const longJoist = past ? Math.max(...joistExtentsTrue.map(j => j.z1 - j.z0)) : spanH;      // openings cut joists shorter than the deck
   const spliceMsg = offBeam
@@ -10183,10 +10245,14 @@ function render() {
     : (LEDGER.spacingIn == null ? '⚠ fastener invalid for this band board'
        : `${LEDGER.name}: ${LEDGER.spacingIn}&Prime; o.c. + 4 each end → ${LEDGER.count} total · ledger ≥ ${LEDGER.minDepth}${HANG.house.some(j => j.inset) ? ` · hangers with inside flanges: ${insetWhere({ list: HANG.house })}` : ''}`);
 
+  const WALL = houseWall(), wallMsg = `${WALL.name} — ${{ '2x': 'siding off, ledger flashed (Fig. 22)', EWP: 'siding off, ledger flashed (Fig. 22) · the band board must be at least 1″ thick',
+    masonry: 'masonry anchors, joint sealed (Fig. 23)', block: `adhesive anchors with screen tubes, joint sealed (Fig. 24) · block at least 8″ thick${LATERAL.methods.includes(1) ? '' : ' · no hold-downs to the house, which hollow block can’t hold'} · the national guide advises a freestanding deck, so get the county&#39;s OK`,
+    veneer: 'no ledger allowed (Fig. 25), so the deck is freestanding', truss: 'no ledger allowed without an engineer (Fig. 25), so the deck is freestanding' }[LEDGER.band]}`;
   const latReq = LATERAL.methods.length > 0;
   const latProblems = !latReq ? [] : [
     LATERAL.none ? `${LATERAL.none} brace${LATERAL.none === 1 ? '' : 's'} won't fit at 45° — ask the county for another method there` : '',
     LATERAL.noLap ? `${LATERAL.noLap} 6×6 brace${LATERAL.noLap === 1 ? '' : 's'} can't be fastened: ${[LATERAL.noLap > LATERAL.noLapJ && 'beside a 3-ply beam only ⅜″ of the post’s width is left', LATERAL.noLapJ && 'joists take up the post’s width'].filter(Boolean).join('; ')} — use 2×6 braces${LATERAL.noLap > LATERAL.noLapJ ? ' or a 2-ply beam' : ''}` : '',
+    LATERAL.noWall ? 'posts over 11′ need tension ties to the house (Table 8), and ' + (LEDGER.band === 'block' ? 'hollow block can’t hold them (Table 9, note 1)' : 'this wall has no place for them') + ': ask the county or an engineer' : '',
     LATERAL.skipped3 ? 'post-to-joist braces (Method 3) are turned off but required' : ''].filter(Boolean);
   const latMsg = !latReq ? 'None required (posts ≤ 2.5′)'
     : `Method ${LATERAL.methods.join(' + ')} — ${{ free: 'free-standing', multi: 'multi-span', single: 'single-span' }[LATERAL.deckClass] || LATERAL.deckClass}, posts to ${fmtFtIn(LATERAL.postHtFt)}`
@@ -10370,6 +10436,7 @@ function render() {
       ${openMsg ? cRow('Openings', openMsg, OH3.every(h => h.load <= HANG.kind.two.load && (!h.house || h.hung <= hangerOf(HANG.kind, { n: h.plies, inset: true }).load))) : ''}
       ${rimJoints ? cRow('Outside board joints', `${rimJoints} joint${rimJoints === 1 ? '' : 's'}, ${BLOCKING.rim} with an upright block tight behind, between two joists · ${RIM_BLOCK_SCREWS / 2} screws from each board into it`, BLOCKING.rim >= rimJoints) : ''}
       ${cRow('Joists to beams', (H.toeNails ? `three 8d threaded toe-nails at each bearing, two on one side, one on the other (American Wood Council guide p. 9, Fig. 6 option 1)${beamPlies < 2 ? ' · ⚠ a one-board beam needs a metal connector' : ''} · Fairfax Fig. 12 draws a metal connector here, so get the county&#39;s OK before building` : 'a hurricane tie at each bearing (Fairfax Fig. 12)'), !H.toeNails || beamPlies >= 2)}
+      ${atHouse ? cRow('House wall', wallMsg, true) : ''}
       ${cRow('Ledger fasteners', ledgerMsg, ledgerOk)}
       ${cRow('Lateral support', latMsg + (LATERAL.note ? ` <span style="color:var(--muted)">${LATERAL.note}</span>` : ''), !latProblems.length)}
       ${hiddenBraceReq ? cRow('Hidden-fastener bracing', `Required (hidden clips · post &gt; 2.5′) — 2×6 @ 45–60° under the joists, ${hiddenBraceLf} lf${hiddenBraceTooLong ? ` · ⚠ ${hiddenBraceTooLong} longer than 16′ stock (no splices allowed)` : ''}`, !hiddenBraceTooLong) : ''}
@@ -10378,7 +10445,7 @@ function render() {
       ${stairRowsHtml}
       ${cRow('Footing depth', `${footingType === 'block' ? 'on the surface' : `${fDepth}&Prime; below grade`} (min 24&Prime; to solid ground)`, footDepthOk)}
     `; return `<div class="cc"><div class="cc-sum${ccBad ? ' bad' : ''}">${ccBad ? `${ccBad} of ${ccAll} checks need${ccBad === 1 ? 's' : ''} attention` : `All ${ccAll} checks pass`}</div>${rows}</div>`; })()}
-    <div style="font-size:11px;color:var(--muted);margin:0 0 8px 2px"><b>Check on site or with the county</b> (not worked out here): ${nearHouse ? 'footings within 5′ of the house must go as deep as the house footing · ' : ''}house band board and siding at the ledger · existing glass near the deck or stairs (safety glazing) · one outdoor receptacle and a light on every stair · call 811 before digging. Boards are laid out with ⅛&Prime; gaps; wood installed wet goes down tight and shrinks to that gap, and composite follows its maker. The guide doesn’t cover hot tubs, planters, built-in seats, privacy screens or stacked decks that share posts. This is a check against the county’s typical details, not a permit approval.</div>
+    <div style="font-size:11px;color:var(--muted);margin:0 0 8px 2px"><b>Check on site or with the county</b> (not worked out here): ${nearHouse ? 'footings within 5′ of the house must go as deep as the house footing · ' : ''}${!atHouse || freestanding ? '' : LEDGER.sealed ? 'condition of the house wall at the ledger · ' : 'house band board and siding at the ledger · '}existing glass near the deck or stairs (safety glazing) · one outdoor receptacle and a light on every stair · call 811 before digging. Boards are laid out with ⅛&Prime; gaps; wood installed wet goes down tight and shrinks to that gap, and composite follows its maker. The guide doesn’t cover hot tubs, planters, built-in seats, privacy screens or stacked decks that share posts. This is a check against the county’s typical details, not a permit approval.</div>
 
     <div class="section-title">Framing Lumber (${(F.totalLf || 0) + Math.round(jL.spliceLapLf || 0)} lf) <small style="font-weight:400;color:var(--muted)">— PT, No. 2 grade (SP #2) · bounding box ${spanW}'×${spanH}'</small></div>
     ${subline(`Rim joists (${rimSize}${OPEN.n ? ' · incl. ' + (OPEN.where === 'the notch at the house' ? 'the two-board header' : 'two-board headers') + ' at ' + OPEN.where : ''})`, `${F.rimLf} lf`)}
@@ -11328,6 +11395,7 @@ function applyLayout(st) {
     if (!el || el.id.startsWith('layout') || el.type === 'file') return;
     if (el.type === 'checkbox' || el.type === 'radio') el.checked = !!val; else el.value = val;
   });
+  if (['expansion', 'adhesive'].includes(st.controls?.ledgerFastener) && houseWall().fits.includes('lag')) document.getElementById('bandBoard').value = 'masonry';
   // dependent UI that change-handlers normally toggle
   showStairOptions();
   const dop = document.getElementById('demoOptions');
@@ -13407,8 +13475,7 @@ function init3D() {
   const postH     = Math.max(0.1, heightFt - boardH - jH - beamH); // to notch shoulder
   const notchLegD = Math.max(0.06, pW - beamD);           // leg left after notch
 
-  const deckType3d     = document.getElementById('deckType').value;
-  const freestanding3d = deckType3d === 'freestanding';
+  const freestanding3d = deckStandsFree();
 
   // ── Framing layout (SHARED with the engineering drawing) ─────
   // All framing geometry — joist extents, relocated/equalized beam lines,
@@ -13613,8 +13680,15 @@ function init3D() {
       if (def.nut) {                                                     // washer and nut on the inside of the band board
         pin(f.x, y, faceZ, back, def.r, threadMat);
         pin(f.x, y, z0 - 2 * i, z0 - 2.12 * i, 0.69, hwMat, 18); pin(f.x, y, z0 - 2.12 * i, z0 - 2.55 * i, 0.43, hwMat, 6);
+      } else if (def.id) {                                               // a masonry anchor, in a screen tube in hollow block
+        pin(f.x, y, faceZ, back, def.r, threadMat);
+        if (L.parts.some(p => p.key === 'screenTube')) pin(f.x, y, z0 - 0.3 * i, back, 0.36, hwMat);
       } else { pin(f.x, y, faceZ, back + 0.4 * i, def.r, threadMat); pin(f.x, y, back + 0.4 * i, back, def.r, threadMat, 10, 0.03); }
     });
+    // The sealed joint between the top of the ledger and a concrete or block wall.
+    if (L.parts.some(p => p.key === 'wallSealant')) computeRimLength(FP).runs.filter(r => isLedgerRun(r, FP)).forEach(r => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(r.len, 0.25 * i, 0.25 * i), new THREE.MeshLambertMaterial({ color: 0xcfcabd }));
+      m.position.set(r.x0 + r.len / 2, topY - 0.13 * i, z0 - 0.13 * i); m.userData.part = 'sealant'; scene.add(m); });
     // A tie: a strap screwed to the inside of the joist, its seat a little off the ledger, and a rod
     // through the ledger into the house (Fig. 29, "to side of joist").
     const count = lateralTieCount(FP), four = count === 4, wide = four ? 1.5 : 3;
@@ -13626,7 +13700,7 @@ function init3D() {
       put(1.6, wide, 0.18, f + t.side * 0.8 * i, y, seat + 0.09 * i);
       [-1, 1].forEach(s => put(1.6, 0.1, 1.8, f + t.side * 0.8 * i, y + s * (wide / 2 - 0.05) * i, seat + 0.9 * i));
       pin(x, y, seat + 0.18 * i, seat + 0.62 * i, 0.43, hwMat, 6);
-      pin(x, y, seat + 0.18 * i, z0 - 4.5 * i, four ? 0.19 : 0.25, threadMat);
+      pin(x, y, seat + 0.18 * i, z0 - (L.sealed ? 3.4 : 4.5) * i, four ? 0.19 : 0.25, threadMat);
       for (let k = 0; k < 6; k++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.2 * i, 0.2 * i, 0.16 * i, 6), hwMat); m.rotation.z = Math.PI / 2;
         m.position.set(f + t.side * 0.16 * i, y + (k % 2 ? 0.35 : -0.35) * wide / 1.5 * i, seat + (2.4 + k * 0.8) * i); scene.add(m); }
     });
@@ -14260,7 +14334,7 @@ function init3D() {
     for (const entry of entries) {
       const { x: sCX, z: sCZ, side: sSide, wFt: stairWFt } = entry;
       // Attached decks: z0 is the house/ledger wall — stairs can't exit that way.
-      if (!freestanding3d && sSide === 'front') continue;
+      if (deckAtHouse() && sSide === 'front') continue;
       // The deck's border board runs past the stair in full, as the nosing over its top riser; the first
       // tread lies one riser below. Distances down the stair count from flightEdge (see stairPlan). The
       // stringers' plumb backs start STRINGER_BACK along, flush on the face of the framing.
