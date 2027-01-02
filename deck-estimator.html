@@ -1321,11 +1321,13 @@
           </select>
         </div>
         <div class="field" style="margin-top:.4rem">
-          <label for="stairPad" title="The code asks for a floor or landing at the foot of every stair, as wide as the stair and at least 36 inches long.">Landing at the foot <span style="font-size:10px;color:var(--muted)">(as wide as the stairs, 3′ long)</span></label>
+          <label for="stairPad" title="The code asks for a floor or landing at the foot of every stair, as wide as the stair and at least 36 inches long.">Landing material <span style="font-size:10px;color:var(--muted)">(where the stairs meet the ground, as wide as the stairs, 3′ long)</span></label>
           <select id="stairPad">
-            <option value="none" selected>Not included: a solid, level surface is there</option>
-            <option value="concrete">Concrete pad, 4″ thick</option>
+            <option value="concrete" selected>Concrete slab, poured, 4″ thick</option>
             <option value="pavers">Concrete pavers, 12″ × 12″</option>
+            <option value="stones">Concrete patio stones, 24″ × 24″</option>
+            <option value="bricks">Brick-size pavers, red, 4″ × 8″</option>
+            <option value="none">None: a solid, level surface is already there</option>
           </select>
         </div>
         <div class="field" style="margin-top:.4rem">
@@ -1443,6 +1445,8 @@ const PRICE_CATALOG = [
   { cat:'Concrete & footings', id:'concrete.tube16', item:'16" form tube (48" stick)', unit:'$/ea',  price:39.98 },
   { cat:'Concrete & footings', id:'pad.joint',   item:'Expansion joint strip, ½" × 4" × 5′ (stair landing pad)', unit:'$/ea', price:3.67 },
   { cat:'Concrete & footings', id:'pad.stone',   item:'Concrete paver, 12" × 12" × 1½" (stair landing)', unit:'$/ea', price:1.78 },
+  { cat:'Concrete & footings', id:'pad.step',    item:'Concrete patio stone, 24" × 24" × 2" (stair landing)', unit:'$/ea', price:9.97 },
+  { cat:'Concrete & footings', id:'pad.brick',   item:'Brick-size concrete paver, red, 4" × 8" × 1¾" (stair landing)', unit:'$/ea', price:0.78 },
   { cat:'Concrete & footings', id:'pad.base',    item:'Paver base, 0.5 cu ft bag', unit:'$/ea', price:6.47 },
   { cat:'Concrete & footings', id:'pad.sand',    item:'Paver leveling sand, 0.5 cu ft bag', unit:'$/ea', price:5.97 },
   { cat:'Concrete & footings', id:'pad.edging',  item:'Paver edging with spikes, 6′ 8″ piece', unit:'$/ea', price:10.10, packs:[{n:2,price:20.20}], note:'Sold in pairs' },
@@ -6201,11 +6205,12 @@ function railingLayout() {
   // One post serves both railings at the head of a stair: it stands on the deck in line with the
   // stair's guard, the deck railing ends in it and the stair's starts from it. Two posts there would
   // leave a gap between them wider than the 4" allowed. heads: { id, edge, u (along the edge), so }
-  const heads = stairFlightList(bb).flatMap(f => {
-    const id = { front: 'top', back: 'bottom', left: 'left', right: 'right' }[f.side], s = stairEdgeOf(f, bb), no = f.sideNoRail || {};
-    if ((!freestand && f.side === 'front') || flightRiseInOf(f) < 30) return [];
-    return [-1, 1].filter(so => !(so < 0 ? no.neg : no.pos)).map(so => ({ id, so, edge: s.edge, u: (so < 0 ? s.from : s.to) - so * RAIL_CENTER_INSET_FT }));
+  const steps = stairFlightList(bb).filter(f => freestand || f.side !== 'front').map(f => {
+    const s = stairEdgeOf(f, bb), no = f.sideNoRail || {}, id = { front: 'top', back: 'bottom', left: 'left', right: 'right' }[f.side], riseIn = flightRiseInOf(f);
+    return { riseIn, s, id, free: [1, -1].filter(so => !(so < 0 ? no.neg : no.pos)), end: so => so < 0 ? s.from : s.to,
+             head: so => ({ id, so, edge: s.edge, u: (so < 0 ? s.from : s.to) - so * RAIL_CENTER_INSET_FT }) };
   });
+  const heads = steps.filter(q => q.riseIn >= 30).flatMap(q => q.free.map(q.head));
   const headAt = (e, at, so) => heads.find(h => h.id === e.id && h.so === so && Math.abs(h.edge - e.fixed) < 1e-6 && Math.abs(h.u + so * RAIL_CENTER_INSET_FT - at) < 0.02);
   const segs = [];
   const scan = (push, at, lo, hi) => { let s = null;
@@ -6228,6 +6233,14 @@ function railingLayout() {
   // a stair in an inside corner can be under 4", too narrow to need a rail. Each piece spaces its
   // own posts at ≤ 6 ft o.c.
   segs.forEach(e => { e.ranges = subtractGapsRanges([[e.from, e.to]], gapsOnEdge(gaps[e.id], e.fixed)).filter(([s, t]) => t - s >= 4 / 12); });
+  // A stair too low for a guard has a handrail on one side from 4 risers up: the side where the deck railing ends
+  // beside the stair, or at the deck's corner there, if there is one. It starts from that post as well.
+  const near = (a, b) => Math.abs(a - b) < 1e-6;
+  steps.filter(q => q.riseIn < 30 && stairRisers(q.riseIn, +document.getElementById('stairRiseIn')?.value || 7) >= 4).forEach(({ s, id, free, end, head }) => {
+    const so = free.find(so => segs.some(e => e.ranges.some(([a, b]) => e.id === id ? near(e.fixed, s.edge) && near(so < 0 ? b : a, end(so))
+      : e.a !== s.axis && near(e.fixed, end(so)) && RAIL_INSET_SGN[e.id] === -so && (near(a, s.edge) || near(b, s.edge)))));
+    if (so) heads.push(head(so));
+  });
   // Does the piece of e that ends at `at` (so = 1: its start, -1: its end) meet another railing in an
   // INSIDE corner? There the other one stands beyond this edge's end, not before it.
   const insideAt = (e, at, so) => {
@@ -8135,15 +8148,34 @@ function calcStairs(heightIn, widthIn, includeRisers, riseIn, runIn, composite =
 // the last step is as high as the others. The stringers stand on their own, deeper footing (Fig. 40), which a strip
 // of joint filler keeps apart from the pad: the national guide allows no stringers on a shallow slab.
 //   concrete  a 4" slab on 4" of the same #57 stone that goes under the deck, poured in 2×4 forms
-//   pavers    12" stones on 1" of sand over 4" of paver base that reaches 4" past their edging
-const PAD = { lenFt: 3, thkIn: 4, baseIn: 4, jointIn: 0.5, fallInPerFt: 1 / 8, stoneFt: 1, stoneIn: 1.5, sandIn: 1, pastIn: 4, edgeFt: 80 / 12, bagCf: 0.5, stripFt: 5, cutFt: 5 };
+//   the rest  stones (PAD_STONES) on 1" of sand over 4" of paver base that reaches 4" past their edging
+const PAD = { lenFt: 3, thkIn: 4, baseIn: 4, jointIn: 0.5, fallInPerFt: 1 / 8, sandIn: 1, pastIn: 4, edgeFt: 80 / 12, bagCf: 0.5, stripFt: 5, cutFt: 5 };
 const padKind = () => document.getElementById('stairPad')?.value || 'none';
-const padStones = wFt => ({ across: Math.ceil(wFt / PAD.stoneFt - 1e-6), rows: Math.ceil(PAD.lenFt / PAD.stoneFt - 1e-6) });
+// alongFt: the way you walk, acrossFt: across the stair, joint included; bond: every other row starts with half a stone.
+const PAD_STONES = {
+  pavers: { alongFt: 1,     acrossFt: 1,     thkIn: 1.5,  id: 'pad.stone', name: 'concrete pavers, 12″ × 12″',        item: 'concrete pavers (12&Prime; × 12&Prime; × 1½&Prime;)',          layHr: 0.1,  tones: ['#85837d', '#77756f'] },
+  stones: { alongFt: 2,     acrossFt: 2,     thkIn: 2,    id: 'pad.step',  name: 'concrete patio stones, 24″ × 24″',  item: 'concrete patio stones (24&Prime; × 24&Prime; × 2&Prime;)',      layHr: 0.1,  tones: ['#8f8d88', '#86847e'] },
+  bricks: { alongFt: 1 / 3, acrossFt: 2 / 3, thkIn: 1.75, id: 'pad.brick', name: 'red brick-size pavers, 4″ × 8″',    item: 'red brick-size pavers (4&Prime; × 8&Prime; × 1¾&Prime;)',       layHr: 0.15, tones: ['#8f5a4a', '#835042', '#996555'], bond: true },
+};
+// The stones of one landing, cut at its edges: each { x0, x1 } along the walk and { z0, z1 } across.
+function padLay(kind, wFt) {
+  const S = PAD_STONES[kind], out = [];
+  for (let r = 0, x = 0; x < PAD.lenFt - 1e-6; r++, x += S.alongFt)
+    for (let z = S.bond && r % 2 ? -S.acrossFt / 2 : 0, c = 0; z < wFt - 1e-6; z += S.acrossFt, c++)
+      out.push({ r, c, x0: x, x1: Math.min(PAD.lenFt, x + S.alongFt), z0: Math.max(0, z), z1: Math.min(wFt, z + S.acrossFt) });
+  return out;
+}
+// How many to buy: a cut stone's other part is used where the same size is needed again.
+function padStoneCount(kind, widthsFt) {
+  const S = PAD_STONES[kind], sizes = {};
+  widthsFt.flatMap(w => padLay(kind, w)).forEach(p => { const k = [p.x1 - p.x0, p.z1 - p.z0].map(v => v.toFixed(3)).join(); sizes[k] = (sizes[k] || 0) + 1; });
+  return Object.entries(sizes).reduce((n, [k, q]) => { const [a, b] = k.split(',').map(Number); return n + Math.ceil(q / (Math.floor(S.alongFt / a + 0.02) * Math.floor(S.acrossFt / b + 0.02))); }, 0);
+}
 function calcStairPads(widthsFt) {
   const kind = padKind(), n = widthsFt.length;
   if (kind === 'none' || !n) return null;
   const sum = f => +widthsFt.reduce((t, w) => t + f(w), 0).toFixed(3), area = sum(w => w * PAD.lenFt), L = PAD.lenFt;
-  const o = { kind, n, area, cf: 0, stoneCf: 0, lines: [], name: kind === 'concrete' ? `concrete pad, ${PAD.thkIn}″ thick` : 'concrete pavers, 12″ × 12″' };
+  const o = { kind, n, area, cf: 0, stoneCf: 0, lines: [], name: kind === 'concrete' ? `concrete slab, ${PAD.thkIn}″ thick` : PAD_STONES[kind].name };
   if (kind === 'concrete') {
     o.cf = +(area * PAD.thkIn / 12).toFixed(2); o.stoneCf = area * PAD.baseIn / 12;
     // One set of forms, used for one pad after the other: two sides, the front past both of them, six 12" stakes.
@@ -8152,13 +8184,13 @@ function calcStairPads(widthsFt) {
     o.lines.push(['Stair landing pad — expansion joint strip (½&Prime; × 4&Prime; × 5′, against the stringer footing)', sum(w => Math.ceil(w / PAD.stripFt - 1e-6)), 'pcs', pb('pad.joint')]);
     o.hours = +(n * 1 + area * (PAD.thkIn + PAD.baseIn) / 12 * 0.08 + o.cf * 0.3 + area * 0.04).toFixed(2);          // forms, digging, mixing and pouring, finishing
   } else {
-    const past = PAD.pastIn / 12, bags = cf => Math.ceil(cf / PAD.bagCf - 1e-6), baseCf = sum(w => (w + 2 * past) * (L + past)) * PAD.baseIn / 12, deep = PAD.baseIn + PAD.sandIn + PAD.stoneIn;
-    o.lines.push(['Stair landing — concrete pavers (12&Prime; × 12&Prime; × 1½&Prime;)', sum(w => { const q = padStones(w); return q.across * q.rows; }), 'pcs', pb('pad.stone')],
+    const past = PAD.pastIn / 12, bags = cf => Math.ceil(cf / PAD.bagCf - 1e-6), baseCf = sum(w => (w + 2 * past) * (L + past)) * PAD.baseIn / 12, S = PAD_STONES[kind], deep = PAD.baseIn + PAD.sandIn + S.thkIn;
+    o.lines.push([`Stair landing — ${S.item}`, padStoneCount(kind, widthsFt), 'pcs', pb(S.id)],
       [`Stair landing — paver base (0.5 cu ft bags, ${PAD.baseIn}&Prime; deep)`, bags(baseCf), 'bags', pb('pad.base')],
       [`Stair landing — leveling sand (0.5 cu ft bags, ${PAD.sandIn}&Prime; deep)`, bags(area * PAD.sandIn / 12), 'bags', pb('pad.sand')]);
     const edge = sum(w => Math.ceil((2 * L + w) / PAD.edgeFt - 1e-6));
     o.lines.push(['Stair landing — paver edging with spikes (6′ 8&Prime;, three sides)', edge, 'pcs', pb('pad.edging'), cheapestPackBuy(hwPacks('pad.edging'), edge)]);
-    o.hours = +(n * 0.5 + area * deep / 12 * 0.08 + baseCf * 0.1 + area * 0.1).toFixed(2);                          // edging, digging, base, laying
+    o.hours = +(n * 0.5 + area * deep / 12 * 0.08 + baseCf * 0.1 + area * S.layHr).toFixed(2);                          // edging, digging, base, laying
   }
   o.cost = +o.lines.reduce((t, [, q, , ea, pack]) => t + (pack ? pack.cost : q * ea), 0).toFixed(2);
   return o;
@@ -8473,8 +8505,8 @@ function stairPlan(riseIn, widthIn, side = 'back', noRail = {}, railType = RAILI
   };
   // The first post stands on the deck, at the head of the stair: the one the deck railing ends in
   // (railingLayout), or the stair's own.
-  const deckPosts = at && guard ? railingLayout().posts.filter(p => p.stair) : [], along = side === 'left' || side === 'right' ? 'z' : 'x';
-  const isHead = so => deckPosts.some(p => Math.abs(p[along] - at[along] - so * (wFt / 2 - RAIL_CENTER_INSET_FT)) < 0.08);
+  const deckPosts = at ? railingLayout().posts.filter(p => p.stair) : [], [along, out] = side === 'left' || side === 'right' ? ['z', 'x'] : ['x', 'z'];
+  const isHead = so => deckPosts.some(p => Math.abs(p[along] - at[along] - so * (wFt / 2 - RAIL_CENTER_INSET_FT)) < 0.08 && Math.abs(p[out] - stairEdgeOf({ ...at, side }, {}).edge) < 0.5);
   const headD = -off - RAIL_CENTER_INSET_FT;
   const maxRake = guardMaxRunFt(railType, cosA), maxFlat = guardMaxRunFt(railType, 1);
   // fl = the flight a raked section belongs to (0 upper, 1 lower); head = it starts at a head post
@@ -8531,7 +8563,8 @@ function stairPlan(riseIn, widthIn, side = 'back', noRail = {}, railType = RAILI
       // From the first guard post to the last one, both ends turned into the side of the post. The last
       // post stands on the lowest tread, where a rail may end (IRC R311.7.8.4; user rule: nothing runs
       // on past it). Along a house wall there is no post: the rail runs to straight above the lowest riser.
-      const so = s.low ? dx + dz : !sides.length ? 1 : sides.length === 2 ? (turned ? -exitSo : 1) : sides[0].so;
+      const open = [1, -1].filter(q => !(q < 0 ? noRail.neg : noRail.pos));
+      const so = s.low ? dx + dz : !guard ? open.find(isHead) ?? open[0] ?? 1 : !sides.length ? 1 : sides.length === 2 ? (turned ? -exitSo : 1) : sides[0].so;
       const free = !guard, sd = sides.find(q => q.so === so), wall = guard && !s.low && !sd;     // no guard to hang it on → its own posts, or the house wall
       const foot = s.d0 + s.n * run + riser, own = seams(s.n, s.d0), H = HP;
       const on = wall ? [] : free ? place(headD, own[own.length - 1], own, 5 * cosA) : s.low ? low.sides[0].us
@@ -8545,7 +8578,7 @@ function stairPlan(riseIn, widthIn, side = 'back', noRail = {}, railType = RAILI
         if (i < q.length - 1) brackets.push({ d, post: true });
       });
       const len = (b - a) / cosA, buyLen = len + (H === HANDRAIL_WOOD ? 0.8 : 0);
-      o.hand = { so, free, wall, a, b, on, brackets, len, pieces: Math.ceil(buyLen / H.sec - 1e-6), up: upTo(o.faceD - H.half) };
+      o.hand = { so, free, head: free && isHead(so), wall, a, b, on, brackets, len, pieces: Math.ceil(buyLen / H.sec - 1e-6), up: upTo(o.faceD - H.half) };
     }
     const k = Math.max(0, Math.ceil(o.spanFt / STRINGER_SPAN_FT - 1e-6) - 1), un = stringerUnderFt(s.top, rise, run) - treadH;
     for (let i = 1; i <= k; i++) {
@@ -8775,7 +8808,7 @@ function calcStairHandrail(plans, rate = 30, railType = RAILINGS[0]) {
   const runs = plans.flatMap(p => p.segs.map(s => s.hand).filter(Boolean)), H = handrailOf(railType);
   if (!runs.length) return null;
   const sum = f => runs.reduce((n, h) => n + f(h), 0), wood = H === HANDRAIL_WOOD;
-  const posts = sum(h => h.free ? h.on.length : 0), brackets = sum(h => h.brackets.length), pieces = sum(h => h.pieces);
+  const posts = sum(h => h.free ? h.on.length - (h.head ? 1 : 0) : 0), brackets = sum(h => h.brackets.length), pieces = sum(h => h.pieces);
   const returns = runs.length * 2, railLf = sum(h => h.len + 1);
   const postBuy = optimizePosts(posts, STAIR_NEWEL_FT, BOARD_PRICE['4x4'], 0);
   const lines = [
@@ -10415,13 +10448,13 @@ function render() {
       `Pressure-treated framing: ${sizeNice(joistSize)} joists at ${spacing}&Prime; on center, ${beamPlies}-ply ${sizeNice(beamDepth)} beams, ${posts} posts on ${footWord}`,
     ];
     if (R)  scope.push(`${railType.label} guard railing${R.perimLf ? `, about ${Math.round(R.perimLf)} linear ft` : ''}`);
-    if (ST) scope.push(`${stairFlights > 1 ? `${stairFlights} stair flights` : 'Stairs'} to grade${HR ? ' with handrail' : ''}${SG ? ' and stair guards' : ''}${PADS ? `, landing on ${PADS.kind === 'concrete' ? `a concrete pad${PADS.n > 1 ? ' each' : ''}` : 'concrete pavers'}` : ''}`);
+    if (ST) scope.push(`${stairFlights > 1 ? `${stairFlights} stair flights` : 'Stairs'} to grade${HR ? ' with handrail' : ''}${SG ? ' and stair guards' : ''}${PADS ? `, landing on ${PADS.kind === 'concrete' ? `a concrete slab${PADS.n > 1 ? ' each' : ''}` : PADS.name}` : ''}`);
     if (staining) scope.push(`${stain.label} on the finished deck`);
     if (DEMO) scope.push(`Tear-off and haul-away of the existing ${DEMO.sqft} sq ft deck`);
     const mats = [
       { label: 'Decking boards', amt: matDecking * mf('decking') },
       { label: (parts => parts.length > 2 ? `${parts[0]}, ${parts[1]} and ${parts[2]}` : parts.join(' and '))(['Framing lumber', ...(R ? ['railing'] : []), ...(ST || SG ? ['stairs'] : [])]), amt: matLumber * mf('lumber') },
-      { label: PADS && PADS.kind === 'pavers' ? 'Footings, concrete and pavers' : 'Footings and concrete', amt: matConcrete * mf('concrete') },
+      { label: PADS && !PADS.cf ? 'Footings, concrete and pavers' : 'Footings and concrete', amt: matConcrete * mf('concrete') },
       { label: 'Hardware, connectors and fasteners', amt: matHardware * mf('hardware') },
       { label: `Gravel, flashing${staining ? ', stain' : ''} and treatment`, amt: matOther * mf('other') },
       { label: 'Material delivery', amt: delivery },
@@ -10618,6 +10651,7 @@ function render() {
 
     <div class="section-title">Drainage Gravel <small style="font-weight:400;color:var(--muted)">— ${GV.depthIn}&Prime; layer of #57 stone under ${sqFt} sq ft${PADS && PADS.stoneCf ? ` of deck and ${+PADS.area.toFixed(1)} sq ft of stair landing` : ''}</small></div>
     ${subline(`#57 crushed stone (${GV.cy.toFixed(1)} cy)`, `${GV.tons.toFixed(1)} tons`)}
+    ${subline('Laid level with the ground around it', 'digging out the soil first is not priced')}
     ${subline(`Delivery (${GV.loads} tandem load${GV.loads !== 1 ? 's' : ''})`, usd(GV.deliveryCost))}
     ${line('Material cost', usd(GV.cost), 'cost')}
 
@@ -11464,7 +11498,7 @@ function applyLayout(st) {
   noFootingCells.length = 0; (st.noFootingCells || []).forEach(([r, c]) => noFootingCells.push({ r, c }));
   doorCells.length = 0; (st.doorCells || []).forEach(([r, c]) => doorCells.push({ r, c }));
   zoneCells.length = 0; (st.zoneCells || []).forEach(([r, c, z]) => zoneCells.push({ r, c, z }));
-  Object.entries({ breakerStyle: '60', deckMaxBoard: 'auto', deckSpares: '2', buildSpares: '1', joistTie: 'auto', braceJoist: 'yes', braceFastener: 'auto', beamExtra: '0', stairPad: 'none', ...(st.controls || {}), ...(st.controls?.framingSizes ? {} : { framingSizes: 'auto', stairTop: 'board' }) }).forEach(([id, val]) => {   // files from before a control existed get its default
+  Object.entries({ breakerStyle: '60', deckMaxBoard: 'auto', deckSpares: '2', buildSpares: '1', joistTie: 'auto', braceJoist: 'yes', braceFastener: 'auto', beamExtra: '0', stairPad: 'concrete', ...(st.controls || {}), ...(st.controls?.framingSizes ? {} : { framingSizes: 'auto', stairTop: 'board' }) }).forEach(([id, val]) => {   // files from before a control existed get its default
     const el = document.getElementById(id);
     if (!el || el.id.startsWith('layout') || el.type === 'file') return;
     if (el.type === 'checkbox' || el.type === 'radio') el.checked = !!val; else el.value = val;
@@ -12764,6 +12798,10 @@ function buildEngineeringPlanSVG() {
   // grade hatch
   L(exo-20, grade, exo+dh+30, grade, 'grade');
   for (let gx=exo-16; gx<exo+dh+28; gx+=10) L(gx, grade, gx-5, grade+5, 'hatch');
+  const gvH = GRAVEL_DEPTH_IN / 12 * scV;
+  Rt(exo, grade, dh, gvH, 'gravel');
+  for (let gx = exo + 3, k = 0; gx < exo + dh - 1; gx += 4, k++) L(gx, grade + gvH * (0.3 + 0.4 * (k % 2)), gx + 1.4, grade + gvH * (0.3 + 0.4 * (k % 2)), 'stone');
+  T(exo, grade + Math.max(gvH, fDepthFt * scV) + 13, `${GRAVEL_DEPTH_IN}″ CRUSHED STONE UNDER THE DECK, LEVEL WITH THE GROUND`, 'note');
   // deck surface + joist band
   L(exo, surf, exo+dh, surf, 'beam');
   Rt(exo, surf+2, dh, 5, 'joistband');
@@ -12799,7 +12837,7 @@ function buildEngineeringPlanSVG() {
     .dts{fill:#333;font:9px sans-serif;text-anchor:middle}.bk{stroke:#fff;stroke-width:3px;paint-order:stroke}
     .note{fill:#555;font:9px sans-serif;text-anchor:start}
     .title{fill:#111;font:bold 12px sans-serif;text-anchor:start;letter-spacing:.5px}
-    .grade{stroke:#555;stroke-width:1}.hatch{stroke:#999;stroke-width:0.5}
+    .grade{stroke:#555;stroke-width:1}.hatch{stroke:#999;stroke-width:0.5}.gravel{fill:#d9d6cf;stroke:#777;stroke-width:0.4}.stone{stroke:#8a867c;stroke-width:1}
     .brk{fill:#f3b48a;fill-opacity:.75;stroke:#b4531a;stroke-width:0.8}.brkx{stroke:#b4531a;stroke-width:0.6;stroke-dasharray:3 2}
     .brkt{fill:#8a3c0f;font:bold 9px sans-serif;text-anchor:start}
     .postv{stroke:#1a1a1a;stroke-width:2}.footing{fill:#d8d8d8;stroke:#555;stroke-width:0.7}
@@ -13134,6 +13172,24 @@ function concreteTexture(baseHex) {
     });
   });
 }
+// #57 crushed stone, 4' square: broken pieces about an inch across, each its own grey, lit from one side, dark between them.
+function gravelTexture() {
+  return _cachedTex('gravel', () => {
+    const S = 1024, N = 46, c = S / N, R = brkRandom(57).u, P = [], out = [0, 0, 0];
+    for (let i = 0; i < N * N; i++) { const warm = R(); P.push([(i % N + 0.08 + 0.84 * R()) * c, ((i / N | 0) + 0.08 + 0.84 * R()) * c, 0.62 + 0.5 * R(), warm > 0.8 ? 1 : 0, R() * 6.283]); }
+    const t = _paintTexture(S, S, [4, 4], (x, y) => {
+      const i0 = x / c | 0, j0 = y / c | 0; let d1 = 1e9, d2 = 1e9, q = P[0], du = 0, dv = 0;
+      for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) {                  // past an edge: the stones of the opposite one, so it repeats without a seam
+        const p = P[(j + N) % N * N + (i + N) % N], u = x - p[0] - (i < 0 ? -S : i >= N ? S : 0), v = y - p[1] - (j < 0 ? -S : j >= N ? S : 0), d = Math.hypot(u, v); if (d < d1) { d2 = d1; d1 = d; q = p; du = u; dv = v; } else if (d < d2) d2 = d;
+      }
+      const edge = Math.min(1, (d2 - d1) / 5), face = 0.1 * Math.sin(q[4] + du / c * 3) - 0.16 * (du + dv) / c;
+      const l = (0.3 + 0.7 * edge) * (q[2] + face + 0.08 * (_noiseAt(x / 2.2, y / 2.2) - 0.5));
+      out[0] = (q[3] ? 176 : 158) * l; out[1] = (q[3] ? 166 : 157) * l; out[2] = (q[3] ? 148 : 154) * l; return out;
+    });
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+  });
+}
 // Hot-dipped galvanized steel, 6" square: the patches its zinc sets in, each a shade of its own.
 function metalTexture(baseHex) {
   return _cachedTex(`metal:${baseHex}`, () => {
@@ -13332,8 +13388,31 @@ function init3D() {
   gnd.rotation.x = -Math.PI / 2;
   gnd.position.set(cx, 0, cz);
   scene.add(gnd);
-  const padHoles = [];                                               // stair landings: the grass is cut out there
+  // The 4" of crushed stone the estimate bills under the deck's own squares (calcGravel), level with the lawn: the same
+  // ground, shown as gravel inside those squares and as grass outside them. Its depth shows from below.
+  const gravelAt = [], taken = new Set(), free = (r, c) => r <= maxR && c <= maxC && grid[r]?.[c] && !taken.has(r + ',' + c);
+  for (let r = minR; r <= maxR; r++) for (let c = minC; c <= maxC; c++) {
+    if (!free(r, c)) continue;
+    let c1 = c, r1 = r; while (free(r, c1 + 1)) c1++;
+    const row = q => { for (let k = c; k <= c1; k++) if (!free(q, k)) return false; return true; };
+    while (row(r1 + 1)) r1++;
+    for (let i = r; i <= r1; i++) for (let k = c; k <= c1; k++) taken.add(i + ',' + k);
+    gravelAt.push([c * cellSize - 0.001, (c1 + 1) * cellSize + 0.001, r * cellSize - 0.001, (r1 + 1) * cellSize + 0.001]);
+  }
+  const gravelMat = new THREE.MeshLambertMaterial({ map: gravelTexture(), side: THREE.DoubleSide });
+  const gravelGeo = gGeo.clone(), gravelUv = gravelGeo.attributes.uv;
+  for (let i = 0; i < gravelUv.count; i++) gravelUv.setXY(i, gravelUv.getX(i) * 25, gravelUv.getY(i) * 25);      // 100' of ground, 4' a picture
+  const gravelBed = [0, GRAVEL_DEPTH_IN / 12].map(down => {
+    const m = new THREE.Mesh(gravelGeo, gravelMat); m.rotation.x = -Math.PI / 2; m.position.set(cx, -down, cz); m.userData.part = down ? 'gravelBottom' : 'gravel'; scene.add(m); return m;
+  })[1];
+  const padHoles = [...gravelAt];                                    // the grass is cut out there, and at the stair landings
   groundMat.customProgramCacheKey = () => JSON.stringify(padHoles);
+  gravelMat.customProgramCacheKey = () => 'gravel' + JSON.stringify(gravelAt);
+  gravelMat.onBeforeCompile = sh => {
+    const f = v => v.toFixed(4);
+    sh.vertexShader = 'varying vec2 vPadAt;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vPadAt = (modelMatrix * vec4(transformed, 1.0)).xz;');
+    sh.fragmentShader = 'varying vec2 vPadAt;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n  if (!(' + gravelAt.map(([x0, x1, z0, z1]) => `(vPadAt.x > ${f(x0)} && vPadAt.x < ${f(x1)} && vPadAt.y > ${f(z0)} && vPadAt.y < ${f(z1)})`).join(' || ') + ')) discard;');
+  };
   groundMat.onBeforeCompile = sh => {
     if (!padHoles.length) return;
     const f = v => v.toFixed(4);
@@ -14915,13 +14994,13 @@ function init3D() {
             box('padJoint', 0, gap, 0, PAD.thkIn * i, W, dark);
             box('padSlab', gap, end, 0, PAD.thkIn * i, W, slabMat);
             for (let k = 1; k < cuts; k++) box('padCut', gap, end, 0.003, 0.004, 0.25 * i, dark, -W / 2 + W * k / cuts);        // joints tooled into a wide pad
-            box('padBase', gap, end, -PAD.thkIn * i, PAD.baseIn * i, W, mat(0x8d8b85));
+            box('padBase', gap, end, -PAD.thkIn * i, PAD.baseIn * i, W, new THREE.MeshLambertMaterial({ map: gravelTexture() }));
           } else {
-            const q = padStones(W), stone = [mat(0x85837d), mat(0x77756f)], g = 1 / 16 * i, sw = W / q.across, past = PAD.pastIn * i, black = mat(0x222222), sandTop = -PAD.stoneIn * i, baseTop = sandTop - PAD.sandIn * i;
-            deep = (PAD.stoneIn + PAD.sandIn + PAD.baseIn) * i;
-            for (let r = 0; r < q.rows; r++) for (let c = 0; c < q.across; c++) box('padStone', gap + r * PAD.stoneFt + g, gap + (r + 1) * PAD.stoneFt - g, 0, PAD.stoneIn * i, sw - 2 * g, stone[(r + c) % 2], -W / 2 + sw * (c + 0.5));
+            const S = PAD_STONES[kind], stone = S.tones.map(t => new THREE.MeshLambertMaterial({ map: concreteTexture(t) })), g = 1 / 16 * i, past = PAD.pastIn * i, black = mat(0x222222), sandTop = -S.thkIn * i, baseTop = sandTop - PAD.sandIn * i;
+            deep = (S.thkIn + PAD.sandIn + PAD.baseIn) * i;
+            padLay(kind, W).forEach(q => box('padStone', gap + q.x0 + g, gap + q.x1 - g, 0, S.thkIn * i, q.z1 - q.z0 - 2 * g, stone[S.bond ? (q.r * 5 + q.c * 7) % 3 : (q.r + q.c) % 2], (q.z0 + q.z1 - W) / 2));
             box('padSand', gap, end, sandTop, PAD.sandIn * i, W, mat(0xc9b88a));
-            box('padBase', gap, end + past, baseTop, PAD.baseIn * i, W + 2 * past, mat(0x8d8b85));
+            box('padBase', gap, end + past, baseTop, PAD.baseIn * i, W + 2 * past, new THREE.MeshLambertMaterial({ map: gravelTexture() }));
             [-1, 1].forEach(sd => box('padEdge', gap, end, -0.25 * i, 2 * i, 0.3 * i, black, sd * (W / 2 + 0.15 * i)));
             box('padEdge', end, end + 0.3 * i, -0.25 * i, 2 * i, W + 0.6 * i, black);
           }
@@ -15295,6 +15374,8 @@ function init3D() {
     const underGrade = phi > Math.PI / 2 || camera.position.y < groundYNear(camera.position.x, camera.position.z);
     groundMat.transparent = underGrade;
     groundMat.opacity = underGrade ? 0.18 : 1.0;
+    gravelMat.transparent = gravelBed.visible = underGrade;
+    gravelMat.opacity = underGrade ? 0.28 : 1.0;
     spreadChips();
     _renderer3d && _renderer3d.render(scene, camera);
   }
